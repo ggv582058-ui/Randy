@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sips -z 1024 1024 -s format png RoyalCrystal/RSRoyalHero.jpg --out RoyalCrystal/AppIcon1024.png
+          sips -z 1024 1024 -s format png RoyalCrystal/RSRoyalIconSource.jpg --out RoyalCrystal/AppIcon1024.png
           python3 RoyalCrystal/apply_royal.py upstream
           git -C upstream diff --exit-code -- WQPatch3105.m WQPatch3105.h WQAccess.m WQAccess.h WQHotdog.m WQHotdog.h WQCore.m WQCore.h
       - name: Compile and validate IPA
@@ -35,14 +35,14 @@ jobs:
         run: |
           chmod +x build.sh
           if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
-          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal.ipa ./build.sh
-          unzip -tq RANDY_MOD_RS_RoyalCrystal.ipa
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R2.ipa ./build.sh
+          unzip -tq RANDY_MOD_RS_RoyalCrystal_R2.ipa
           mkdir -p ../compiled
-          cp RANDY_MOD_RS_RoyalCrystal.ipa ../compiled/
+          cp RANDY_MOD_RS_RoyalCrystal_R2.ipa ../compiled/
       - name: Upload compiled IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RANDY_MOD_RS_RoyalCrystal
-          path: compiled/RANDY_MOD_RS_RoyalCrystal.ipa
+          name: RANDY_MOD_RS_RoyalCrystal_R2
+          path: compiled/RANDY_MOD_RS_RoyalCrystal_R2.ipa
           if-no-files-found: error
           retention-days: 7
