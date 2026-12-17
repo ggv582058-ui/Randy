@@ -78,7 +78,7 @@ static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, 
     background.strokeWidth = featured?2:1;
     background.cornerRadius = 19;
     cfg.background = background;
-    UIButton *b = [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *a) { if (action) action(); }]];
+    UIButton *b = [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a) { if (action) action(); }]];
     b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
     b.accessibilityLabel = title;
     return b;
@@ -98,7 +98,7 @@ static UIButton *rs_social(NSString *title, NSString *symbol, NSString *url, UIC
     bg.backgroundColor = [color colorWithAlphaComponent:0.08];
     bg.strokeColor = [color colorWithAlphaComponent:0.42];
     bg.strokeWidth = 0.7; bg.cornerRadius = 12; cfg.background = bg;
-    UIButton *b = [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *a) {
+    UIButton *b = [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a) {
         NSURL *destination = [NSURL URLWithString:url]; if (destination) [UIApplication.sharedApplication openURL:destination options:@{} completionHandler:nil];
     }]];
     b.accessibilityLabel = title; return b;

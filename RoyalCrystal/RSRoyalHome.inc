@@ -41,7 +41,7 @@
 
     UIButtonConfiguration *acfg=[UIButtonConfiguration plainButtonConfiguration];
     acfg.title=@"Apariencia"; acfg.image=[UIImage systemImageNamed:@"paintpalette"]; acfg.imagePadding=7; acfg.baseForegroundColor=UIColor.whiteColor;
-    UIButton *appearance=[UIButton buttonWithConfiguration:acfg primaryAction:[UIAction actionWithHandler:^(UIAction *a){
+    UIButton *appearance=[UIButton buttonWithConfiguration:acfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a){
         BOOL expanded=rs_enabled(@"RSRoyalAppearanceExpanded",YES);
         rs_set_effect(@"RSRoyalAppearanceExpanded",!expanded);refresh();
     }]];
@@ -55,7 +55,7 @@
             UIButton *sw=[UIButton buttonWithType:UIButtonTypeCustom]; sw.backgroundColor=color; sw.layer.cornerRadius=10; sw.layer.borderColor=UIColor.whiteColor.CGColor; sw.layer.borderWidth=dm_accent_index()==i?2:0.5;
             if(dm_accent_index()==i)[sw setImage:[UIImage systemImageNamed:@"checkmark.circle.fill"] forState:UIControlStateNormal];
             sw.tintColor=UIColor.whiteColor; sw.accessibilityLabel=@[@"Azul eléctrico",@"Violeta",@"Rosa",@"Dorado",@"Esmeralda",@"Azul hielo",@"Rubí",@"Grafito"][i];
-            [sw addAction:[UIAction actionWithHandler:^(UIAction *a){dm_set_accent_index(i);refresh();}] forControlEvents:UIControlEventTouchUpInside];
+            [sw addAction:[UIAction actionWithHandler:^(UIAction *__unused a){dm_set_accent_index(i);refresh();}] forControlEvents:UIControlEventTouchUpInside];
             [swatches addObject:sw];
         }
         UIStackView *strip=rs_stack(swatches,NO,7);strip.distribution=UIStackViewDistributionFillEqually;[strip.heightAnchor constraintEqualToConstant:42].active=YES;[appearanceItems addObject:strip];
