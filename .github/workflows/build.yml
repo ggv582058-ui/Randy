@@ -1,0 +1,47 @@
+name: Royal Crystal IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - name: Check out Royal Crystal UI
+        uses: actions/checkout@v4
+      - name: Check out exact upstream revision
+        uses: actions/checkout@v4
+        with:
+          repository: kolbicz/WQFiles
+          ref: d2546bba6e904cc7adc353f39daccdc4eff18033
+          path: upstream
+          persist-credentials: false
+      - name: Apply UI-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          sips -z 1024 1024 -s format png RoyalCrystal/RSRoyalHero.jpg --out RoyalCrystal/AppIcon1024.png
+          python3 RoyalCrystal/apply_royal.py upstream
+          git -C upstream diff --exit-code -- WQPatch3105.m WQPatch3105.h WQAccess.m WQAccess.h WQHotdog.m WQHotdog.h WQCore.m WQCore.h
+      - name: Compile and validate IPA
+        working-directory: upstream
+        shell: bash
+        run: |
+          chmod +x build.sh
+          if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal.ipa ./build.sh
+          unzip -tq RANDY_MOD_RS_RoyalCrystal.ipa
+          mkdir -p ../compiled
+          cp RANDY_MOD_RS_RoyalCrystal.ipa ../compiled/
+      - name: Upload compiled IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RANDY_MOD_RS_RoyalCrystal
+          path: compiled/RANDY_MOD_RS_RoyalCrystal.ipa
+          if-no-files-found: error
+          retention-days: 7
