@@ -26,11 +26,11 @@ part=sub_once(part,'NSMutableArray *explore = [NSMutableArray new];','''NSMutabl
 part=sub_once(part,'return (NSInteger)_browse.count;','return 0;')
 part=sub_once(part,'self.tableView.tableFooterView = [self authorFooter];','self.tableView.tableFooterView = [UIView new];')
 part=sub_once(part,'[self.navigationController setNavigationBarHidden:NO animated:animated];','[self rs_removeChrome];\n    [self.navigationController setNavigationBarHidden:NO animated:animated];')
-part=sub_once(part,'[self presentPendingHealthFailure];\n    if (wq_startup_checked)', '[self rs_installChrome];\n    __weak typeof(self) rsWeak=self;\n    rs_license_request(nil, ^{typeof(self) me=rsWeak;if(me&&me.navigationController.topViewController==me)me.tableView.tableHeaderView=[me homeHeader];});\n    [self presentPendingHealthFailure];\n    if (wq_startup_checked)')
+part=sub_once(part,'[self presentPendingHealthFailure];\n    if (wq_startup_checked)', '[self rs_installChrome];\n    if(!rs_license_active()){\n        if(!self.presentedViewController){RSRoyalLoginController *login=[RSRoyalLoginController new];[self presentViewController:login animated:NO completion:nil];}\n        return;\n    }\n    if(![_rsHeaderSignature isEqualToString:[self rs_homeSignature]])self.tableView.tableHeaderView=[self homeHeader];\n    [self presentPendingHealthFailure];\n    if (wq_startup_checked)')
 part=part.replace('self.title = @"DMFILES";','self.title = @"RANDY MOD RS";',1)
 # Reuse the existing home view unless a visible preference or license status changes.
 part=sub_once(part, '    dm_style_table(self.tableView);\n    self.tableView.tableHeaderView = [self homeHeader];\n    [self rebuildLocations];', '    if(![_rsHeaderSignature isEqualToString:[self rs_homeSignature]]){dm_style_table(self.tableView);self.tableView.tableHeaderView=[self homeHeader];}\n    [self rebuildLocations];')
-part=sub_once(part, 'if(me&&me.navigationController.topViewController==me)me.tableView.tableHeaderView=[me homeHeader];', 'if(me&&me.navigationController.topViewController==me&&![(me->_rsHeaderSignature) isEqualToString:[me rs_homeSignature]])me.tableView.tableHeaderView=[me homeHeader];')
+# The new login confirms the stored session before returning to the original home.
 
 # Preserve source credits and upstream attribution in the footer. Remove only the original Telegram promotion.
 part=sub_once(part,'        link(@"Telegram", @"paperplane.fill", @"https://t.me/didierxit7"),\n','')
@@ -62,7 +62,7 @@ lang=sub_once(lang,'    cell.contentConfiguration = c;', """    c.textProperties
     cell.tintColor=dm_accent_color();cell.contentConfiguration = c;dm_style_cell(cell);""")
 m=m[:lang_start]+lang+m[lang_end:]
 d=styling.read_text()
-d=d.replace('0.04 green:0.52 blue:1.00','0.05 green:0.46 blue:1.00',1).replace('0.49 green:0.36 blue:1.00','0.56 green:0.31 blue:0.98',1).replace('1.00 green:0.62 blue:0.04','1.00 green:0.82 blue:0.47',1).replace('0.19 green:0.82 blue:0.35','0.13 green:0.90 blue:0.65',1).replace('0.25 green:0.78 blue:0.88','0.25 green:0.90 blue:1.00',1).replace('1.00 green:0.27 blue:0.23','0.94 green:0.17 blue:0.37',1)
+d=d.replace('0.04 green:0.52 blue:1.00','0.07 green:0.57 blue:1.00',1).replace('0.49 green:0.36 blue:1.00','0.60 green:0.35 blue:1.00',1).replace('1.00 green:0.62 blue:0.04','0.98 green:0.79 blue:0.38',1).replace('0.19 green:0.82 blue:0.35','0.08 green:0.86 blue:0.63',1).replace('0.25 green:0.78 blue:0.88','0.20 green:0.91 blue:1.00',1).replace('1.00 green:0.27 blue:0.23','0.98 green:0.20 blue:0.42',1)
 # Add more accent colors (original eight indices remain stable).
 d=sub_once(d,'            [UIColor colorWithRed:0.56 green:0.56 blue:0.58 alpha:1],   // grafito',"""            [UIColor colorWithRed:0.56 green:0.56 blue:0.58 alpha:1],   // grafito
             [UIColor colorWithRed:1.00 green:0.53 blue:0.14 alpha:1],
@@ -92,7 +92,7 @@ info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='143'
+p['CFBundleVersion']='144'
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')

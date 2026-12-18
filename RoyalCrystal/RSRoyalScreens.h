@@ -85,15 +85,21 @@ static NSString *rs_license_status = nil;
 static NSTimeInterval rs_license_expiry=0;
 static BOOL rs_license_verified=NO;
 static BOOL rs_license_busy=NO;
+static NSTimeInterval rs_license_session_expiry=0;
+static NSMutableArray *rs_license_waiters;
+static BOOL rs_license_active(void){
+    NSTimeInterval now=NSDate.date.timeIntervalSince1970;
+    return rs_license_verified && rs_license_expiry>now && rs_license_session_expiry>now;
+}
 static NSString *rs_license_days(void){
-    if(!rs_license_verified||rs_license_expiry<=NSDate.date.timeIntervalSince1970)return @"—";
+    if(!rs_license_active())return @"—";
     if(rs_license_expiry>=4102444800.0)return rs_tr(@"Sin vencimiento",@"No expiration");
     NSInteger days=(NSInteger)ceil((rs_license_expiry-NSDate.date.timeIntervalSince1970)/86400.0);
     return [NSString stringWithFormat:@"%ld",(long)MAX(days,0)];
 }
 static NSString *rs_license_summary(void){
     if(rs_license_busy)return rs_tr(@"Verificando…",@"Verifying…");
-    if(rs_license_verified && rs_license_expiry>NSDate.date.timeIntervalSince1970){
+    if(rs_license_active()){
         NSString *days=rs_license_days();
         return rs_license_expiry>=4102444800.0?days:[NSString stringWithFormat:rs_tr(@"%@ días restantes",@"%@ days left"),days];
     }
@@ -110,7 +116,7 @@ static NSString *rs_license_error(NSString *code){
     return rs_tr(@"No se pudo validar la licencia.",@"Could not verify license.");
 }
 static void rs_license_request(NSString *key, void(^finished)(void)){
-    if(rs_license_busy){if(finished)finished();return;}
+    if(rs_license_busy){if(finished){if(!rs_license_waiters)rs_license_waiters=[NSMutableArray new];[rs_license_waiters addObject:[finished copy]];}return;}
     BOOL activate=key.length>0;NSString *token=rs_secure_get(@"session");
     if(!activate&&!token.length){rs_license_verified=NO;rs_license_status=rs_tr(@"Sin activar",@"Not activated");if(finished)finished();return;}
     NSString *identifier=activate?rs_installation_id():nil;
@@ -119,7 +125,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R4"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R8"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
     rs_license_busy=YES;rs_license_verified=NO;rs_license_status=rs_tr(@"Verificando…",@"Verifying…");
@@ -135,19 +141,110 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
                 NSString *newToken=[json[@"token"] isKindOfClass:NSString.class]?json[@"token"]:nil;
                 if(activate&&(!newToken.length||!rs_secure_set(@"session",newToken))){
                     rs_license_verified=NO;rs_license_expiry=0;rs_license_status=rs_tr(@"No se pudo guardar la sesión.",@"Could not save session.");
-                }else{rs_license_verified=YES;rs_license_expiry=[json[@"expires_at"] doubleValue];rs_license_status=rs_tr(@"Licencia activa",@"License active");}
+                }else{rs_license_verified=YES;rs_license_expiry=[json[@"expires_at"] doubleValue];rs_license_session_expiry=[json[@"session_expires_at"] isKindOfClass:NSNumber.class]?MIN(rs_license_expiry,[json[@"session_expires_at"] doubleValue]):rs_license_expiry;rs_license_status=rs_tr(@"Licencia activa",@"License active");}
             }else{
                 rs_license_verified=NO;
-                rs_license_expiry=0;
+                rs_license_expiry=0;rs_license_session_expiry=0;
                 if(!error&&(code==401||code==403)&&!activate)(void)rs_secure_set(@"session",nil);
                 NSString *problem=[json[@"error"] isKindOfClass:NSString.class]?json[@"error"]:@"";
                 rs_license_status=error||code>=500?rs_tr(@"Servidor no disponible. Reintenta.",@"Server unavailable. Try again."):rs_license_error(problem);
             }
+            NSArray *waiting=[rs_license_waiters copy];[rs_license_waiters removeAllObjects];
             if(finished)finished();
+            for(void (^callback)(void) in waiting)callback();
         });
         [session finishTasksAndInvalidate];
     }] resume];
 }
+
+// First-launch access screen. Reuses the existing HTTPS license service;
+// a local visual flag alone never grants access.
+@interface RSRoyalLoginController : RSRoyalScreen
+@end
+@implementation RSRoyalLoginController {
+    UITextField *_loginKey;
+    UILabel *_loginStatus;
+    UIButton *_loginSubmit;
+    UIButton *_loginRetry;
+    UIButton *_loginEye;
+    UIActivityIndicatorView *_loginSpinner;
+    BOOL _loginStarted;
+    BOOL _loginClosing;
+}
+- (instancetype)init {
+    if((self=[super initWithTitle:rs_tr(@"Acceso RS",@"RS access")])){
+        self.modalPresentationStyle=UIModalPresentationFullScreen;
+        self.modalInPresentation=YES;
+    }return self;
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    UIColor *accent=rs_hex(0x4AC7FF);__weak typeof(self) weakSelf=self;
+    // Compact portrait hero uses the full dragon image, then fades into the login card.
+    UIView *hero=[UIView new];
+    RSRoyalHeroArt *art=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
+    art.translatesAutoresizingMaskIntoConstraints=NO;art.contentMode=UIViewContentModeScaleAspectFit;art.clipsToBounds=YES;[hero addSubview:art];
+    [NSLayoutConstraint activateConstraints:@[[hero.heightAnchor constraintEqualToConstant:222],[art.topAnchor constraintEqualToAnchor:hero.topAnchor constant:-10],[art.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:10],[art.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:-18],[art.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:18]]];
+    [self.body addArrangedSubview:hero];
+    UILabel *brand=rs_label(@"RANDY MOD RS",31,UIFontWeightHeavy);brand.font=[UIFont fontWithName:@"Georgia-Bold" size:30]?:brand.font;brand.textAlignment=NSTextAlignmentCenter;brand.textColor=rs_hex(0xF5DEAD);
+    UILabel *subtitle=rs_multiline(rs_tr(@"Acceso con licencia",@"License access"),15,rs_hex(0xB5D9F0));subtitle.textAlignment=NSTextAlignmentCenter;
+    [self.body addArrangedSubview:rs_stack(@[brand,subtitle],YES,4)];
+    UIImageView *lock=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"lock.shield.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:26 weight:UIImageSymbolWeightSemibold]]];lock.tintColor=rs_gold();lock.contentMode=UIViewContentModeScaleAspectFit;[lock.widthAnchor constraintEqualToConstant:35].active=YES;[lock.heightAnchor constraintEqualToConstant:38].active=YES;
+    UILabel *head=rs_label(rs_tr(@"Iniciar sesión",@"Sign in"),23,UIFontWeightBold);UIStackView *top=rs_stack(@[lock,head],NO,8);top.alignment=UIStackViewAlignmentCenter;
+    UILabel *fieldLabel=rs_label(rs_tr(@"KEY DE ACCESO",@"ACCESS KEY"),11,UIFontWeightSemibold);fieldLabel.textColor=rs_hex(0xB1DCFA);
+    UIView *fieldFrame=[UIView new];rs_glass(fieldFrame,accent,14);[fieldFrame.heightAnchor constraintEqualToConstant:56].active=YES;
+    UIImageView *keyIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"key.fill"]];keyIcon.tintColor=rs_gold();keyIcon.contentMode=UIViewContentModeScaleAspectFit;[keyIcon.widthAnchor constraintEqualToConstant:23].active=YES;
+    _loginKey=[UITextField new];_loginKey.secureTextEntry=YES;_loginKey.autocorrectionType=UITextAutocorrectionTypeNo;_loginKey.autocapitalizationType=UITextAutocapitalizationTypeNone;_loginKey.spellCheckingType=UITextSpellCheckingTypeNo;_loginKey.textColor=UIColor.whiteColor;_loginKey.font=[UIFont monospacedSystemFontOfSize:15 weight:UIFontWeightMedium];_loginKey.attributedPlaceholder=[[NSAttributedString alloc] initWithString:rs_tr(@"Introduce tu key",@"Enter your key") attributes:@{NSForegroundColorAttributeName:rs_hex(0xA0BAD0)}];_loginKey.returnKeyType=UIReturnKeyGo;_loginKey.accessibilityLabel=fieldLabel.text;
+    [_loginKey addTarget:self action:@selector(rs_loginSubmit) forControlEvents:UIControlEventEditingDidEndOnExit];
+    _loginEye=[UIButton buttonWithType:UIButtonTypeSystem];[_loginEye setImage:[UIImage systemImageNamed:@"eye"] forState:UIControlStateNormal];_loginEye.tintColor=accent;_loginEye.accessibilityLabel=rs_tr(@"Mostrar key",@"Show key");[_loginEye.widthAnchor constraintEqualToConstant:38].active=YES;
+    [_loginEye addAction:[UIAction actionWithHandler:^(UIAction *action){(void)action;typeof(self) me=weakSelf;if(!me)return;me->_loginKey.secureTextEntry=!me->_loginKey.secureTextEntry;[me->_loginEye setImage:[UIImage systemImageNamed:me->_loginKey.secureTextEntry?@"eye":@"eye.slash"] forState:UIControlStateNormal];me->_loginEye.accessibilityLabel=me->_loginKey.secureTextEntry?rs_tr(@"Mostrar key",@"Show key"):rs_tr(@"Ocultar key",@"Hide key");}] forControlEvents:UIControlEventTouchUpInside];
+    UIStackView *fieldStack=rs_stack(@[keyIcon,_loginKey,_loginEye],NO,8);fieldStack.alignment=UIStackViewAlignmentCenter;fieldStack.translatesAutoresizingMaskIntoConstraints=NO;[fieldFrame addSubview:fieldStack];
+    [NSLayoutConstraint activateConstraints:@[[fieldStack.leadingAnchor constraintEqualToAnchor:fieldFrame.leadingAnchor constant:11],[fieldStack.trailingAnchor constraintEqualToAnchor:fieldFrame.trailingAnchor constant:-4],[fieldStack.topAnchor constraintEqualToAnchor:fieldFrame.topAnchor],[fieldStack.bottomAnchor constraintEqualToAnchor:fieldFrame.bottomAnchor]]];
+    _loginSubmit=rs_card(rs_tr(@"Iniciar sesión",@"Sign in"),rs_tr(@"Validar licencia",@"Verify license"),@"lock.open.fill",accent,YES,^{[weakSelf rs_loginSubmit];});[_loginSubmit.heightAnchor constraintEqualToConstant:69].active=YES;
+    _loginStatus=rs_multiline(rs_tr(@"Introduce tu key para continuar.",@"Enter your key to continue."),13,rs_hex(0xB5D9F0));
+    _loginSpinner=[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];_loginSpinner.color=accent;_loginSpinner.hidesWhenStopped=YES;
+    UIStackView *statusRow=rs_stack(@[_loginStatus,_loginSpinner],NO,6);statusRow.alignment=UIStackViewAlignmentCenter;
+    _loginRetry=rs_card(rs_tr(@"Recuperar sesión guardada",@"Restore saved session"),@"",@"arrow.clockwise",accent,NO,^{[weakSelf rs_loginRestore];});[_loginRetry.heightAnchor constraintEqualToConstant:46].active=YES;_loginRetry.hidden=rs_secure_get(@"session").length==0;
+    [self.body addArrangedSubview:rs_panel(@[top,fieldLabel,fieldFrame,_loginSubmit,statusRow,_loginRetry],rs_gold())];
+    UIButton *support=rs_card(rs_tr(@"Soporte oficial",@"Official support"),@"Telegram · Randy_zt1",@"bubble.left.and.bubble.right.fill",accent,NO,^{NSURL *url=[NSURL URLWithString:@"https://t.me/Randy_zt1"];if(url)[UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];});[support.heightAnchor constraintEqualToConstant:60].active=YES;[self.body addArrangedSubview:support];
+    UILabel *footer=rs_multiline(@"Royal Crystal R8  ·  144",11,rs_hex(0x9DB5CB));footer.textAlignment=NSTextAlignmentCenter;[self.body addArrangedSubview:footer];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(rs_loginKeyboard:) name:UIKeyboardWillChangeFrameNotification object:nil];
+}
+- (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
+- (void)viewDidAppear:(BOOL)animated{
+    [super viewDidAppear:animated];rs_attach_atmosphere(self.view);
+    if(!_loginStarted){_loginStarted=YES;if(rs_secure_get(@"session").length)[self rs_loginRestore];}
+}
+- (void)rs_loginKeyboard:(NSNotification *)notification{
+    UIScrollView *scroll=(UIScrollView *)self.body.superview;if(![scroll isKindOfClass:UIScrollView.class])return;
+    CGRect screenRect=[notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];CGRect local=[self.view convertRect:screenRect fromView:nil];CGFloat overlap=MAX(0,CGRectGetMaxY(self.view.bounds)-CGRectGetMinY(local)-self.view.safeAreaInsets.bottom);
+    UIEdgeInsets insets=scroll.contentInset;insets.bottom=overlap;scroll.contentInset=insets;scroll.verticalScrollIndicatorInsets=insets;
+    if(overlap>0&&_loginKey.isFirstResponder)[scroll scrollRectToVisible:[_loginKey convertRect:CGRectInset(_loginKey.bounds,-8,-36) toView:scroll] animated:YES];
+}
+- (void)rs_loginDraw {
+    BOOL busy=rs_license_busy;
+    _loginKey.enabled=!busy;_loginSubmit.enabled=!busy;_loginRetry.enabled=!busy;
+    _loginRetry.hidden=rs_secure_get(@"session").length==0;
+    if(busy){[_loginSpinner startAnimating];_loginStatus.text=rs_tr(@"Verificando licencia…",@"Verifying license…");_loginStatus.textColor=rs_hex(0xB5D9F0);return;}
+    [_loginSpinner stopAnimating];
+    if(rs_license_active()){
+        _loginStatus.text=rs_tr(@"Licencia verificada. Bienvenido.",@"License verified. Welcome.");_loginStatus.textColor=rs_hex(0x62E7B6);
+        _loginKey.text=@"";if(!_loginClosing){_loginClosing=YES;[self dismissViewControllerAnimated:YES completion:nil];}return;
+    }
+    _loginStatus.text=rs_license_summary();_loginStatus.textColor=rs_hex(0xF2CA99);
+}
+- (void)rs_loginRestore {
+    if(rs_license_busy){__weak typeof(self) weakSelf=self;rs_license_request(nil,^{[weakSelf rs_loginDraw];});[self rs_loginDraw];return;}
+    if(!rs_secure_get(@"session").length){_loginStatus.text=rs_tr(@"Introduce una key válida.",@"Enter a valid key.");return;}
+    __weak typeof(self) weakSelf=self;rs_license_request(nil,^{[weakSelf rs_loginDraw];});[self rs_loginDraw];
+}
+- (void)rs_loginSubmit {
+    if(rs_license_busy||_loginClosing)return;
+    NSString *key=[_loginKey.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if(!key.length||key.length>64){_loginStatus.text=rs_tr(@"Introduce una key válida (máx. 64 caracteres).",@"Enter a valid key (max 64 characters).");_loginStatus.textColor=rs_hex(0xF5D3AC);return;}
+    [_loginKey resignFirstResponder];__weak typeof(self) weakSelf=self;rs_license_request(key,^{[weakSelf rs_loginDraw];});[self rs_loginDraw];
+}
+@end
 
 @interface RSRoyalLicenseController : RSRoyalScreen
 @end
