@@ -41,7 +41,6 @@ static UIImageView *rs_logo_view(CGFloat size){
     UIScrollView *scroll=[UIScrollView new];scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.alwaysBounceVertical=YES;scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;[self.view addSubview:scroll];
     UIStackView *stack=rs_stack(@[],YES,13);stack.translatesAutoresizingMaskIntoConstraints=NO;[scroll addSubview:stack];self.body=stack;
     UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
-    RSRoyalAtmosphere *weather=[RSRoyalAtmosphere new];weather.frame=self.view.bounds;weather.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:weather];
     [NSLayoutConstraint activateConstraints:@[
         [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],[scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
         [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
@@ -212,6 +211,30 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     UILabel *minimum=rs_multiline([NSString stringWithFormat:rs_tr(@"Versión mínima de instalación: iOS %@",@"Minimum installation version: iOS %@"),min],15,UIColor.whiteColor);
     UILabel *build=rs_multiline(rs_tr(@"La versión mínima indica instalación, no garantiza compatibilidad de todas las funciones.",@"Minimum version describes installation, not guaranteed compatibility of every feature."),13,rs_hex(0xA7BBCF));
     [screen.body addArrangedSubview:rs_panel(@[hardware,minimum,build],accent)];
+    [screen.body addArrangedSubview:rs_heading(rs_tr(@"Compatibilidad iOS",@"iOS compatibility"))];
+    UILabel *range=rs_multiline([NSString stringWithFormat:rs_tr(@"Requisito declarado: iOS %@ o posterior",@"Declared requirement: iOS %@ or later"),min],15,rs_gold());
+    NSMutableArray <UIView *> *rows=[NSMutableArray arrayWithObject:range];
+    NSArray *versions=@[rs_tr(@"Anterior a iOS 15",@"Earlier than iOS 15"),@"iOS 15 – 18",@"iOS 26",@"iOS 27",rs_tr(@"Versiones posteriores",@"Later versions")];
+    NSArray *states=@[rs_tr(@"No cumple el mínimo",@"Below minimum"),rs_tr(@"Cumple mínimo · sin prueba",@"Meets minimum · untested"),rs_tr(@"Cumple mínimo · sin prueba",@"Meets minimum · untested"),rs_tr(@"Cumple mínimo · sin prueba",@"Meets minimum · untested"),rs_tr(@"Por verificar",@"Pending verification")];
+    NSInteger major=UIDevice.currentDevice.systemVersion.integerValue;
+    NSInteger detected=major>=15&&major<=18?1:(major==26?2:(major==27?3:(major>27?4:NSNotFound)));
+    for(NSUInteger i=0;i<versions.count;i++){
+        BOOL current=i==detected;UIColor *tone=i==0?rs_hex(0xFF8A9B):(current?rs_hex(0x62F5BE):rs_hex(0xFFD58A));
+        NSString *state=current?rs_tr(@"Detectado · Interfaz abierta",@"Detected · UI running"):states[i];
+        UILabel *versionLabel=rs_multiline(versions[i],14,UIColor.whiteColor);versionLabel.font=[UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+        UILabel *statusLabel=rs_multiline(state,12,tone);statusLabel.textAlignment=NSTextAlignmentRight;
+        UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:i==0?@"xmark.circle.fill":current?@"checkmark.circle.fill":@"clock"]];
+        symbol.tintColor=tone;symbol.contentMode=UIViewContentModeScaleAspectFit;[symbol.widthAnchor constraintEqualToConstant:18].active=YES;
+        UIStackView *row=rs_stack(@[symbol,versionLabel,statusLabel],NO,8);row.alignment=UIStackViewAlignmentCenter;
+        [versionLabel.widthAnchor constraintGreaterThanOrEqualToConstant:102].active=YES;
+        [row.heightAnchor constraintGreaterThanOrEqualToConstant:43].active=YES;
+        if(current)row.accessibilityLabel=[NSString stringWithFormat:@"%@ %@",versions[i],state];
+        UIView *line=[UIView new];line.backgroundColor=[rs_hex(0x87BCD8) colorWithAlphaComponent:.22];[line.heightAnchor constraintEqualToConstant:.6].active=YES;
+        [rows addObject:line];[rows addObject:row];
+    }
+    [rows addObject:rs_multiline(rs_tr(@"La detección del sistema no certifica las demás funciones. No se declara soporte completo sin pruebas por versión y dispositivo.",@"System detection does not certify other functions. Full support requires tests for each OS version and device."),12,rs_hex(0xB3CDDE))];
+    [screen.body addArrangedSubview:rs_panel(rows,accent)];
+
     return screen;
 }
 

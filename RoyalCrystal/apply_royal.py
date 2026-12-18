@@ -31,6 +31,8 @@ part=part.replace('self.title = @"DMFILES";','self.title = @"RANDY MOD RS";',1)
 # Preserve source credits and upstream attribution in the footer. Remove only the original Telegram promotion.
 part=sub_once(part,'        link(@"Telegram", @"paperplane.fill", @"https://t.me/didierxit7"),\n','')
 m=before+part
+# Shared decorative layer follows the app's existing navigation lifecycle.
+m=sub_once(m, '    wq_pass_through_edge_effects(vc.view);', '    wq_pass_through_edge_effects(vc.view);\n    rs_attach_atmosphere(nav.view);')
 # Original language selection retains its implementation and restart semantics.
 lang_start=m.index('@implementation WQLanguageViewController')
 lang_end=m.index('@end',lang_start)
@@ -80,12 +82,12 @@ d+=sep+rest
 d=sub_once(d, '        c.backgroundConfiguration = bg;', '        if(c.traitCollection.userInterfaceStyle==UIUserInterfaceStyleDark){\n            bg.visualEffect=nil; bg.image=[UIImage imageNamed:@"RSRoyalSubBG.jpg"];\n            bg.imageContentMode=UIViewContentModeScaleAspectFill;\n            bg.backgroundColor=[UIColor colorWithRed:.025 green:.08 blue:.14 alpha:1];\n            bg.strokeColor=[dm_accent_color() colorWithAlphaComponent:.65];\n            bg.strokeWidth=1;bg.cornerRadius=17;\n        }\n        c.backgroundConfiguration = bg;')
 
 b=build.read_text()
-b=sub_once(b,'cp Info.plist "$APP/Info.plist"','cp Info.plist "$APP/Info.plist"\ncp "$ROOT/RSRoyalHero.jpg" "$ROOT/RSRoyalSubBG.jpg" "$ROOT/RSRoyalWallpaper.jpg" "$ROOT/RSRoyalGlass.jpg" "$ROOT/RSRoyalIconSource.jpg" "$APP/"')
+b=sub_once(b,'cp Info.plist "$APP/Info.plist"','cp Info.plist "$APP/Info.plist"\ncp "$ROOT/RSRoyalHero.jpg" "$ROOT/RSRoyalSubBG.jpg" "$ROOT/RSRoyalWallpaper.jpg" "$ROOT/RSRoyalGlass.jpg" "$ROOT/RSRoyalIconSource.jpg" "$APP/"\ncp "$ROOT"/RSBrand*.png "$APP/"')
 info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='140'
+p['CFBundleVersion']='141'
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')
@@ -93,6 +95,8 @@ shutil.copy2(kit/'RSRoyalScreens.h',root/'RSRoyalScreens.h')
 shutil.copy2(kit/'RSRoyalCatalog.h',root/'RSRoyalCatalog.h')
 for art in ('RSRoyalHero.jpg','RSRoyalSubBG.jpg','RSRoyalWallpaper.jpg','RSRoyalGlass.jpg','RSRoyalIconSource.jpg'):
     shutil.copy2(kit/art,root/art)
+for brand in kit.glob('RSBrand*.png'):
+    shutil.copy2(brand,root/brand.name)
 for name in ('AppIcon1024.png','AppIcon1024-dark.png','AppIcon1024-tinted.png'):
     shutil.copy2(kit/'AppIcon1024.png',root/'icons'/name)
 print('Applied UI-only changes to WQFiles source. Build using macOS and verify on device.')

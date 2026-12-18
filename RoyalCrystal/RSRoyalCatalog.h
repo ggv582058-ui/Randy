@@ -118,7 +118,6 @@ static NSUInteger rs_collection_count(NSString *edition){
     panel.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:panel];
     [NSLayoutConstraint activateConstraints:@[[panel.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],[panel.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],[panel.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],[panel.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-7]]];
     self.tableView.tableHeaderView=header;
-    RSRoyalAtmosphere *fx=[RSRoyalAtmosphere new];fx.frame=header.bounds;fx.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[header addSubview:fx];
     [self reloadPatches];
 }
 - (void)rs_openOrganizer {

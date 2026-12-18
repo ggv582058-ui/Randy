@@ -25,11 +25,11 @@
     [items addObject:hero];
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
-    [patch.heightAnchor constraintEqualToConstant:78].active=YES; [items addObject:patch];
+    [patch.heightAnchor constraintEqualToConstant:70].active=YES; [items addObject:patch];
 
     UIButton *license=rs_card(rs_tr(@"Mi licencia",@"My license"),rs_license_verified?rs_license_summary():rs_tr(@"Ver estado",@"View status"),@"key.fill",rs_gold(),NO,^{[weakSelf rs_openLicense];});
     UIButton *versions=rs_card(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,NO,^{[weakSelf rs_openDevice];});
-    UIStackView *info=rs_stack(@[license,versions],NO,8); info.distribution=UIStackViewDistributionFillEqually; [info.heightAnchor constraintEqualToConstant:69].active=YES; [items addObject:info];
+    UIStackView *info=rs_stack(@[license,versions],NO,8); info.distribution=UIStackViewDistributionFillEqually; [info.heightAnchor constraintEqualToConstant:64].active=YES; [items addObject:info];
 
     UIButtonConfiguration *acfg=[UIButtonConfiguration plainButtonConfiguration];
     acfg.title=rs_tr(@"Apariencia",@"Appearance"); acfg.image=[UIImage systemImageNamed:@"paintpalette"]; acfg.imagePadding=7; acfg.baseForegroundColor=UIColor.whiteColor;
@@ -50,24 +50,29 @@
             [sw addAction:[UIAction actionWithHandler:^(UIAction *__unused a){dm_set_accent_index(i);refresh();}] forControlEvents:UIControlEventTouchUpInside];
             [swatches addObject:sw];
         }
-        for(NSUInteger row=0;row<2;row++){
-            UIStackView *strip=rs_stack([swatches subarrayWithRange:NSMakeRange(row*6,6)],NO,7);strip.distribution=UIStackViewDistributionFillEqually;[strip.heightAnchor constraintEqualToConstant:40].active=YES;[appearanceItems addObject:strip];
+        BOOL more=rs_enabled(@"RSRoyalExtraColors",NO);
+        for(NSUInteger row=0;row<(more?2:1);row++){
+            UIStackView *strip=rs_stack([swatches subarrayWithRange:NSMakeRange(row*6,6)],NO,7);strip.distribution=UIStackViewDistributionFillEqually;[strip.heightAnchor constraintEqualToConstant:43].active=YES;[appearanceItems addObject:strip];
         }
 
+        UIButtonConfiguration *mc=[UIButtonConfiguration plainButtonConfiguration];mc.title=more?rs_tr(@"Menos colores",@"Fewer colors"):rs_tr(@"Más colores",@"More colors");mc.image=[UIImage systemImageNamed:more?@"chevron.up":@"chevron.down"];mc.imagePlacement=NSDirectionalRectEdgeTrailing;mc.imagePadding=4;mc.contentInsets=NSDirectionalEdgeInsetsMake(0,0,0,0);mc.baseForegroundColor=accent;
+        mc.titleTextAttributesTransformer=^NSDictionary *(NSDictionary *incoming){NSMutableDictionary *a=[incoming mutableCopy];a[NSFontAttributeName]=[UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];return a;};
+        UIButton *expand=[UIButton buttonWithConfiguration:mc primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;rs_set_effect(@"RSRoyalExtraColors",!more);refresh();}]];
+        [expand.heightAnchor constraintEqualToConstant:18].active=YES;[appearanceItems addObject:expand];
         NSMutableArray<UIView *> *effects=[NSMutableArray new];
         NSArray *choices=@[@[rs_tr(@"Nieve",@"Snow"),@"snowflake",@"RSRoyalSnow"],@[rs_tr(@"Rayos",@"Lightning"),@"bolt.fill",@"RSRoyalLightning"],@[rs_tr(@"Lluvia",@"Rain"),@"drop.fill",@"RSRoyalRain"]];
         for(NSArray *choice in choices) {
             NSString *key=choice[2]; BOOL on=rs_enabled(key,YES);
-            UIView *tile=[UIView new];rs_glass(tile,on?accent:rs_hex(0x526174),13);
-            UISwitch *toggle=[UISwitch new];toggle.on=on;toggle.onTintColor=accent;toggle.accessibilityLabel=choice[0];toggle.transform=CGAffineTransformMakeScale(.74,.74);
+            UIView *tile=[UIView new];rs_glass(tile,on?accent:rs_hex(0x526174),12);
+            UISwitch *toggle=[UISwitch new];toggle.on=on;toggle.onTintColor=accent;toggle.accessibilityLabel=choice[0];toggle.transform=CGAffineTransformMakeScale(.60,.60);
             [toggle addAction:[UIAction actionWithHandler:^(UIAction *sender){rs_set_effect(key,((UISwitch *)sender.sender).on);refresh();}] forControlEvents:UIControlEventValueChanged];
-            UILabel *label=rs_label(choice[0],12,UIFontWeightSemibold);
-            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=on?accent:UIColor.whiteColor;symbol.contentMode=UIViewContentModeScaleAspectFit;
+            UILabel *label=rs_label(choice[0],11,UIFontWeightSemibold);
+            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0xC48AFF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54F8E9):rs_hex(0xA3EFFF));symbol.contentMode=UIViewContentModeScaleAspectFit;
             UIStackView *heading=rs_stack(@[symbol,label],NO,4);heading.alignment=UIStackViewAlignmentCenter;[symbol.widthAnchor constraintEqualToConstant:14].active=YES;[symbol.heightAnchor constraintEqualToConstant:15].active=YES;
-            UIStackView *inner=rs_stack(@[heading,toggle],YES,1);inner.alignment=UIStackViewAlignmentCenter;inner.translatesAutoresizingMaskIntoConstraints=NO;[tile addSubview:inner];
+            UIStackView *inner=rs_stack(@[heading,toggle],YES,0);inner.alignment=UIStackViewAlignmentCenter;inner.translatesAutoresizingMaskIntoConstraints=NO;[tile addSubview:inner];
             [NSLayoutConstraint activateConstraints:@[[inner.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],[inner.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor]]];[effects addObject:tile];
         }
-        UIStackView *fx=rs_stack(effects,NO,5);fx.distribution=UIStackViewDistributionFillEqually;[fx.heightAnchor constraintEqualToConstant:61].active=YES;[appearanceItems addObject:fx];
+        UIStackView *fx=rs_stack(effects,NO,5);fx.distribution=UIStackViewDistributionFillEqually;[fx.heightAnchor constraintEqualToConstant:51].active=YES;[appearanceItems addObject:fx];
     }
     [items addObject:rs_panel(appearanceItems,accent)];
     UIStackView *links=rs_stack(@[
@@ -76,12 +81,12 @@
         rs_social(@"Discord",@"bubble.left.and.bubble.right.fill",@"https://discord.gg/SKCSUEyqD",rs_hex(0xB6B2FF)),
         rs_social(@"WhatsApp",@"phone.bubble.left.fill",@"https://chat.whatsapp.com/I9cqOEkPxs1K5VWt5bG8cd?s=cl&p=i&iam=2",rs_hex(0x51F29B)),
         rs_social(@"Telegram",@"paperplane.fill",@"https://t.me/Randy_zt1",rs_hex(0x57D9FF))
-    ],NO,4);links.distribution=UIStackViewDistributionFillEqually;[links.heightAnchor constraintEqualToConstant:57].active=YES;
+    ],NO,4);links.distribution=UIStackViewDistributionFillEqually;[links.heightAnchor constraintEqualToConstant:56].active=YES;
     UILabel *networks=rs_label(rs_tr(@"Redes oficiales",@"Official networks"),15,UIFontWeightBold);
     [items addObject:rs_panel(@[networks,links],accent)];
 
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),740)];
-    UIStackView *stack=rs_stack(items,YES,11);stack.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:stack];
+    UIStackView *stack=rs_stack(items,YES,9);stack.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:stack];
     [NSLayoutConstraint activateConstraints:@[
         [stack.topAnchor constraintEqualToAnchor:header.topAnchor constant:2],
         [stack.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:14],
@@ -144,7 +149,7 @@
         typeof(self) me=weakSelf;if(!me)return;
         RSRoyalScreen *about=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Acerca de",@"About")];(void)about.view;
         [about.body addArrangedSubview:rs_heading(@"RANDY MOD RS")];
-        [about.body addArrangedSubview:rs_panel(@[rs_multiline(@"Royal Crystal R4 · WQ Files 0.9.72",18,UIColor.whiteColor),rs_multiline(@"WQ Files by kolbicz and DMFILES contributors. GPL-3.0-or-later. Acknowledgments: forcequitOS and lost_fnr.",14,rs_hex(0xC0D5E6))],rs_gold())];
+        [about.body addArrangedSubview:rs_panel(@[rs_multiline(@"Royal Crystal R5 · WQ Files 0.9.72",18,UIColor.whiteColor),rs_multiline(@"WQ Files by kolbicz and DMFILES contributors. GPL-3.0-or-later. Acknowledgments: forcequitOS and lost_fnr. Social symbols: Simple Icons (CC0); trademarks belong to their owners.",14,rs_hex(0xC0D5E6))],rs_gold())];
         [about.body addArrangedSubview:rs_action(@"WQ Files",@"Código fuente original",@"chevron.left.forwardslash.chevron.right",accent,^{[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/kolbicz/WQFiles"] options:@{} completionHandler:nil];})];
         [about.body addArrangedSubview:rs_action(@"Royal Crystal",@"Código de interfaz",@"chevron.left.forwardslash.chevron.right",accent,^{[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/ggv582058-ui/Randy"] options:@{} completionHandler:nil];})];
         [me.navigationController pushViewController:about animated:YES];
@@ -158,26 +163,24 @@
     if(self.navigationController.topViewController!=self)return;
     UIView *host=self.navigationController.view;if(!host)return;
     UIColor *accent=dm_accent_color();__weak typeof(self) weakSelf=self;
-    RSRoyalAtmosphere *atmosphere=[RSRoyalAtmosphere new]; atmosphere.translatesAutoresizingMaskIntoConstraints=NO;
-    [host addSubview:atmosphere];_rsAtmosphere=atmosphere;
     UILayoutGuide *safe=host.safeAreaLayoutGuide;
-    [NSLayoutConstraint activateConstraints:@[[atmosphere.topAnchor constraintEqualToAnchor:safe.topAnchor],[atmosphere.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],[atmosphere.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[atmosphere.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
     UIView *bar=[UIView new];rs_glass(bar,accent,29);bar.translatesAutoresizingMaskIntoConstraints=NO;[host addSubview:bar];_rsBottomNav=bar;
     UIStackView *nav=rs_stack(@[
-        rs_tab(rs_tr(@"Inicio",@"Home"),@"house.fill",accent,YES,^{typeof(self) me=weakSelf;if(me)[me.tableView setContentOffset:CGPointMake(0,-me.tableView.adjustedContentInset.top) animated:YES];}),
+        rs_tab(rs_tr(@"Inicio",@"Home"),@"house",accent,YES,^{typeof(self) me=weakSelf;if(me)[me.tableView setContentOffset:CGPointMake(0,-me.tableView.adjustedContentInset.top) animated:YES];}),
         rs_tab(rs_tr(@"Parches",@"Patches"),@"square.stack.3d.up",accent,NO,^{[weakSelf rs_openEditions];} ),
-        rs_tab(rs_tr(@"Perfil",@"Profile"),@"person.crop.circle",accent,NO,^{[weakSelf rs_openProfile];})
+        rs_tab(rs_tr(@"Perfil",@"Profile"),@"person",accent,NO,^{[weakSelf rs_openProfile];})
     ],NO,5);nav.distribution=UIStackViewDistributionFillEqually;nav.translatesAutoresizingMaskIntoConstraints=NO;[bar addSubview:nav];
     [NSLayoutConstraint activateConstraints:@[
         [bar.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],[bar.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],
-        [bar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-5],[bar.heightAnchor constraintEqualToConstant:65],
+        [bar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-5],[bar.heightAnchor constraintEqualToConstant:63],
         [nav.topAnchor constraintEqualToAnchor:bar.topAnchor constant:4],[nav.bottomAnchor constraintEqualToAnchor:bar.bottomAnchor constant:-4],
         [nav.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:5],[nav.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-5]
     ]];
     // Mask scrolling content from the system status-bar area without intercepting touches.
-    UIView *cover=[UIView new];cover.backgroundColor=[rs_hex(0x031322) colorWithAlphaComponent:.24];
+    UIView *cover=[UIView new];cover.backgroundColor=[rs_hex(0x031322) colorWithAlphaComponent:.03];
     cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
+    rs_attach_atmosphere(host);
     UIEdgeInsets inset=self.tableView.contentInset;inset.bottom=77;self.tableView.contentInset=inset;
     UIEdgeInsets indicator=self.tableView.verticalScrollIndicatorInsets;indicator.bottom=77;self.tableView.verticalScrollIndicatorInsets=indicator;
 }
