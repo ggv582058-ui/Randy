@@ -87,18 +87,18 @@ d=sub_once(d, '        c.backgroundConfiguration = bg;', '        if(c.traitColl
 
 b=build.read_text()
 b=sub_once(b,'-framework JavaScriptCore','-framework JavaScriptCore -framework PhotosUI -framework ImageIO')
-b=sub_once(b,'cp Info.plist "$APP/Info.plist"','cp Info.plist "$APP/Info.plist"\ncp "$ROOT/RSRoyalHero.jpg" "$ROOT/RSRoyalSubBG.jpg" "$ROOT/RSRoyalWallpaper.jpg" "$ROOT/RSRoyalGlass.jpg" "$ROOT/RSRoyalIconSource.jpg" "$APP/"\ncp "$ROOT"/RSBrand*.png "$APP/"')
+b=sub_once(b,'cp Info.plist "$APP/Info.plist"','cp Info.plist "$APP/Info.plist"\ncp "$ROOT/RSRoyalHero.jpg" "$ROOT/RSRoyalSubBG.jpg" "$ROOT/RSRoyalWallpaper.jpg" "$ROOT/RSRoyalGlass.jpg" "$ROOT/RSRoyalIconSource.jpg" "$ROOT/RSImperialWallpaper.jpg" "$ROOT/RSImperialGem.jpg" "$APP/"\ncp "$ROOT"/RSBrand*.png "$APP/"')
 info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='145'
+p['CFBundleVersion']='146'
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')
 shutil.copy2(kit/'RSRoyalScreens.h',root/'RSRoyalScreens.h')
 shutil.copy2(kit/'RSRoyalCatalog.h',root/'RSRoyalCatalog.h')
-for art in ('RSRoyalHero.jpg','RSRoyalSubBG.jpg','RSRoyalWallpaper.jpg','RSRoyalGlass.jpg','RSRoyalIconSource.jpg'):
+for art in ('RSRoyalHero.jpg','RSRoyalSubBG.jpg','RSRoyalWallpaper.jpg','RSRoyalGlass.jpg','RSRoyalIconSource.jpg','RSImperialWallpaper.jpg','RSImperialGem.jpg'):
     shutil.copy2(kit/art,root/art)
 for brand in kit.glob('RSBrand*.png'):
     shutil.copy2(brand,root/brand.name)

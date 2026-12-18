@@ -20,7 +20,7 @@
     UIImageView *noticeIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"megaphone.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold]]];
     noticeIcon.tintColor=rs_gold();noticeIcon.contentMode=UIViewContentModeScaleAspectFit;[noticeIcon.widthAnchor constraintEqualToConstant:28].active=YES;
     UILabel *noticeTitle=rs_label(rs_tr(@"COMUNICADO RS",@"RS NOTICE"),11,UIFontWeightHeavy);noticeTitle.textColor=rs_gold();
-    UILabel *noticeText=rs_multiline(rs_tr(@"Royal Crystal R9 · Nuevo acceso premium",@"Royal Crystal R9 · New premium access"),13,UIColor.whiteColor);
+    UILabel *noticeText=rs_multiline(rs_tr(@"Imperial Edition R10 · Nuevo acceso premium",@"Imperial Edition R10 · New premium access"),13,UIColor.whiteColor);
     UIStackView *noticeRow=rs_stack(@[noticeIcon,rs_stack(@[noticeTitle,noticeText],YES,2)],NO,10);noticeRow.alignment=UIStackViewAlignmentCenter;
     UIView *notice=rs_panel(@[noticeRow],rs_gold());[items addObject:notice];
     UIView *hero=rs_hero(wq_device_line(),accent,^{
@@ -162,23 +162,30 @@
 {
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
     RSRoyalScreen *profile=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
-    UILabel *heading=rs_label(@"RANDY MOD RS",24,UIFontWeightHeavy);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
-    UIStackView *identity=rs_stack(@[rs_logo_view(76),rs_stack(@[heading,subtitle],YES,6)],NO,14);identity.alignment=UIStackViewAlignmentCenter;
-    [profile.body addArrangedSubview:identity];
+    UILabel *heading=rs_imperial_title(@"RANDY MOD RS",24);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
+    UIStackView *identity=rs_stack(@[rs_logo_view(71),rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
+    [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_imperial_divider()])];
     UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x91D8FF));
-    UILabel *days=rs_label(rs_license_days(),41,UIFontWeightHeavy);days.textColor=rs_gold();
-    UILabel *status=rs_multiline(rs_license_summary(),14,UIColor.whiteColor);
+    UILabel *days=rs_imperial_title(rs_license_days(),52);days.textColor=rs_gold();
+    UILabel *status=rs_multiline(rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary(),14,rs_hex(0x7AE9CA));
+    UILabel *expiry=rs_imperial_expiry_label();expiry.text=rs_expiry_text();
+    UIImageView *shield=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"checkmark.shield.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:52 weight:UIImageSymbolWeightLight]]];shield.tintColor=rs_gold();shield.contentMode=UIViewContentModeScaleAspectFit;[shield.widthAnchor constraintEqualToConstant:76].active=YES;
+    UIStackView *licenseHeader=rs_stack(@[rs_stack(@[caption,days,status,expiry],YES,3),shield],NO,12);
     UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",rs_gold(),^{[weakSelf rs_openLicense];});
-    [profile.body addArrangedSubview:rs_panel(@[caption,days,status,details],rs_gold())];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Activar licencia RS",@"Activate RS license"),@"ticket.fill",rs_gold(),^{[weakSelf rs_openLicense];})];
+    [profile.body addArrangedSubview:rs_login_glass(@[licenseHeader,rs_imperial_divider(),details])];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"ticket.fill",rs_gold(),^{[weakSelf rs_openLicense];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias originales",@"Original preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    UILabel *creditTitle=rs_label(@"Royal Crystal R9",14,UIFontWeightBold);creditTitle.textColor=rs_gold();
-    UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",11,rs_hex(0xAEC9DA));
-    UILabel *source=rs_multiline(@"Código: github.com/kolbicz/WQFiles · github.com/ggv582058-ui/Randy",10,rs_hex(0x94BBCF));
-    [profile.body addArrangedSubview:rs_panel(@[creditTitle,credit,source],accent)];
-    profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_summary();};
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
+    UIButtonConfiguration *about=[UIButtonConfiguration plainButtonConfiguration];about.title=rs_tr(@"Información y créditos",@"Information and credits");about.image=[UIImage systemImageNamed:@"info.circle"];about.imagePadding=5;about.baseForegroundColor=rs_hex(0xA4CDE5);
+    UIButton *info=[UIButton buttonWithConfiguration:about primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;RSRoyalScreen *screen=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Información",@"Information")];(void)screen.view;
+        UILabel *title=rs_imperial_title(@"Midnight Crown · R10",22);UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",13,rs_hex(0xAEC9DA));
+        [screen.body addArrangedSubview:rs_login_glass(@[title,credit])];
+        [screen.body addArrangedSubview:rs_action(@"WQFiles",@"GPL-3.0-or-later",@"link",rs_gold(),^{rs_open_public_link(@"https://github.com/kolbicz/WQFiles");})];
+        [screen.body addArrangedSubview:rs_action(@"RANDY MOD RS",rs_tr(@"Código fuente",@"Source code"),@"link",accent,^{rs_open_public_link(@"https://github.com/ggv582058-ui/Randy");})];
+        [weakSelf.navigationController pushViewController:screen animated:YES];
+    }]];[info.heightAnchor constraintEqualToConstant:44].active=YES;[profile.body addArrangedSubview:info];
+    profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary();expiry.text=rs_expiry_text();};
     [self.navigationController pushViewController:profile animated:YES];
 }
 - (void)rs_installChrome
