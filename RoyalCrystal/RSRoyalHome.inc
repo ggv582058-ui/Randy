@@ -13,20 +13,16 @@
         dm_style_table(me.tableView);
         me.tableView.tableHeaderView=[me homeHeader];
         [me.tableView reloadData];
-        [me rs_installChrome];
+        rs_attach_atmosphere(me.navigationController.view);
     };
 
-    // Local release notice, independent of the licensing server.
-    UIImageView *noticeIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"megaphone.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold]]];
-    noticeIcon.tintColor=rs_gold();noticeIcon.contentMode=UIViewContentModeScaleAspectFit;[noticeIcon.widthAnchor constraintEqualToConstant:28].active=YES;
-    UILabel *noticeTitle=rs_label(rs_tr(@"COMUNICADO RS",@"RS NOTICE"),11,UIFontWeightHeavy);noticeTitle.textColor=rs_gold();
-    UILabel *noticeText=rs_multiline(rs_tr(@"Imperial Edition R10 · Nuevo acceso premium",@"Imperial Edition R10 · New premium access"),13,UIColor.whiteColor);
-    UIStackView *noticeRow=rs_stack(@[noticeIcon,rs_stack(@[noticeTitle,noticeText],YES,2)],NO,10);noticeRow.alignment=UIStackViewAlignmentCenter;
-    UIView *notice=rs_panel(@[noticeRow],rs_gold());[items addObject:notice];
     UIView *hero=rs_hero(wq_device_line(),accent,^{
         [weakSelf rs_openProfile];
-    },^{[weakSelf openRow:@"notes"];});
+    },^{rs_open_news(weakSelf);});
     [items addObject:hero];
+    UIButton *announcement=rs_card(rs_tr(@"Comunicado RS",@"RS announcement"),@"",@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
+    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=YES;[items addObject:announcement];
+    if(rs_is_owner())[items addObject:rs_owner_badge()];
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
     [patch.heightAnchor constraintEqualToConstant:70].active=YES; [items addObject:patch];
@@ -107,6 +103,15 @@
     CGSize size=[stack systemLayoutSizeFittingSize:CGSizeMake(width-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
     header.frame=CGRectMake(0,0,width,ceil(size.height)+13);
     _rsHeaderSignature=[[self rs_homeSignature] copy];
+    __weak UIView *weakHeader=header;__weak UIStackView *weakStack=stack;__weak UIButton *weakAnnouncement=announcement;
+    rs_cloud_json(@"/v1/royal-announcement?summary=1",NO,^(NSDictionary *r){
+        typeof(self) me=weakSelf;UIView *h=weakHeader;UIStackView *st=weakStack;UIButton *button=weakAnnouncement;
+        NSDictionary *notice=[r[@"announcement"] isKindOfClass:NSDictionary.class]?r[@"announcement"]:nil;
+        if(!notice||!h||!st||!button||me.tableView.tableHeaderView!=h)return;
+        UIButtonConfiguration *cfg=button.configuration;cfg.subtitle=notice[@"title"];button.configuration=cfg;button.hidden=NO;
+        CGFloat w=CGRectGetWidth(h.bounds);CGSize fit=[st systemLayoutSizeFittingSize:CGSizeMake(w-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
+        h.frame=CGRectMake(0,0,w,ceil(fit.height)+13);me.tableView.tableHeaderView=h;
+    });
     return header;
 }
 
@@ -163,14 +168,14 @@
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
     RSRoyalScreen *profile=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     UILabel *heading=rs_imperial_title(@"RANDY MOD RS",24);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
-    UIStackView *identity=rs_stack(@[rs_logo_view(71),rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
-    [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_imperial_divider()])];
+    UIImageView *profileLogo=rs_logo_view(71);rs_cloud_art(@"brand",profileLogo,nil);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
+    [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_imperial_divider(),rs_owner_badge()])];
     UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x91D8FF));
     UILabel *days=rs_imperial_title(rs_license_days(),52);days.textColor=rs_gold();
     UILabel *status=rs_multiline(rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary(),14,rs_hex(0x7AE9CA));
-    UILabel *expiry=rs_imperial_expiry_label();expiry.text=rs_expiry_text();
+    UILabel *expiry=rs_imperial_expiry_label();expiry.text=rs_expiry_text();UILabel *renewal=rs_multiline(rs_next_login(),12,rs_hex(0x69E4FF));
     UIImageView *shield=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"checkmark.shield.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:52 weight:UIImageSymbolWeightLight]]];shield.tintColor=rs_gold();shield.contentMode=UIViewContentModeScaleAspectFit;[shield.widthAnchor constraintEqualToConstant:76].active=YES;
-    UIStackView *licenseHeader=rs_stack(@[rs_stack(@[caption,days,status,expiry],YES,3),shield],NO,12);
+    UIStackView *licenseHeader=rs_stack(@[rs_stack(@[caption,days,status,expiry,renewal],YES,3),shield],NO,12);
     UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",rs_gold(),^{[weakSelf rs_openLicense];});
     [profile.body addArrangedSubview:rs_login_glass(@[licenseHeader,rs_imperial_divider(),details])];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"ticket.fill",rs_gold(),^{[weakSelf rs_openLicense];})];
@@ -179,13 +184,13 @@
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
     UIButtonConfiguration *about=[UIButtonConfiguration plainButtonConfiguration];about.title=rs_tr(@"Información y créditos",@"Information and credits");about.image=[UIImage systemImageNamed:@"info.circle"];about.imagePadding=5;about.baseForegroundColor=rs_hex(0xA4CDE5);
     UIButton *info=[UIButton buttonWithConfiguration:about primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;RSRoyalScreen *screen=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Información",@"Information")];(void)screen.view;
-        UILabel *title=rs_imperial_title(@"Midnight Crown · R10",22);UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",13,rs_hex(0xAEC9DA));
+        UILabel *title=rs_imperial_title(@"Royal Crystal · R11",22);UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",13,rs_hex(0xAEC9DA));
         [screen.body addArrangedSubview:rs_login_glass(@[title,credit])];
         [screen.body addArrangedSubview:rs_action(@"WQFiles",@"GPL-3.0-or-later",@"link",rs_gold(),^{rs_open_public_link(@"https://github.com/kolbicz/WQFiles");})];
         [screen.body addArrangedSubview:rs_action(@"RANDY MOD RS",rs_tr(@"Código fuente",@"Source code"),@"link",accent,^{rs_open_public_link(@"https://github.com/ggv582058-ui/Randy");})];
         [weakSelf.navigationController pushViewController:screen animated:YES];
-    }]];[info.heightAnchor constraintEqualToConstant:44].active=YES;[profile.body addArrangedSubview:info];
-    profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary();expiry.text=rs_expiry_text();};
+    }]];UIButton *creditsButton=[UIButton buttonWithType:UIButtonTypeSystem];[creditsButton setImage:[UIImage systemImageNamed:@"info.circle"] forState:UIControlStateNormal];creditsButton.accessibilityLabel=rs_tr(@"Información y créditos",@"Information and credits");[creditsButton addAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;[info sendActionsForControlEvents:UIControlEventTouchUpInside];}] forControlEvents:UIControlEventTouchUpInside];profile.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithCustomView:creditsButton];
+    profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
     [self.navigationController pushViewController:profile animated:YES];
 }
 - (void)rs_installChrome
@@ -208,7 +213,7 @@
         [nav.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:5],[nav.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-5]
     ]];
     // Mask scrolling content from the system status-bar area without intercepting touches.
-    UIView *cover=[UIView new];cover.backgroundColor=[rs_hex(0x031322) colorWithAlphaComponent:.03];
+    UIView *cover=[UIView new];cover.backgroundColor=[rs_hex(0x031322) colorWithAlphaComponent:.84];
     cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
     rs_attach_atmosphere(host);

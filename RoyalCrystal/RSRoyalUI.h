@@ -328,13 +328,13 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
 - (void)didMoveToWindow {[super didMoveToWindow];if(!self.window){_weatherSignature=nil;for(CALayer *l in [self.layer.sublayers copy])[l removeFromSuperlayer];}else [self rs_sync];}
 - (void)layoutSubviews {[super layoutSubviews];[self rs_sync];}
 - (void)rs_particle:(UIImage *)image index:(NSInteger)i snow:(BOOL)snow reduced:(BOOL)reduced width:(CGFloat)w height:(CGFloat)h{
-    CGFloat size=snow?(10+pow(rs_hash(i*19+43),1.4)*17):(10+rs_hash(i*9+43)*12);
+    CGFloat size=snow?(10+pow(rs_hash(i*19+43),1.4)*17):(4+rs_hash(i*9+43)*4);
     CGFloat x=rs_hash(i*37+(snow?71:13))*w;
     CGFloat phase=rs_hash(i*11+(snow?15:79));
-    CFTimeInterval duration=snow?17+rs_hash(i*7+21)*16:3.7+rs_hash(i*7+71)*4.4;
+    CFTimeInterval duration=snow?17+rs_hash(i*7+21)*16:1.9+rs_hash(i*7+71)*2.8;
     CGFloat drift=snow?(13+rs_hash(i*7)*16):24;
     CALayer *layer=[CALayer layer];layer.contents=(__bridge id)image.CGImage;layer.contentsScale=image.scale;
-    layer.bounds=CGRectMake(0,0,size,size*42/34);layer.opacity=snow?(.46+rs_hash(i*23+4)*.33):(.34+rs_hash(i*13)*.39);
+    layer.bounds=CGRectMake(0,0,size,snow?size*42/34:22+rs_hash(i*31)*22);layer.opacity=snow?(.42+rs_hash(i*23+4)*.36):(.35+rs_hash(i*13)*.4);
     CGPoint from=CGPointMake(x-drift,-24),to=CGPointMake(x+drift,h+24);
     layer.position=CGPointMake(x-drift+drift*2*phase,-24+(h+48)*phase);
     [self.layer addSublayer:layer];
@@ -362,13 +362,13 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
     if(lightning){
         for(NSInteger i=0;i<2;i++){
             UIImage *im=rs_weather_lightning(i,accent);CALayer *layer=[CALayer layer];layer.contents=(__bridge id)im.CGImage;layer.contentsScale=im.scale;
-            CGFloat lw=MIN(w*.22,92),lh=MIN(h*.44,335);
-            layer.frame=CGRectMake(i?w-lw:0,i?h*.45:0,lw,lh);layer.opacity=.31;[self.layer addSublayer:layer];
-            if(!reduced&&!low){CABasicAnimation *pulse=[CABasicAnimation animationWithKeyPath:@"opacity"];pulse.fromValue=@.10;pulse.toValue=@.56;pulse.duration=5.2+i*2; pulse.autoreverses=YES;pulse.repeatCount=HUGE_VALF;pulse.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[layer addAnimation:pulse forKey:@"RSGlow"];}
+            CGFloat lw=MIN(w*.29,120),lh=MIN(h*.60,470);
+            layer.frame=CGRectMake(i?w-lw:0,i?h*.40:0,lw,lh);layer.opacity=reduced?.28:.10;[self.layer addSublayer:layer];
+            if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.08,@.08,@.92,@.20,@.08,@.08];pulse.keyTimes=@[@0,@.18,@.34,@.58,@.72,@1];pulse.duration=(low?12:7.8)+i*3.1;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RSGlow"];}
         }
     }
-    if(rain)for(NSInteger i=0;i<(low?8:18);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
-    if(snow)for(NSInteger i=0;i<(low?11:24);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
+    if(rain)for(NSInteger i=0;i<(low?12:30);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
+    if(snow)for(NSInteger i=0;i<(low?12:29);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
     [CATransaction commit];
 }
 @end
@@ -387,8 +387,12 @@ static void rs_attach_atmosphere(UIView *host) {
 @interface RSRoyalHeroArt : UIImageView
 @end
 @implementation RSRoyalHeroArt
+- (void)didMoveToWindow{[super didMoveToWindow];if(!self.window)[self.layer removeAnimationForKey:@"RSDragonBreath"];else [self setNeedsLayout];}
 - (void)layoutSubviews {
     [super layoutSubviews];
+    if(self.window&&!UIAccessibilityIsReduceMotionEnabled()&&![self.layer animationForKey:@"RSDragonBreath"]){
+        CABasicAnimation *motion=[CABasicAnimation animationWithKeyPath:@"transform.scale"];motion.fromValue=@1;motion.toValue=@1.035;motion.duration=5.8;motion.autoreverses=YES;motion.repeatCount=HUGE_VALF;motion.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[self.layer addAnimation:motion forKey:@"RSDragonBreath"];
+    }else if(UIAccessibilityIsReduceMotionEnabled())[self.layer removeAnimationForKey:@"RSDragonBreath"];
     CAGradientLayer *mask=(CAGradientLayer *)self.layer.mask;if(mask&&CGRectEqualToRect(mask.frame,self.bounds))return;
     mask=[CAGradientLayer layer];mask.frame=self.bounds;
     mask.colors=@[(id)UIColor.blackColor.CGColor,(id)UIColor.blackColor.CGColor,(id)[UIColor.blackColor colorWithAlphaComponent:.80].CGColor,(id)UIColor.clearColor.CGColor];
