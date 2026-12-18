@@ -1,0 +1,236 @@
+/* Independent RS profile, license and edition-selector UI. Original file tools are untouched. */
+#import <Security/Security.h>
+
+static NSString *rs_tr(NSString *es, NSString *en) {
+    NSString *code=[NSUserDefaults.standardUserDefaults stringForKey:WQLanguageDefaultsKey] ?: @"es";
+    return [code.lowercaseString hasPrefix:@"es"] ? es : en;
+}
+static UILabel *rs_multiline(NSString *text, CGFloat size, UIColor *color){
+    UILabel *l=rs_label(text,size,UIFontWeightMedium);l.numberOfLines=0;l.adjustsFontSizeToFitWidth=NO;l.textColor=color;return l;
+}
+static UIView *rs_spacer(CGFloat height){
+    UIView *v=[UIView new];[v.heightAnchor constraintEqualToConstant:height].active=YES;return v;
+}
+static UILabel *rs_heading(NSString *text){
+    return rs_multiline(text,28,UIColor.whiteColor);
+}
+static UIButton *rs_action(NSString *title,NSString *subtitle,NSString *symbol,UIColor *color,void(^action)(void)){
+    UIButton *b=rs_card(title,subtitle,symbol,color,NO,action);[b.heightAnchor constraintEqualToConstant:65].active=YES;return b;
+}
+static UIImageView *rs_logo_view(CGFloat size){
+    UIImageView *v=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalIconSource.jpg"]];
+    v.contentMode=UIViewContentModeScaleAspectFill;v.clipsToBounds=YES;v.layer.cornerRadius=size*.24;v.layer.borderColor=rs_gold().CGColor;v.layer.borderWidth=1;
+    [v.widthAnchor constraintEqualToConstant:size].active=YES;[v.heightAnchor constraintEqualToConstant:size].active=YES;return v;
+}
+
+@interface RSRoyalScreen : UIViewController
+@property(nonatomic,strong) UIStackView *body;
+@property(nonatomic,copy) void (^onAppear)(void);
+- (instancetype)initWithTitle:(NSString *)title;
+@end
+@implementation RSRoyalScreen
+- (instancetype)initWithTitle:(NSString *)title {
+    if((self=[super init])){self.title=title;self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;}
+    return self;
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor=rs_hex(0x040E1B);
+    UIImageView *bg=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];
+    bg.frame=self.view.bounds;bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;bg.contentMode=UIViewContentModeScaleAspectFill;bg.alpha=.85;[self.view addSubview:bg];
+    UIScrollView *scroll=[UIScrollView new];scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.alwaysBounceVertical=YES;scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;[self.view addSubview:scroll];
+    UIStackView *stack=rs_stack(@[],YES,13);stack.translatesAutoresizingMaskIntoConstraints=NO;[scroll addSubview:stack];self.body=stack;
+    UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],[scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
+        [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:18],[stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
+        [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],[stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],
+        [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]
+    ]];
+}
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated];if(self.onAppear)self.onAppear(); }
+@end
+
+// All license credentials and the random installation identifier stay in Keychain.
+// No administrative tokens, embedded keys, or bypasses.
+static NSMutableDictionary *rs_secure_query(NSString *account){
+    return [@{(__bridge id)kSecClass:(__bridge id)kSecClassGenericPassword,(__bridge id)kSecAttrService:@"rs.royal.license.v1",(__bridge id)kSecAttrAccount:account} mutableCopy];
+}
+static NSString *rs_secure_get(NSString *account){
+    NSMutableDictionary *q=rs_secure_query(account);q[(__bridge id)kSecReturnData]=@YES;q[(__bridge id)kSecMatchLimit]=(__bridge id)kSecMatchLimitOne;
+    CFTypeRef result=NULL;OSStatus status=SecItemCopyMatching((__bridge CFDictionaryRef)q,&result);
+    NSData *data=CFBridgingRelease(result);
+    return status==errSecSuccess && data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
+}
+static BOOL rs_secure_set(NSString *account,NSString *value){
+    NSMutableDictionary *q=rs_secure_query(account);
+    NSData *data=[value dataUsingEncoding:NSUTF8StringEncoding];
+    if(!data){OSStatus status=SecItemDelete((__bridge CFDictionaryRef)q);return status==errSecSuccess||status==errSecItemNotFound;}
+    NSDictionary *attrs=@{(__bridge id)kSecValueData:data};
+    OSStatus status=SecItemUpdate((__bridge CFDictionaryRef)q,(__bridge CFDictionaryRef)attrs);
+    if(status==errSecItemNotFound){
+        [q addEntriesFromDictionary:attrs];q[(__bridge id)kSecAttrAccessible]=(__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+        status=SecItemAdd((__bridge CFDictionaryRef)q,NULL);
+    }
+    return status==errSecSuccess;
+}
+static NSString *rs_installation_id(void){
+    NSString *stored=rs_secure_get(@"installation");
+    if(stored.length)return stored;
+    NSString *fresh=NSUUID.UUID.UUIDString;
+    return rs_secure_set(@"installation",fresh)?fresh:nil;
+}
+static NSString *rs_license_status = nil;
+static NSTimeInterval rs_license_expiry=0;
+static BOOL rs_license_verified=NO;
+static BOOL rs_license_busy=NO;
+static NSString *rs_license_days(void){
+    if(!rs_license_verified||rs_license_expiry<=NSDate.date.timeIntervalSince1970)return @"—";
+    if(rs_license_expiry>=4102444800.0)return rs_tr(@"Sin vencimiento",@"No expiration");
+    NSInteger days=(NSInteger)ceil((rs_license_expiry-NSDate.date.timeIntervalSince1970)/86400.0);
+    return [NSString stringWithFormat:@"%ld",(long)MAX(days,0)];
+}
+static NSString *rs_license_summary(void){
+    if(rs_license_busy)return rs_tr(@"Verificando…",@"Verifying…");
+    if(rs_license_verified && rs_license_expiry>NSDate.date.timeIntervalSince1970){
+        NSString *days=rs_license_days();
+        return rs_license_expiry>=4102444800.0?days:[NSString stringWithFormat:rs_tr(@"%@ días restantes",@"%@ days left"),days];
+    }
+    return rs_license_status?:rs_tr(@"Sin verificar",@"Not verified");
+}
+static NSString *rs_license_error(NSString *code){
+    NSString *c=code.lowercaseString;
+    if([c containsString:@"device"])return rs_tr(@"Key asociada a otro dispositivo. Consulta a soporte.",@"Key is linked to another device. Contact support.");
+    if([c containsString:@"expired"])return rs_tr(@"La licencia ha vencido.",@"The license has expired.");
+    if([c containsString:@"revoked"]||[c containsString:@"blocked"])return rs_tr(@"Licencia bloqueada por el servidor.",@"License blocked by server.");
+    if([c containsString:@"reset"])return rs_tr(@"Sesión reiniciada. Vuelve a activar con tu key.",@"Session reset. Activate again with your key.");
+    if([c containsString:@"maintenance"])return rs_tr(@"Servidor en mantenimiento.",@"Server under maintenance.");
+    if([c containsString:@"rate"])return rs_tr(@"Demasiados intentos. Espera un momento.",@"Too many attempts. Try again later.");
+    return rs_tr(@"No se pudo validar la licencia.",@"Could not verify license.");
+}
+static void rs_license_request(NSString *key, void(^finished)(void)){
+    if(rs_license_busy){if(finished)finished();return;}
+    BOOL activate=key.length>0;NSString *token=rs_secure_get(@"session");
+    if(!activate&&!token.length){rs_license_verified=NO;rs_license_status=rs_tr(@"Sin activar",@"Not activated");if(finished)finished();return;}
+    NSString *identifier=activate?rs_installation_id():nil;
+    if(activate&&!identifier.length){rs_license_status=rs_tr(@"No se pudo guardar la identidad segura.",@"Could not save secure identity.");if(finished)finished();return;}
+    NSURL *url=[NSURL URLWithString:activate?@"https://randy-control-panel.onrender.com/v1/activate":@"https://randy-control-panel.onrender.com/v1/session"];
+    NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
+    if(activate){
+        request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R3"};
+        request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
+    }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
+    rs_license_busy=YES;rs_license_verified=NO;rs_license_status=rs_tr(@"Verificando…",@"Verifying…");
+    NSURLSession *session=[NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration];
+    [[session dataTaskWithRequest:request completionHandler:^(NSData *data,NSURLResponse *response,NSError *error){
+        NSInteger code=[response isKindOfClass:NSHTTPURLResponse.class]?((NSHTTPURLResponse *)response).statusCode:0;
+        id obj=data?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
+        NSDictionary *json=[obj isKindOfClass:NSDictionary.class]?obj:@{};
+        dispatch_async(dispatch_get_main_queue(), ^{
+            rs_license_busy=NO;
+            BOOL valid=!error&&code==200&&[json[@"active"] respondsToSelector:@selector(boolValue)]&&[json[@"active"] boolValue]&&[json[@"expires_at"] isKindOfClass:NSNumber.class]&&[json[@"expires_at"] doubleValue]>NSDate.date.timeIntervalSince1970;
+            if(valid){
+                NSString *newToken=[json[@"token"] isKindOfClass:NSString.class]?json[@"token"]:nil;
+                if(activate&&(!newToken.length||!rs_secure_set(@"session",newToken))){
+                    rs_license_verified=NO;rs_license_expiry=0;rs_license_status=rs_tr(@"No se pudo guardar la sesión.",@"Could not save session.");
+                }else{rs_license_verified=YES;rs_license_expiry=[json[@"expires_at"] doubleValue];rs_license_status=rs_tr(@"Licencia activa",@"License active");}
+            }else{
+                rs_license_verified=NO;
+                rs_license_expiry=0;
+                if(!error&&(code==401||code==403)&&!activate)(void)rs_secure_set(@"session",nil);
+                NSString *problem=[json[@"error"] isKindOfClass:NSString.class]?json[@"error"]:@"";
+                rs_license_status=error||code>=500?rs_tr(@"Servidor no disponible. Reintenta.",@"Server unavailable. Try again."):rs_license_error(problem);
+            }
+            if(finished)finished();
+        });
+        [session finishTasksAndInvalidate];
+    }] resume];
+}
+
+@interface RSRoyalLicenseController : RSRoyalScreen
+@end
+@implementation RSRoyalLicenseController {
+    UILabel *_days;
+    UILabel *_status;
+    UILabel *_expiration;
+    UITextField *_field;
+    UIButton *_submit;
+}
+- (instancetype)init{return [super initWithTitle:rs_tr(@"Mi licencia",@"My license")];}
+- (void)viewDidLoad {
+    [super viewDidLoad];UIColor *accent=dm_accent_color();__weak typeof(self) weakSelf=self;
+    UILabel *heading=rs_heading(rs_tr(@"Tu licencia RS",@"Your RS license"));
+    [self.body addArrangedSubview:heading];
+    UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x93D8FF));
+    _days=rs_label(@"—",48,UIFontWeightHeavy);_days.textColor=rs_gold();
+    _status=rs_multiline(@"",15,UIColor.whiteColor);_expiration=rs_multiline(@"",13,rs_hex(0xADC8DD));
+    UIView *card=rs_panel(@[caption,_days,_status,_expiration],rs_gold());[self.body addArrangedSubview:card];
+    UILabel *redeem=rs_heading(rs_tr(@"Canjear key",@"Redeem key"));[self.body addArrangedSubview:redeem];
+    _field=[UITextField new];_field.placeholder=rs_tr(@"Introduce tu código de licencia",@"Enter your license code");_field.secureTextEntry=YES;_field.autocapitalizationType=UITextAutocapitalizationTypeNone;_field.autocorrectionType=UITextAutocorrectionTypeNo;_field.textColor=UIColor.whiteColor;_field.backgroundColor=rs_hex(0x061929);_field.layer.cornerRadius=12;_field.layer.borderColor=accent.CGColor;_field.layer.borderWidth=.7;
+    UIView *pad=[[UIView alloc] initWithFrame:CGRectMake(0,0,12,1)];_field.leftView=pad;_field.leftViewMode=UITextFieldViewModeAlways;[_field.heightAnchor constraintEqualToConstant:52].active=YES;
+    _submit=rs_action(rs_tr(@"Activar / canjear",@"Activate / redeem"),rs_tr(@"Validación segura en RS",@"Secure RS validation"),@"key.fill",rs_gold(),^{[weakSelf rs_redeem];});
+    UILabel *hint=rs_multiline(rs_tr(@"Utiliza una key emitida por el panel RS. El canje de cupones promocionales todavía no está disponible.",@"Use a key issued by the RS panel. Promotional coupon redemption is not available yet."),13,rs_hex(0xA5BBD0));
+    [self.body addArrangedSubview:rs_panel(@[_field,_submit,hint],accent)];
+    [self.body addArrangedSubview:rs_action(rs_tr(@"Actualizar estado",@"Refresh status"),rs_tr(@"Consultar al servidor",@"Check with server"),@"arrow.clockwise",accent,^{[weakSelf rs_refresh];})];
+    [self rs_draw];
+}
+- (void)viewDidAppear:(BOOL)animated{[super viewDidAppear:animated];[self rs_refresh];}
+- (void)rs_draw {
+    _days.text=rs_license_days();_status.text=rs_license_summary();_submit.enabled=!rs_license_busy;
+    if(rs_license_verified&&rs_license_expiry<4102444800.0){
+        NSDateFormatter *formatter=[NSDateFormatter new];formatter.dateStyle=NSDateFormatterMediumStyle;formatter.timeStyle=NSDateFormatterShortStyle;
+        _expiration.text=[NSString stringWithFormat:rs_tr(@"Vence: %@",@"Expires: %@"),[formatter stringFromDate:[NSDate dateWithTimeIntervalSince1970:rs_license_expiry]]];
+    }else _expiration.text=rs_license_verified?rs_tr(@"Verificada por RS",@"Verified by RS"):rs_tr(@"Pendiente de validación",@"Awaiting verification");
+}
+- (void)rs_refresh{
+    __weak typeof(self) weakSelf=self;
+    rs_license_request(nil,^{[weakSelf rs_draw];});[self rs_draw];
+}
+- (void)rs_redeem{
+    NSString *code=[_field.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if(!code.length||code.length>64){_status.text=rs_tr(@"Introduce una key válida (máx. 64 caracteres).",@"Enter a valid key (max 64 characters).");return;}
+    [_field resignFirstResponder];__weak typeof(self) weakSelf=self;rs_license_request(code,^{typeof(self) me=weakSelf;if(!me)return;if(rs_license_verified)me->_field.text=@"";[me rs_draw];});[self rs_draw];
+}
+@end
+
+static RSRoyalScreen *rs_device_screen(NSString *device){
+    RSRoyalScreen *screen=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Versiones iOS",@"iOS information")];
+    (void)screen.view;UIColor *accent=dm_accent_color();
+    NSString *version=UIDevice.currentDevice.systemVersion;
+    NSString *name=[[device componentsSeparatedByString:@" ("] firstObject]?:UIDevice.currentDevice.model;
+    UILabel *top=rs_multiline(rs_tr(@"SISTEMA DETECTADO",@"DETECTED SYSTEM"),12,rs_hex(0x94D7FF));
+    UILabel *big=rs_label([@"iOS " stringByAppendingString:version],43,UIFontWeightHeavy);big.textColor=UIColor.whiteColor;
+    UILabel *model=rs_multiline(name,19,rs_gold());UIImageView *phone=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"iphone.gen3" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:55 weight:UIImageSymbolWeightLight]]];phone.tintColor=rs_hex(0x6BE8FF);phone.contentMode=UIViewContentModeScaleAspectFit;[phone.widthAnchor constraintEqualToConstant:68].active=YES;
+    UIStackView *info=rs_stack(@[top,big,model],YES,5);
+    [screen.body addArrangedSubview:rs_panel(@[rs_stack(@[info,phone],NO,16)],accent)];
+    [screen.body addArrangedSubview:rs_heading(rs_tr(@"Información del dispositivo",@"Device information"))];
+    NSString *min=NSBundle.mainBundle.infoDictionary[@"MinimumOSVersion"]?:@"—";
+    UILabel *hardware=rs_multiline(device,15,UIColor.whiteColor);
+    UILabel *minimum=rs_multiline([NSString stringWithFormat:rs_tr(@"Versión mínima de instalación: iOS %@",@"Minimum installation version: iOS %@"),min],15,UIColor.whiteColor);
+    UILabel *build=rs_multiline(rs_tr(@"La versión mínima indica instalación, no garantiza compatibilidad de todas las funciones.",@"Minimum version describes installation, not guaranteed compatibility of every feature."),13,rs_hex(0xA7BBCF));
+    [screen.body addArrangedSubview:rs_panel(@[hardware,minimum,build],accent)];
+    return screen;
+}
+
+static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symbol,UIColor *accent,BOOL chosen,void(^open)(void)){
+    UIImageView *icon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:36 weight:UIImageSymbolWeightSemibold]]];
+    icon.tintColor=accent;icon.contentMode=UIViewContentModeScaleAspectFit;icon.backgroundColor=rs_hex(0x071C31);icon.layer.cornerRadius=18;icon.clipsToBounds=YES;[icon.heightAnchor constraintEqualToConstant:76].active=YES;[icon.widthAnchor constraintEqualToConstant:76].active=YES;
+    UILabel *label=rs_label(title,20,UIFontWeightHeavy);UILabel *desc=rs_multiline(subtitle,13,accent);
+    UIStackView *head=rs_stack(@[icon,rs_stack(@[label,desc],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
+    UIButton *action=rs_action(chosen?rs_tr(@"Abrir perfil seleccionado",@"Open selected profile"):rs_tr(@"Abrir perfil",@"Open profile"),rs_tr(@"Catálogo local compartido",@"Shared local catalog"),@"arrow.up.right",accent,open);
+    return rs_panel(@[head,action],accent);
+}
+static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void)){
+    RSRoyalScreen *s=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Catálogo RS",@"RS catalog")];(void)s.view;
+    UIColor *accent=dm_accent_color();UIImageView *logo=rs_logo_view(82);
+    UILabel *title=rs_label(@"RANDY MOD RS",26,UIFontWeightHeavy);UILabel *status=rs_multiline(rs_license_summary(),13,rs_hex(0x67DEFF));
+    UIStackView *head=rs_stack(@[logo,rs_stack(@[title,status],YES,6)],NO,14);head.alignment=UIStackViewAlignmentCenter;
+    [s.body addArrangedSubview:head];[s.body addArrangedSubview:rs_action(rs_tr(@"Mi licencia",@"My license"),rs_license_summary(),@"key.fill",rs_gold(),license)];
+    [s.body addArrangedSubview:rs_spacer(5)];[s.body addArrangedSubview:rs_heading(rs_tr(@"Elige tu edición",@"Choose your edition"))];
+    NSString *current=[NSUserDefaults.standardUserDefaults stringForKey:@"RSRoyalEdition"]?:@"";
+    [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE",rs_tr(@"Edición estándar",@"Standard edition"),@"flame.fill",accent,[current isEqualToString:@"FREE FIRE"],^{if(open)open(@"FREE FIRE");})];
+    [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE MAX",rs_tr(@"Edición MAX",@"MAX edition"),@"flame.circle.fill",rs_gold(),[current isEqualToString:@"FREE FIRE MAX"],^{if(open)open(@"FREE FIRE MAX");})];
+    return s;
+}

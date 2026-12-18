@@ -19,29 +19,19 @@
         [banner.heightAnchor constraintEqualToConstant:56].active=YES;[items addObject:banner];
     }
     UIView *hero=rs_hero(wq_device_line(),accent,^{
-        [weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];
+        [weakSelf rs_openProfile];
     },^{[weakSelf openRow:@"notes"];});
     [hero.heightAnchor constraintEqualToConstant:276].active=YES; [items addObject:hero];
 
-    UIButton *patch=rs_card(@"Parches",@"Abrir catálogo",@"square.stack.3d.up.fill",accent,YES,^{[weakSelf openRow:@"patches"];});
+    UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
     [patch.heightAnchor constraintEqualToConstant:78].active=YES; [items addObject:patch];
 
-    UIButton *license=rs_card(@"Mi licencia",@"Ver estado",@"key.fill",rs_gold(),NO,^{
-        UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Mi licencia" message:@"El servicio de licencias aún no está configurado en esta versión. No se ha validado ninguna key." preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"Cerrar" style:UIAlertActionStyleCancel handler:nil]];
-        [weakSelf presentViewController:alert animated:YES completion:nil];
-    });
-    UIButton *versions=rs_card(@"Versiones iOS",@"Ver compatibilidad",@"iphone",accent,NO,^{
-        NSString *minimum=NSBundle.mainBundle.infoDictionary[@"MinimumOSVersion"]?:@"No disponible";
-        NSString *message=[NSString stringWithFormat:@"%@\n\nVersión mínima declarada: iOS %@. La compatibilidad de cada función debe verificarse en el dispositivo.",wq_device_line(),minimum];
-        UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Información iOS" message:message preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"Cerrar" style:UIAlertActionStyleCancel handler:nil]];
-        [weakSelf presentViewController:alert animated:YES completion:nil];
-    });
+    UIButton *license=rs_card(rs_tr(@"Mi licencia",@"My license"),rs_license_verified?rs_license_summary():rs_tr(@"Ver estado",@"View status"),@"key.fill",rs_gold(),NO,^{[weakSelf rs_openLicense];});
+    UIButton *versions=rs_card(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,NO,^{[weakSelf rs_openDevice];});
     UIStackView *info=rs_stack(@[license,versions],NO,8); info.distribution=UIStackViewDistributionFillEqually; [info.heightAnchor constraintEqualToConstant:69].active=YES; [items addObject:info];
 
     UIButtonConfiguration *acfg=[UIButtonConfiguration plainButtonConfiguration];
-    acfg.title=@"Apariencia"; acfg.image=[UIImage systemImageNamed:@"paintpalette"]; acfg.imagePadding=7; acfg.baseForegroundColor=UIColor.whiteColor;
+    acfg.title=rs_tr(@"Apariencia",@"Appearance"); acfg.image=[UIImage systemImageNamed:@"paintpalette"]; acfg.imagePadding=7; acfg.baseForegroundColor=UIColor.whiteColor;
     UIButton *appearance=[UIButton buttonWithConfiguration:acfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a){
         BOOL expanded=rs_enabled(@"RSRoyalAppearanceExpanded",YES);
         rs_set_effect(@"RSRoyalAppearanceExpanded",!expanded);refresh();
@@ -62,7 +52,7 @@
         UIStackView *strip=rs_stack(swatches,NO,7);strip.distribution=UIStackViewDistributionFillEqually;[strip.heightAnchor constraintEqualToConstant:46].active=YES;[appearanceItems addObject:strip];
 
         NSMutableArray<UIView *> *effects=[NSMutableArray new];
-        NSArray *choices=@[@[@"Nieve",@"snowflake",@"RSRoyalSnow"],@[@"Rayos",@"bolt.fill",@"RSRoyalLightning"],@[@"Lluvia",@"drop.fill",@"RSRoyalRain"]];
+        NSArray *choices=@[@[rs_tr(@"Nieve",@"Snow"),@"snowflake",@"RSRoyalSnow"],@[rs_tr(@"Rayos",@"Lightning"),@"bolt.fill",@"RSRoyalLightning"],@[rs_tr(@"Lluvia",@"Rain"),@"drop.fill",@"RSRoyalRain"]];
         for(NSArray *choice in choices) {
             NSString *key=choice[2]; BOOL on=rs_enabled(key,![key isEqualToString:@"RSRoyalLightning"]);
             UIView *tile=[UIView new];rs_glass(tile,on?accent:rs_hex(0x526174),13);
@@ -84,7 +74,7 @@
         rs_social(@"WhatsApp",@"phone.bubble.left.fill",@"https://chat.whatsapp.com/I9cqOEkPxs1K5VWt5bG8cd?s=cl&p=i&iam=2",rs_hex(0x51F29B)),
         rs_social(@"Telegram",@"paperplane.fill",@"https://t.me/Randy_zt1",rs_hex(0x57D9FF))
     ],NO,4);links.distribution=UIStackViewDistributionFillEqually;[links.heightAnchor constraintEqualToConstant:57].active=YES;
-    UILabel *networks=rs_label(@"Redes oficiales",15,UIFontWeightBold);
+    UILabel *networks=rs_label(rs_tr(@"Redes oficiales",@"Official networks"),15,UIFontWeightBold);
     [items addObject:rs_panel(@[networks,links],accent)];
 
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),740)];
@@ -108,24 +98,56 @@
     [_rsStatusCover removeFromSuperview];_rsStatusCover=nil;
     [_rsAtmosphere removeFromSuperview];_rsAtmosphere=nil;
 }
-- (void)rs_openProfile
+- (void)rs_openLicense
+{
+    [self.navigationController pushViewController:[RSRoyalLicenseController new] animated:YES];
+}
+- (void)rs_openDevice
+{
+    [self.navigationController pushViewController:rs_device_screen(wq_device_line()) animated:YES];
+}
+- (void)rs_openEditions
 {
     __weak typeof(self) weakSelf=self;
-    NSMutableArray *groups=[NSMutableArray arrayWithObject:@{@"title":@"Perfil",@"rows":@[
-        wq_row(@"rslicense",@"Mi licencia",@"key.fill",rs_gold()),
-        wq_row(@"rssettings",@"Ajustes",@"gearshape.fill",dm_accent_color())
-    ]}];
-    [groups addObjectsFromArray:_browse?:@[]];
-    RSRoyalToolsController *profile=[[RSRoyalToolsController alloc] initWithSections:groups onSelection:^(NSString *rid){
+    RSRoyalScreen *s=rs_editions_screen(^(NSString *edition){
         typeof(self) me=weakSelf;if(!me)return;
-        if([rid isEqualToString:@"rssettings"]){
-            [me.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];
-        }else if([rid isEqualToString:@"rslicense"]){
-            UIAlertController *a=[UIAlertController alertControllerWithTitle:@"Mi licencia" message:@"Servicio de licencias todavía no conectado." preferredStyle:UIAlertControllerStyleAlert];
-            [a addAction:[UIAlertAction actionWithTitle:@"Cerrar" style:UIAlertActionStyleCancel handler:nil]];[me.navigationController.topViewController presentViewController:a animated:YES completion:nil];
-        }else{[me openRow:rid];}
-    }];
-    profile.tableView.tableFooterView=[self authorFooter];
+        [NSUserDefaults.standardUserDefaults setObject:edition forKey:@"RSRoyalEdition"];
+        [me openRow:@"patches"];
+        me.navigationController.topViewController.title=[NSString stringWithFormat:@"%@ · %@",rs_tr(@"Parches",@"Patches"),edition];
+    },^{[weakSelf rs_openLicense];});
+    [self.navigationController pushViewController:s animated:YES];
+}
+- (void)rs_openProfile
+{
+    __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
+    RSRoyalScreen *profile=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
+    UILabel *heading=rs_label(@"RANDY MOD RS",24,UIFontWeightHeavy);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
+    UIStackView *identity=rs_stack(@[rs_logo_view(76),rs_stack(@[heading,subtitle],YES,6)],NO,14);identity.alignment=UIStackViewAlignmentCenter;
+    [profile.body addArrangedSubview:identity];
+    UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x91D8FF));
+    UILabel *days=rs_label(rs_license_days(),41,UIFontWeightHeavy);days.textColor=rs_gold();
+    UILabel *status=rs_multiline(rs_license_summary(),14,UIColor.whiteColor);
+    UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",rs_gold(),^{[weakSelf rs_openLicense];});
+    [profile.body addArrangedSubview:rs_panel(@[caption,days,status,details],rs_gold())];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Activar licencia RS",@"Activate RS license"),@"ticket.fill",rs_gold(),^{[weakSelf rs_openLicense];})];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias originales",@"Original preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Herramientas avanzadas",@"Advanced tools"),rs_tr(@"Archivos y copias",@"Files and backups"),@"slider.horizontal.3",accent,^{
+        typeof(self) me=weakSelf;if(!me)return;
+        RSRoyalToolsController *tools=[[RSRoyalToolsController alloc] initWithSections:me->_browse ?: @[] onSelection:^(NSString *rid){[weakSelf openRow:rid];}];
+        [me.navigationController pushViewController:tools animated:YES];
+    })];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Acerca de",@"About"),rs_tr(@"Créditos y código fuente",@"Credits and source code"),@"info.circle",accent,^{
+        typeof(self) me=weakSelf;if(!me)return;
+        RSRoyalScreen *about=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Acerca de",@"About")];(void)about.view;
+        [about.body addArrangedSubview:rs_heading(@"RANDY MOD RS")];
+        [about.body addArrangedSubview:rs_panel(@[rs_multiline(@"Royal Crystal R3 · WQ Files 0.9.72",18,UIColor.whiteColor),rs_multiline(@"WQ Files by kolbicz and DMFILES contributors. GPL-3.0-or-later. Acknowledgments: forcequitOS and lost_fnr.",14,rs_hex(0xC0D5E6))],rs_gold())];
+        [about.body addArrangedSubview:rs_action(@"WQ Files",@"Código fuente original",@"chevron.left.forwardslash.chevron.right",accent,^{[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/kolbicz/WQFiles"] options:@{} completionHandler:nil];})];
+        [about.body addArrangedSubview:rs_action(@"Royal Crystal",@"Código de interfaz",@"chevron.left.forwardslash.chevron.right",accent,^{[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/ggv582058-ui/Randy"] options:@{} completionHandler:nil];})];
+        [me.navigationController pushViewController:about animated:YES];
+    })];
+    profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_summary();rs_license_request(nil,^{days.text=rs_license_days();status.text=rs_license_summary();});};
     [self.navigationController pushViewController:profile animated:YES];
 }
 - (void)rs_installChrome
@@ -140,9 +162,9 @@
     [NSLayoutConstraint activateConstraints:@[[atmosphere.topAnchor constraintEqualToAnchor:safe.topAnchor],[atmosphere.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],[atmosphere.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[atmosphere.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
     UIView *bar=[UIView new];rs_glass(bar,accent,29);bar.translatesAutoresizingMaskIntoConstraints=NO;[host addSubview:bar];_rsBottomNav=bar;
     UIStackView *nav=rs_stack(@[
-        rs_tab(@"Inicio",@"house.fill",accent,YES,^{typeof(self) me=weakSelf;if(me)[me.tableView setContentOffset:CGPointMake(0,-me.tableView.adjustedContentInset.top) animated:YES];}),
-        rs_tab(@"Parches",@"square.stack.3d.up",accent,NO,^{[weakSelf openRow:@"patches"];} ),
-        rs_tab(@"Perfil",@"person.crop.circle",accent,NO,^{[weakSelf rs_openProfile];})
+        rs_tab(rs_tr(@"Inicio",@"Home"),@"house.fill",accent,YES,^{typeof(self) me=weakSelf;if(me)[me.tableView setContentOffset:CGPointMake(0,-me.tableView.adjustedContentInset.top) animated:YES];}),
+        rs_tab(rs_tr(@"Parches",@"Patches"),@"square.stack.3d.up",accent,NO,^{[weakSelf rs_openEditions];} ),
+        rs_tab(rs_tr(@"Perfil",@"Profile"),@"person.crop.circle",accent,NO,^{[weakSelf rs_openProfile];})
     ],NO,5);nav.distribution=UIStackViewDistributionFillEqually;nav.translatesAutoresizingMaskIntoConstraints=NO;[bar addSubview:nav];
     [NSLayoutConstraint activateConstraints:@[
         [bar.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],[bar.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],
@@ -151,7 +173,7 @@
         [nav.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:5],[nav.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-5]
     ]];
     // Mask scrolling content from the system status-bar area without intercepting touches.
-    UIVisualEffectView *cover=[[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark]];
+    UIView *cover=[UIView new];cover.backgroundColor=[rs_hex(0x031322) colorWithAlphaComponent:.24];
     cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
     UIEdgeInsets inset=self.tableView.contentInset;inset.bottom=77;self.tableView.contentInset=inset;

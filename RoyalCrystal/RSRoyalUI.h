@@ -25,26 +25,28 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
     return [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx){
         CGContextRef c=ctx.CGContext; CGFloat w=size.width,h=size.height;
         CGContextSetFillColorWithColor(c,rs_hex(0x041020).CGColor);CGContextFillRect(c,(CGRect){CGPointZero,size});
+        UIImage *photo=[UIImage imageNamed:@"RSRoyalGlass.jpg"];
+        [photo drawInRect:(CGRect){CGPointZero,size} blendMode:kCGBlendModeNormal alpha:.86];
         CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
-        NSArray *colors=@[(id)[accent colorWithAlphaComponent:featured?.64:.30].CGColor,(id)rs_hex(0x071729).CGColor,(id)[accent colorWithAlphaComponent:featured?.48:.22].CGColor];
+        NSArray *colors=@[(id)[accent colorWithAlphaComponent:featured?.36:.14].CGColor,(id)[rs_hex(0x071729) colorWithAlphaComponent:.50].CGColor,(id)[accent colorWithAlphaComponent:featured?.33:.17].CGColor];
         CGFloat stops[]={0,.52,1};CGGradientRef g=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,stops);
         CGContextDrawLinearGradient(c,g,CGPointMake(0,0),CGPointMake(w,h),0);CGGradientRelease(g);
         for(int i=0;i<10;i++){
             CGFloat x=fmod((i*87+variant*41),w), y=fmod((i*47+variant*13),h);
             CGContextMoveToPoint(c,x,y);CGContextAddLineToPoint(c,x+80,h);CGContextAddLineToPoint(c,x-50,h);
-            CGContextClosePath(c);CGContextSetFillColorWithColor(c,[accent colorWithAlphaComponent:i%3==0?.13:.045].CGColor);CGContextFillPath(c);
+            CGContextClosePath(c);CGContextSetFillColorWithColor(c,[accent colorWithAlphaComponent:i%3==0?.055:.025].CGColor);CGContextFillPath(c);
         }
         // Diagonal crystalline light beams.
         for(int i=0;i<5;i++){
             CGFloat x=fmod((i*119+variant*33),w);
-            CGContextSetStrokeColorWithColor(c,[accent colorWithAlphaComponent:featured?.32:.18].CGColor);
+            CGContextSetStrokeColorWithColor(c,[accent colorWithAlphaComponent:featured?.26:.10].CGColor);
             CGContextSetLineWidth(c,(i==1?2.2:.6));CGContextMoveToPoint(c,x-80,h);CGContextAddLineToPoint(c,x+110,0);CGContextStrokePath(c);
         }
         // Bright top and bottom edge reflections.
-        NSArray *edge=@[(id)[UIColor.whiteColor colorWithAlphaComponent:.42].CGColor,(id)[UIColor.whiteColor colorWithAlphaComponent:0].CGColor];
+        NSArray *edge=@[(id)[UIColor.whiteColor colorWithAlphaComponent:.18].CGColor,(id)[UIColor.whiteColor colorWithAlphaComponent:0].CGColor];
         CGFloat es[]={0,1};CGGradientRef eg=CGGradientCreateWithColors(space,(__bridge CFArrayRef)edge,es);
-        CGContextSaveGState(c);CGContextClipToRect(c,CGRectMake(0,0,w,h*.22));
-        CGContextDrawLinearGradient(c,eg,CGPointMake(0,0),CGPointMake(0,h*.22),0);CGContextRestoreGState(c);CGGradientRelease(eg);
+        CGContextSaveGState(c);CGContextClipToRect(c,CGRectMake(0,0,w,h*.13));
+        CGContextDrawLinearGradient(c,eg,CGPointMake(0,0),CGPointMake(0,h*.13),0);CGContextRestoreGState(c);CGGradientRelease(eg);
         // Glass condensation, tiny highlights kept away from central text.
         for(int i=0;i<16;i++){
             CGFloat x=fmod(26+i*97+variant*17,w-24)+12, y=fmod(i*29+variant*11,h-18)+9, r=1.5+(i%4)*.7;
@@ -54,7 +56,18 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
             CGContextStrokeEllipseInRect(c,CGRectMake(x-r,y-r,r*2,r*2));
             CGContextSetFillColorWithColor(c,[UIColor.whiteColor colorWithAlphaComponent:.62].CGColor);CGContextFillEllipseInRect(c,CGRectMake(x-r*.5,y-r*.7,1.1,1.1));
         }
-        if(featured){
+        if(variant>=5){
+            for(int j=0;j<3;j++){
+                CGFloat y0=h*(.65+j*.09);CGFloat x0=w*.05+j*w*.10;
+                CGContextSetShadowWithColor(c,CGSizeZero,9,[accent colorWithAlphaComponent:1].CGColor);
+                CGContextSetStrokeColorWithColor(c,accent.CGColor);CGContextSetLineWidth(c,3.6);
+                CGContextMoveToPoint(c,x0,h);CGContextAddLineToPoint(c,w*.35,y0);
+                CGContextAddLineToPoint(c,w*.48,y0-12);CGContextAddLineToPoint(c,w*.57,y0+9);CGContextAddLineToPoint(c,w*.91,h*.08);CGContextStrokePath(c);
+                CGContextSetStrokeColorWithColor(c,[UIColor.whiteColor colorWithAlphaComponent:.86].CGColor);CGContextSetLineWidth(c,.9);
+                CGContextMoveToPoint(c,x0,h);CGContextAddLineToPoint(c,w*.35,y0);CGContextAddLineToPoint(c,w*.48,y0-12);CGContextAddLineToPoint(c,w*.57,y0+9);CGContextAddLineToPoint(c,w*.91,h*.08);CGContextStrokePath(c);
+            }
+        }
+        if(featured&&variant<5){
             CGContextSetShadowWithColor(c,CGSizeZero,6,[accent colorWithAlphaComponent:.9].CGColor);
             CGContextSetLineWidth(c,2.4);CGContextSetStrokeColorWithColor(c,rs_gold().CGColor);
             CGContextMoveToPoint(c,0,h*.62);CGContextAddLineToPoint(c,24,8);CGContextAddLineToPoint(c,w-24,8);CGContextAddLineToPoint(c,w,h*.62);CGContextStrokePath(c);
@@ -82,7 +95,7 @@ static void rs_glass(UIView *view, UIColor *accent, CGFloat radius) {
     view.layer.cornerRadius = radius;
     view.layer.cornerCurve = kCACornerCurveContinuous;
     view.layer.borderWidth = 1;
-    view.layer.borderColor = [accent colorWithAlphaComponent:0.62].CGColor;
+    view.layer.borderColor = [accent colorWithAlphaComponent:0.84].CGColor;
     view.clipsToBounds = YES;
     UIImageView *texture=[[UIImageView alloc] initWithImage:rs_crystal_surface(accent,NO,2)];
     texture.contentMode=UIViewContentModeScaleToFill;texture.frame=view.bounds;
@@ -231,33 +244,37 @@ static UIImage *rs_particle(BOOL isRain) {
 }
 @end
 
+@interface RSRoyalHeroArt : UIImageView
+@end
+@implementation RSRoyalHeroArt
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CAGradientLayer *mask=[CAGradientLayer layer];mask.frame=self.bounds;
+    mask.colors=@[(id)UIColor.blackColor.CGColor,(id)UIColor.blackColor.CGColor,(id)[UIColor.blackColor colorWithAlphaComponent:.80].CGColor,(id)UIColor.clearColor.CGColor];
+    mask.locations=@[@0,@.76,@.87,@1];self.layer.mask=mask;
+}
+@end
 static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void), void (^news)(void)) {
     UIView *hero=[UIView new]; hero.backgroundColor=UIColor.clearColor;
-    UIImage *art=[UIImage imageNamed:@"RSRoyalHero.jpg"];
-    UIImageView *image=[[UIImageView alloc] initWithImage:art]; image.contentMode=UIViewContentModeScaleAspectFill; image.clipsToBounds=YES;
-    image.translatesAutoresizingMaskIntoConstraints=NO; [hero addSubview:image];
-    UIView *shade=[UIView new]; shade.backgroundColor=UIColor.clearColor; shade.userInteractionEnabled=NO; shade.translatesAutoresizingMaskIntoConstraints=NO; [hero addSubview:shade];
-    
-    [NSLayoutConstraint activateConstraints:@[
-        [image.topAnchor constraintEqualToAnchor:hero.topAnchor],[image.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-47],
-        [image.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor],[image.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor],
-        [shade.topAnchor constraintEqualToAnchor:hero.topAnchor],[shade.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor],
-        [shade.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor],[shade.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor],
-    ]];
-    UILabel *title=rs_label(@"RANDY MOD RS",29,UIFontWeightHeavy); title.textAlignment=NSTextAlignmentCenter; title.textColor=rs_hex(0xEEF7FF);title.font=[UIFont fontWithName:@"Georgia-Bold" size:27]?:[UIFont systemFontOfSize:27 weight:UIFontWeightHeavy];title.layer.shadowColor=rs_gold().CGColor;title.layer.shadowRadius=4;title.layer.shadowOpacity=.5;title.layer.shadowOffset=CGSizeZero;
-    UILabel *desc=rs_label(device,12,UIFontWeightMedium); desc.textAlignment=NSTextAlignmentCenter;
-    UIStackView *captions=rs_stack(@[title,desc],YES,4); captions.translatesAutoresizingMaskIntoConstraints=NO;
-    UIView *strip=[UIView new]; strip.backgroundColor=UIColor.clearColor; strip.translatesAutoresizingMaskIntoConstraints=NO; [hero addSubview:strip]; [strip addSubview:captions];
+    UIImageView *image=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
+    image.contentMode=UIViewContentModeScaleAspectFill;image.clipsToBounds=YES;image.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:image];
+    UILabel *title=rs_label(@"RANDY MOD RS",29,UIFontWeightHeavy);
+    title.textAlignment=NSTextAlignmentCenter;title.textColor=rs_hex(0xF2F7FD);
+    title.font=[UIFont fontWithName:@"Georgia-Bold" size:31]?:[UIFont systemFontOfSize:30 weight:UIFontWeightHeavy];title.layer.shadowColor=rs_gold().CGColor;title.layer.shadowRadius=4;title.layer.shadowOpacity=.8;title.layer.shadowOffset=CGSizeMake(0,1);
+    NSString *name=[[device componentsSeparatedByString:@" ("] firstObject]?:UIDevice.currentDevice.model;
+    NSString *shortDevice=[NSString stringWithFormat:@"%@  ·  iOS %@",name,UIDevice.currentDevice.systemVersion];
+    UILabel *desc=rs_label(shortDevice,15,UIFontWeightSemibold);desc.textAlignment=NSTextAlignmentCenter;desc.textColor=rs_hex(0xD8F1FF);
+    UIStackView *captions=rs_stack(@[title,desc],YES,5);captions.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:captions];
     UIButton *newsButton=rs_card(@"Novedades",@"",@"bell",rs_gold(),NO,news);
     UIButton *gear=rs_card(@"",@"",@"gearshape.fill",accent,NO,settings);
-    UIStackView *top=rs_stack(@[newsButton,gear],NO,7); top.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:top]; gear.accessibilityLabel=@"Ajustes";
+    UIStackView *top=rs_stack(@[newsButton,gear],NO,6);top.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:top];gear.accessibilityLabel=@"Ajustes";
     [NSLayoutConstraint activateConstraints:@[
-        [strip.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor],[strip.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor],[strip.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor],
-        [captions.topAnchor constraintEqualToAnchor:strip.topAnchor constant:10],[captions.bottomAnchor constraintEqualToAnchor:strip.bottomAnchor constant:-10],
-        [captions.leadingAnchor constraintEqualToAnchor:strip.leadingAnchor constant:10],[captions.trailingAnchor constraintEqualToAnchor:strip.trailingAnchor constant:-10],
-        [top.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-10],[top.topAnchor constraintEqualToAnchor:hero.topAnchor constant:10],
-        [gear.widthAnchor constraintEqualToConstant:42],[top.heightAnchor constraintEqualToConstant:44]
-    ]]; return hero;
+        [image.topAnchor constraintEqualToAnchor:hero.topAnchor constant:-8],[image.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:5],
+        [image.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:-14],[image.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:14],
+        [captions.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-5],[captions.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:4],[captions.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-4],
+        [top.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-1],[top.topAnchor constraintEqualToAnchor:hero.topAnchor constant:5],
+        [gear.widthAnchor constraintEqualToConstant:41],[top.heightAnchor constraintEqualToConstant:40]
+    ]];return hero;
 }
 
 @interface RSRoyalToolsController : UITableViewController
@@ -269,7 +286,7 @@ static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void)
 }
 - (instancetype)initWithSections:(NSArray<NSDictionary *> *)sections onSelection:(void (^)(NSString *rid))callback {
     if((self=[super initWithStyle:UITableViewStyleInsetGrouped])){
-        _sections=[sections copy];_selection=[callback copy];self.title=@"Perfil y ajustes";
+        _sections=[sections copy];_selection=[callback copy];self.title=@"Herramientas";
     }return self;
 }
 - (void)viewDidLoad {
