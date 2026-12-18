@@ -41,6 +41,7 @@ static UIImageView *rs_logo_view(CGFloat size){
     UIScrollView *scroll=[UIScrollView new];scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.alwaysBounceVertical=YES;scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;[self.view addSubview:scroll];
     UIStackView *stack=rs_stack(@[],YES,13);stack.translatesAutoresizingMaskIntoConstraints=NO;[scroll addSubview:stack];self.body=stack;
     UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
+    RSRoyalAtmosphere *weather=[RSRoyalAtmosphere new];weather.frame=self.view.bounds;weather.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:weather];
     [NSLayoutConstraint activateConstraints:@[
         [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],[scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
         [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
@@ -119,7 +120,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R3"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R4"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
     rs_license_busy=YES;rs_license_verified=NO;rs_license_status=rs_tr(@"Verificando…",@"Verifying…");
@@ -214,15 +215,17 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     return screen;
 }
 
+#import "RSRoyalCatalog.h"
+
 static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symbol,UIColor *accent,BOOL chosen,void(^open)(void)){
     UIImageView *icon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:36 weight:UIImageSymbolWeightSemibold]]];
     icon.tintColor=accent;icon.contentMode=UIViewContentModeScaleAspectFit;icon.backgroundColor=rs_hex(0x071C31);icon.layer.cornerRadius=18;icon.clipsToBounds=YES;[icon.heightAnchor constraintEqualToConstant:76].active=YES;[icon.widthAnchor constraintEqualToConstant:76].active=YES;
-    UILabel *label=rs_label(title,20,UIFontWeightHeavy);UILabel *desc=rs_multiline(subtitle,13,accent);
+    UILabel *label=rs_label(title,20,UIFontWeightHeavy);UILabel *desc=rs_multiline(subtitle,13,accent);desc.tag=[title isEqualToString:@"FREE FIRE MAX"]?662:661;
     UIStackView *head=rs_stack(@[icon,rs_stack(@[label,desc],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
-    UIButton *action=rs_action(chosen?rs_tr(@"Abrir perfil seleccionado",@"Open selected profile"):rs_tr(@"Abrir perfil",@"Open profile"),rs_tr(@"Catálogo local compartido",@"Shared local catalog"),@"arrow.up.right",accent,open);
+    UIButton *action=rs_action(chosen?rs_tr(@"Abrir perfil seleccionado",@"Open selected profile"):rs_tr(@"Abrir perfil",@"Open profile"),rs_tr(@"Catálogo independiente",@"Independent catalog"),@"arrow.up.right",accent,open);
     return rs_panel(@[head,action],accent);
 }
-static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void)){
+static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void),void(^organize)(void)){
     RSRoyalScreen *s=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Catálogo RS",@"RS catalog")];(void)s.view;
     UIColor *accent=dm_accent_color();UIImageView *logo=rs_logo_view(82);
     UILabel *title=rs_label(@"RANDY MOD RS",26,UIFontWeightHeavy);UILabel *status=rs_multiline(rs_license_summary(),13,rs_hex(0x67DEFF));
@@ -232,5 +235,16 @@ static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^li
     NSString *current=[NSUserDefaults.standardUserDefaults stringForKey:@"RSRoyalEdition"]?:@"";
     [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE",rs_tr(@"Edición estándar",@"Standard edition"),@"flame.fill",accent,[current isEqualToString:@"FREE FIRE"],^{if(open)open(@"FREE FIRE");})];
     [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE MAX",rs_tr(@"Edición MAX",@"MAX edition"),@"flame.circle.fill",rs_gold(),[current isEqualToString:@"FREE FIRE MAX"],^{if(open)open(@"FREE FIRE MAX");})];
+    UIButton *organizer=rs_action(rs_tr(@"Organizar catálogos",@"Organize catalogs"),@"",@"folder.fill",accent,organize);
+    [s.body addArrangedSubview:organizer];
+    __weak RSRoyalScreen *weakScreen=s;
+    s.onAppear=^{
+        RSRoyalScreen *screen=weakScreen;if(!screen)return;
+        UILabel *normal=(UILabel *)[screen.body viewWithTag:661];UILabel *max=(UILabel *)[screen.body viewWithTag:662];
+        normal.text=[NSString stringWithFormat:rs_tr(@"Edición estándar · %lu archivos",@"Standard edition · %lu files"),(unsigned long)rs_collection_count(@"FREE FIRE")];
+        max.text=[NSString stringWithFormat:rs_tr(@"Edición MAX · %lu archivos",@"MAX edition · %lu files"),(unsigned long)rs_collection_count(@"FREE FIRE MAX")];
+        UIButtonConfiguration *cfg=organizer.configuration;cfg.subtitle=[NSString stringWithFormat:rs_tr(@"%lu archivos sin asignar",@"%lu unassigned files"),(unsigned long)rs_collection_count(@"")];organizer.configuration=cfg;
+    };
+    if(s.onAppear)s.onAppear();
     return s;
 }

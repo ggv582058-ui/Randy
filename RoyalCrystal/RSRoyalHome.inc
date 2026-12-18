@@ -1,5 +1,6 @@
 - (UIView *)homeHeader
 {
+    rs_weather_defaults();
     __weak typeof(self) weakSelf = self;
     UIColor *accent=dm_accent_color();
     NSMutableArray<UIView *> *items=[NSMutableArray new];
@@ -21,7 +22,7 @@
     UIView *hero=rs_hero(wq_device_line(),accent,^{
         [weakSelf rs_openProfile];
     },^{[weakSelf openRow:@"notes"];});
-    [hero.heightAnchor constraintEqualToConstant:276].active=YES; [items addObject:hero];
+    [items addObject:hero];
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
     [patch.heightAnchor constraintEqualToConstant:78].active=YES; [items addObject:patch];
@@ -41,20 +42,22 @@
     NSMutableArray<UIView *> *appearanceItems=[NSMutableArray arrayWithObject:appearance];
     if (rs_enabled(@"RSRoyalAppearanceExpanded",YES)) {
         NSMutableArray<UIButton *> *swatches=[NSMutableArray new];
-        for (NSNumber *index in @[@0,@3,@5,@4,@1,@6]) {
+        for (NSNumber *index in @[@0,@3,@5,@4,@1,@6,@2,@7,@8,@9,@10,@11]) {
             NSUInteger i=index.unsignedIntegerValue; UIColor *color=dm_accent_colors()[i];
             UIButton *sw=[UIButton buttonWithType:UIButtonTypeCustom]; sw.backgroundColor=color; [sw setBackgroundImage:rs_crystal_surface(color,YES,(NSInteger)i+5) forState:UIControlStateNormal]; sw.clipsToBounds=YES; sw.layer.cornerRadius=10; sw.layer.borderColor=UIColor.whiteColor.CGColor; sw.layer.borderWidth=dm_accent_index()==i?2:0.5;
             if(dm_accent_index()==i)[sw setImage:[UIImage systemImageNamed:@"checkmark.circle.fill"] forState:UIControlStateNormal];
-            sw.tintColor=UIColor.whiteColor; sw.accessibilityLabel=@[@"Azul eléctrico",@"Violeta",@"Rosa",@"Dorado",@"Esmeralda",@"Azul hielo",@"Rubí",@"Grafito"][i];
+            sw.tintColor=UIColor.whiteColor; sw.accessibilityLabel=@[@"Azul eléctrico",@"Violeta",@"Rosa",@"Dorado",@"Esmeralda",@"Azul hielo",@"Rubí",@"Grafito",@"Ámbar solar",@"Violeta hielo",@"Coral",@"Menta polar"][i];
             [sw addAction:[UIAction actionWithHandler:^(UIAction *__unused a){dm_set_accent_index(i);refresh();}] forControlEvents:UIControlEventTouchUpInside];
             [swatches addObject:sw];
         }
-        UIStackView *strip=rs_stack(swatches,NO,7);strip.distribution=UIStackViewDistributionFillEqually;[strip.heightAnchor constraintEqualToConstant:46].active=YES;[appearanceItems addObject:strip];
+        for(NSUInteger row=0;row<2;row++){
+            UIStackView *strip=rs_stack([swatches subarrayWithRange:NSMakeRange(row*6,6)],NO,7);strip.distribution=UIStackViewDistributionFillEqually;[strip.heightAnchor constraintEqualToConstant:40].active=YES;[appearanceItems addObject:strip];
+        }
 
         NSMutableArray<UIView *> *effects=[NSMutableArray new];
         NSArray *choices=@[@[rs_tr(@"Nieve",@"Snow"),@"snowflake",@"RSRoyalSnow"],@[rs_tr(@"Rayos",@"Lightning"),@"bolt.fill",@"RSRoyalLightning"],@[rs_tr(@"Lluvia",@"Rain"),@"drop.fill",@"RSRoyalRain"]];
         for(NSArray *choice in choices) {
-            NSString *key=choice[2]; BOOL on=rs_enabled(key,![key isEqualToString:@"RSRoyalLightning"]);
+            NSString *key=choice[2]; BOOL on=rs_enabled(key,YES);
             UIView *tile=[UIView new];rs_glass(tile,on?accent:rs_hex(0x526174),13);
             UISwitch *toggle=[UISwitch new];toggle.on=on;toggle.onTintColor=accent;toggle.accessibilityLabel=choice[0];toggle.transform=CGAffineTransformMakeScale(.74,.74);
             [toggle addAction:[UIAction actionWithHandler:^(UIAction *sender){rs_set_effect(key,((UISwitch *)sender.sender).on);refresh();}] forControlEvents:UIControlEventValueChanged];
@@ -112,9 +115,8 @@
     RSRoyalScreen *s=rs_editions_screen(^(NSString *edition){
         typeof(self) me=weakSelf;if(!me)return;
         [NSUserDefaults.standardUserDefaults setObject:edition forKey:@"RSRoyalEdition"];
-        [me openRow:@"patches"];
-        me.navigationController.topViewController.title=[NSString stringWithFormat:@"%@ · %@",rs_tr(@"Parches",@"Patches"),edition];
-    },^{[weakSelf rs_openLicense];});
+        [me.navigationController pushViewController:[[RSRoyalCatalogController alloc] initWithEdition:edition] animated:YES];
+    },^{[weakSelf rs_openLicense];},^{[weakSelf.navigationController pushViewController:[RSRoyalOrganizer new] animated:YES];});
     [self.navigationController pushViewController:s animated:YES];
 }
 - (void)rs_openProfile
@@ -142,7 +144,7 @@
         typeof(self) me=weakSelf;if(!me)return;
         RSRoyalScreen *about=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Acerca de",@"About")];(void)about.view;
         [about.body addArrangedSubview:rs_heading(@"RANDY MOD RS")];
-        [about.body addArrangedSubview:rs_panel(@[rs_multiline(@"Royal Crystal R3 · WQ Files 0.9.72",18,UIColor.whiteColor),rs_multiline(@"WQ Files by kolbicz and DMFILES contributors. GPL-3.0-or-later. Acknowledgments: forcequitOS and lost_fnr.",14,rs_hex(0xC0D5E6))],rs_gold())];
+        [about.body addArrangedSubview:rs_panel(@[rs_multiline(@"Royal Crystal R4 · WQ Files 0.9.72",18,UIColor.whiteColor),rs_multiline(@"WQ Files by kolbicz and DMFILES contributors. GPL-3.0-or-later. Acknowledgments: forcequitOS and lost_fnr.",14,rs_hex(0xC0D5E6))],rs_gold())];
         [about.body addArrangedSubview:rs_action(@"WQ Files",@"Código fuente original",@"chevron.left.forwardslash.chevron.right",accent,^{[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/kolbicz/WQFiles"] options:@{} completionHandler:nil];})];
         [about.body addArrangedSubview:rs_action(@"Royal Crystal",@"Código de interfaz",@"chevron.left.forwardslash.chevron.right",accent,^{[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/ggv582058-ui/Randy"] options:@{} completionHandler:nil];})];
         [me.navigationController pushViewController:about animated:YES];

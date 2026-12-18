@@ -57,6 +57,19 @@ lang=sub_once(lang,'    cell.contentConfiguration = c;', """    c.textProperties
 m=m[:lang_start]+lang+m[lang_end:]
 d=styling.read_text()
 d=d.replace('0.04 green:0.52 blue:1.00','0.05 green:0.46 blue:1.00',1).replace('0.49 green:0.36 blue:1.00','0.56 green:0.31 blue:0.98',1).replace('1.00 green:0.62 blue:0.04','1.00 green:0.82 blue:0.47',1).replace('0.19 green:0.82 blue:0.35','0.13 green:0.90 blue:0.65',1).replace('0.25 green:0.78 blue:0.88','0.25 green:0.90 blue:1.00',1).replace('1.00 green:0.27 blue:0.23','0.94 green:0.17 blue:0.37',1)
+# Add more accent colors (original eight indices remain stable).
+d=sub_once(d,'            [UIColor colorWithRed:0.56 green:0.56 blue:0.58 alpha:1],   // grafito',"""            [UIColor colorWithRed:0.56 green:0.56 blue:0.58 alpha:1],   // grafito
+            [UIColor colorWithRed:1.00 green:0.53 blue:0.14 alpha:1],
+            [UIColor colorWithRed:0.72 green:0.63 blue:1.00 alpha:1],
+            [UIColor colorWithRed:1.00 green:0.42 blue:0.39 alpha:1],
+            [UIColor colorWithRed:0.50 green:1.00 blue:0.83 alpha:1],""")
+# Original Appearance screen must not overflow when the palette grows to 12.
+d=sub_once(d,'        UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:buttons];\n        stack.axis = UILayoutConstraintAxisHorizontal;\n        stack.distribution = UIStackViewDistributionEqualSpacing;', """        NSMutableArray<UIStackView *> *rows=[NSMutableArray new];
+        for(NSUInteger start=0;start<buttons.count;start+=6){
+            UIStackView *row=[[UIStackView alloc] initWithArrangedSubviews:[buttons subarrayWithRange:NSMakeRange(start,MIN((NSUInteger)6,buttons.count-start))]];
+            row.axis=UILayoutConstraintAxisHorizontal;row.distribution=UIStackViewDistributionEqualSpacing;[rows addObject:row];
+        }
+        UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:rows];stack.axis=UILayoutConstraintAxisVertical;stack.spacing=12;""")
 # Shared appearance on original Settings, Patches and other table screens.
 d=sub_once(d,'@implementation DMGradientView\n','@implementation DMGradientView {\n    UIImageView *_rsBackdrop;\n}\n')
 prefix, sep, rest = d.partition('@implementation DMHeroView')
@@ -72,11 +85,12 @@ info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='139'
+p['CFBundleVersion']='140'
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')
 shutil.copy2(kit/'RSRoyalScreens.h',root/'RSRoyalScreens.h')
+shutil.copy2(kit/'RSRoyalCatalog.h',root/'RSRoyalCatalog.h')
 for art in ('RSRoyalHero.jpg','RSRoyalSubBG.jpg','RSRoyalWallpaper.jpg','RSRoyalGlass.jpg','RSRoyalIconSource.jpg'):
     shutil.copy2(kit/art,root/art)
 for name in ('AppIcon1024.png','AppIcon1024-dark.png','AppIcon1024-tinted.png'):
