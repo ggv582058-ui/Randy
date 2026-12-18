@@ -106,9 +106,7 @@ static NSUInteger rs_collection_count(NSString *edition){
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
     UIBarButtonItem *plus=self.navigationItem.rightBarButtonItem;
     __weak typeof(self) weakSelf=self;
-    UIBarButtonItem *organize=[[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"folder.badge.gearshape"] primaryAction:[UIAction actionWithHandler:^(UIAction *__unused action){
-        typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[RSRoyalOrganizer new] animated:YES];
-    }] menu:nil];
+    UIBarButtonItem *organize=[[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"folder.badge.gearshape"] style:UIBarButtonItemStylePlain target:self action:@selector(rs_openOrganizer)];
     organize.accessibilityLabel=rs_tr(@"Organizar catálogos",@"Organize catalogs");
     self.navigationItem.rightBarButtonItems=plus?@[plus,organize]:@[organize];
     UIColor *tone=[_edition isEqualToString:@"FREE FIRE MAX"]?rs_gold():dm_accent_color();
@@ -122,6 +120,9 @@ static NSUInteger rs_collection_count(NSString *edition){
     self.tableView.tableHeaderView=header;
     RSRoyalAtmosphere *fx=[RSRoyalAtmosphere new];fx.frame=header.bounds;fx.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[header addSubview:fx];
     [self reloadPatches];
+}
+- (void)rs_openOrganizer {
+    [self.navigationController pushViewController:[RSRoyalOrganizer new] animated:YES];
 }
 - (void)reloadPatches {
     NSArray<WQPatchItem *> *all=[[WQPatchManager sharedManager] allPatches];
