@@ -11,8 +11,8 @@ def sub_once(s, a, b):
 m=main.read_text()
 assert '@implementation WQRootViewController {' in m
 m=sub_once(m,'#import "DMStyle.m"','#import "DMStyle.m"\n#import "RSRoyalUI.h"\n#import "RSRoyalScreens.h"')
-m=sub_once(m,'@interface WQRootViewController : UITableViewController\n@end','@interface WQRootViewController : UITableViewController\n- (void)rs_installChrome;\n- (void)rs_removeChrome;\n- (void)rs_openProfile;\n- (void)rs_openLicense;\n- (void)rs_openDevice;\n- (void)rs_openEditions;\n@end')
-m=sub_once(m,'@implementation WQRootViewController {','@implementation WQRootViewController {\n    UIView *_rsBottomNav;\n    UIView *_rsStatusCover;\n    UIView *_rsAtmosphere;')
+m=sub_once(m,'@interface WQRootViewController : UITableViewController\n@end','@interface WQRootViewController : UITableViewController\n- (NSString *)rs_homeSignature;\n- (void)rs_installChrome;\n- (void)rs_removeChrome;\n- (void)rs_openProfile;\n- (void)rs_openLicense;\n- (void)rs_openDevice;\n- (void)rs_openEditions;\n@end')
+m=sub_once(m,'@implementation WQRootViewController {','@implementation WQRootViewController {\n    UIView *_rsBottomNav;\n    UIView *_rsStatusCover;\n    UIView *_rsAtmosphere;\n    NSString *_rsHeaderSignature;')
 start=m.index('- (UIView *)homeHeader', m.index('@implementation WQRootViewController'))
 end=m.index('// The cards and the rows open the same screens.',start)
 m=m[:start]+(kit/'RSRoyalHome.inc').read_text()+m[end:]
@@ -28,6 +28,10 @@ part=sub_once(part,'self.tableView.tableFooterView = [self authorFooter];','self
 part=sub_once(part,'[self.navigationController setNavigationBarHidden:NO animated:animated];','[self rs_removeChrome];\n    [self.navigationController setNavigationBarHidden:NO animated:animated];')
 part=sub_once(part,'[self presentPendingHealthFailure];\n    if (wq_startup_checked)', '[self rs_installChrome];\n    __weak typeof(self) rsWeak=self;\n    rs_license_request(nil, ^{typeof(self) me=rsWeak;if(me&&me.navigationController.topViewController==me)me.tableView.tableHeaderView=[me homeHeader];});\n    [self presentPendingHealthFailure];\n    if (wq_startup_checked)')
 part=part.replace('self.title = @"DMFILES";','self.title = @"RANDY MOD RS";',1)
+# Reuse the existing home view unless a visible preference or license status changes.
+part=sub_once(part, '    dm_style_table(self.tableView);\n    self.tableView.tableHeaderView = [self homeHeader];\n    [self rebuildLocations];', '    if(![_rsHeaderSignature isEqualToString:[self rs_homeSignature]]){dm_style_table(self.tableView);self.tableView.tableHeaderView=[self homeHeader];}\n    [self rebuildLocations];')
+part=sub_once(part, 'if(me&&me.navigationController.topViewController==me)me.tableView.tableHeaderView=[me homeHeader];', 'if(me&&me.navigationController.topViewController==me&&![(me->_rsHeaderSignature) isEqualToString:[me rs_homeSignature]])me.tableView.tableHeaderView=[me homeHeader];')
+
 # Preserve source credits and upstream attribution in the footer. Remove only the original Telegram promotion.
 part=sub_once(part,'        link(@"Telegram", @"paperplane.fill", @"https://t.me/didierxit7"),\n','')
 m=before+part
@@ -82,12 +86,13 @@ d+=sep+rest
 d=sub_once(d, '        c.backgroundConfiguration = bg;', '        if(c.traitCollection.userInterfaceStyle==UIUserInterfaceStyleDark){\n            bg.visualEffect=nil; bg.image=[UIImage imageNamed:@"RSRoyalSubBG.jpg"];\n            bg.imageContentMode=UIViewContentModeScaleAspectFill;\n            bg.backgroundColor=[UIColor colorWithRed:.025 green:.08 blue:.14 alpha:1];\n            bg.strokeColor=[dm_accent_color() colorWithAlphaComponent:.65];\n            bg.strokeWidth=1;bg.cornerRadius=17;\n        }\n        c.backgroundConfiguration = bg;')
 
 b=build.read_text()
+b=sub_once(b,'-framework JavaScriptCore','-framework JavaScriptCore -framework PhotosUI -framework ImageIO')
 b=sub_once(b,'cp Info.plist "$APP/Info.plist"','cp Info.plist "$APP/Info.plist"\ncp "$ROOT/RSRoyalHero.jpg" "$ROOT/RSRoyalSubBG.jpg" "$ROOT/RSRoyalWallpaper.jpg" "$ROOT/RSRoyalGlass.jpg" "$ROOT/RSRoyalIconSource.jpg" "$APP/"\ncp "$ROOT"/RSBrand*.png "$APP/"')
 info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='141'
+p['CFBundleVersion']='142'
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')

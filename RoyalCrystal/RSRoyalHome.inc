@@ -1,3 +1,6 @@
+- (NSString *)rs_homeSignature {
+    return [NSString stringWithFormat:@"%@/%lu/%ld/%d/%d/%d/%d/%@/%@/%@",wq_chosen_language()?:@"",(unsigned long)dm_accent_index(),(long)dm_theme(),dm_glass_enabled(),dm_colored_icons(),rs_enabled(@"RSRoyalAppearanceExpanded",YES),rs_enabled(@"RSRoyalExtraColors",NO),rs_license_summary(),_availableVersion?:@"",UIDevice.currentDevice.systemVersion];
+}
 - (UIView *)homeHeader
 {
     rs_weather_defaults();
@@ -13,12 +16,13 @@
         [me rs_installChrome];
     };
 
-    if (_availableVersion.length) {
-        UIButton *banner=rs_card(WQLocalizedFormat(@"WQ Files %@ is available",_availableVersion),@"Información de versión",@"arrow.down.circle",rs_gold(),NO,^{
-            [UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/kolbicz/WQFiles/releases/latest"] options:@{} completionHandler:nil];
-        });
-        [banner.heightAnchor constraintEqualToConstant:56].active=YES;[items addObject:banner];
-    }
+    // Local release notice, independent of the licensing server.
+    UIImageView *noticeIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"megaphone.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold]]];
+    noticeIcon.tintColor=rs_gold();noticeIcon.contentMode=UIViewContentModeScaleAspectFit;[noticeIcon.widthAnchor constraintEqualToConstant:28].active=YES;
+    UILabel *noticeTitle=rs_label(rs_tr(@"COMUNICADO RS",@"RS NOTICE"),11,UIFontWeightHeavy);noticeTitle.textColor=rs_gold();
+    UILabel *noticeText=rs_multiline(rs_tr(@"Royal Crystal R6 · Nueva interfaz y catálogos",@"Royal Crystal R6 · New interface and catalogs"),13,UIColor.whiteColor);
+    UIStackView *noticeRow=rs_stack(@[noticeIcon,rs_stack(@[noticeTitle,noticeText],YES,2)],NO,10);noticeRow.alignment=UIStackViewAlignmentCenter;
+    UIView *notice=rs_panel(@[noticeRow],rs_gold());[items addObject:notice];
     UIView *hero=rs_hero(wq_device_line(),accent,^{
         [weakSelf rs_openProfile];
     },^{[weakSelf openRow:@"notes"];});
@@ -41,8 +45,10 @@
     [appearance.heightAnchor constraintEqualToConstant:32].active=YES;
     NSMutableArray<UIView *> *appearanceItems=[NSMutableArray arrayWithObject:appearance];
     if (rs_enabled(@"RSRoyalAppearanceExpanded",YES)) {
+        BOOL more=rs_enabled(@"RSRoyalExtraColors",NO);
+        NSArray *paletteOrder=@[@0,@3,@5,@4,@1,@6,@2,@7,@8,@9,@10,@11];
         NSMutableArray<UIButton *> *swatches=[NSMutableArray new];
-        for (NSNumber *index in @[@0,@3,@5,@4,@1,@6,@2,@7,@8,@9,@10,@11]) {
+        for (NSNumber *index in [paletteOrder subarrayWithRange:NSMakeRange(0,more?12:6)]) {
             NSUInteger i=index.unsignedIntegerValue; UIColor *color=dm_accent_colors()[i];
             UIButton *sw=[UIButton buttonWithType:UIButtonTypeCustom]; sw.backgroundColor=color; [sw setBackgroundImage:rs_crystal_surface(color,YES,(NSInteger)i+5) forState:UIControlStateNormal]; sw.clipsToBounds=YES; sw.layer.cornerRadius=10; sw.layer.borderColor=UIColor.whiteColor.CGColor; sw.layer.borderWidth=dm_accent_index()==i?2:0.5;
             if(dm_accent_index()==i)[sw setImage:[UIImage systemImageNamed:@"checkmark.circle.fill"] forState:UIControlStateNormal];
@@ -50,7 +56,6 @@
             [sw addAction:[UIAction actionWithHandler:^(UIAction *__unused a){dm_set_accent_index(i);refresh();}] forControlEvents:UIControlEventTouchUpInside];
             [swatches addObject:sw];
         }
-        BOOL more=rs_enabled(@"RSRoyalExtraColors",NO);
         for(NSUInteger row=0;row<(more?2:1);row++){
             UIStackView *strip=rs_stack([swatches subarrayWithRange:NSMakeRange(row*6,6)],NO,7);strip.distribution=UIStackViewDistributionFillEqually;[strip.heightAnchor constraintEqualToConstant:43].active=YES;[appearanceItems addObject:strip];
         }
@@ -65,7 +70,12 @@
             NSString *key=choice[2]; BOOL on=rs_enabled(key,YES);
             UIView *tile=[UIView new];rs_glass(tile,on?accent:rs_hex(0x526174),12);
             UISwitch *toggle=[UISwitch new];toggle.on=on;toggle.onTintColor=accent;toggle.accessibilityLabel=choice[0];toggle.transform=CGAffineTransformMakeScale(.60,.60);
-            [toggle addAction:[UIAction actionWithHandler:^(UIAction *sender){rs_set_effect(key,((UISwitch *)sender.sender).on);refresh();}] forControlEvents:UIControlEventValueChanged];
+            __weak UIView *weakTile=tile;
+            [toggle addAction:[UIAction actionWithHandler:^(UIAction *sender){
+                BOOL enabled=((UISwitch *)sender.sender).on;rs_set_effect(key,enabled);
+                weakTile.layer.borderColor=[rs_ice_edge(enabled?accent:rs_hex(0x526174)) colorWithAlphaComponent:.78].CGColor;
+                rs_attach_atmosphere(weakSelf.navigationController.view);
+            }] forControlEvents:UIControlEventValueChanged];
             UILabel *label=rs_label(choice[0],11,UIFontWeightSemibold);
             UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0xC48AFF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54F8E9):rs_hex(0xA3EFFF));symbol.contentMode=UIViewContentModeScaleAspectFit;
             UIStackView *heading=rs_stack(@[symbol,label],NO,4);heading.alignment=UIStackViewAlignmentCenter;[symbol.widthAnchor constraintEqualToConstant:14].active=YES;[symbol.heightAnchor constraintEqualToConstant:15].active=YES;
@@ -96,6 +106,7 @@
     CGFloat width=MAX(self.tableView.bounds.size.width,320);
     CGSize size=[stack systemLayoutSizeFittingSize:CGSizeMake(width-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
     header.frame=CGRectMake(0,0,width,ceil(size.height)+13);
+    _rsHeaderSignature=[[self rs_homeSignature] copy];
     return header;
 }
 
@@ -140,20 +151,10 @@
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias originales",@"Original preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Herramientas avanzadas",@"Advanced tools"),rs_tr(@"Archivos y copias",@"Files and backups"),@"slider.horizontal.3",accent,^{
-        typeof(self) me=weakSelf;if(!me)return;
-        RSRoyalToolsController *tools=[[RSRoyalToolsController alloc] initWithSections:me->_browse ?: @[] onSelection:^(NSString *rid){[weakSelf openRow:rid];}];
-        [me.navigationController pushViewController:tools animated:YES];
-    })];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Acerca de",@"About"),rs_tr(@"Créditos y código fuente",@"Credits and source code"),@"info.circle",accent,^{
-        typeof(self) me=weakSelf;if(!me)return;
-        RSRoyalScreen *about=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Acerca de",@"About")];(void)about.view;
-        [about.body addArrangedSubview:rs_heading(@"RANDY MOD RS")];
-        [about.body addArrangedSubview:rs_panel(@[rs_multiline(@"Royal Crystal R5 · WQ Files 0.9.72",18,UIColor.whiteColor),rs_multiline(@"WQ Files by kolbicz and DMFILES contributors. GPL-3.0-or-later. Acknowledgments: forcequitOS and lost_fnr. Social symbols: Simple Icons (CC0); trademarks belong to their owners.",14,rs_hex(0xC0D5E6))],rs_gold())];
-        [about.body addArrangedSubview:rs_action(@"WQ Files",@"Código fuente original",@"chevron.left.forwardslash.chevron.right",accent,^{[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/kolbicz/WQFiles"] options:@{} completionHandler:nil];})];
-        [about.body addArrangedSubview:rs_action(@"Royal Crystal",@"Código de interfaz",@"chevron.left.forwardslash.chevron.right",accent,^{[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/ggv582058-ui/Randy"] options:@{} completionHandler:nil];})];
-        [me.navigationController pushViewController:about animated:YES];
-    })];
+    UILabel *creditTitle=rs_label(@"Royal Crystal R6",14,UIFontWeightBold);creditTitle.textColor=rs_gold();
+    UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",11,rs_hex(0xAEC9DA));
+    UILabel *source=rs_multiline(@"Código: github.com/kolbicz/WQFiles · github.com/ggv582058-ui/Randy",10,rs_hex(0x94BBCF));
+    [profile.body addArrangedSubview:rs_panel(@[creditTitle,credit,source],accent)];
     profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_summary();rs_license_request(nil,^{days.text=rs_license_days();status.text=rs_license_summary();});};
     [self.navigationController pushViewController:profile animated:YES];
 }
@@ -181,6 +182,6 @@
     cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
     rs_attach_atmosphere(host);
-    UIEdgeInsets inset=self.tableView.contentInset;inset.bottom=77;self.tableView.contentInset=inset;
-    UIEdgeInsets indicator=self.tableView.verticalScrollIndicatorInsets;indicator.bottom=77;self.tableView.verticalScrollIndicatorInsets=indicator;
+    UIEdgeInsets inset=self.tableView.contentInset;inset.bottom=83;self.tableView.contentInset=inset;
+    UIEdgeInsets indicator=self.tableView.verticalScrollIndicatorInsets;indicator.bottom=83;self.tableView.verticalScrollIndicatorInsets=indicator;
 }

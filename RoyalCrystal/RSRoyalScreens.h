@@ -241,12 +241,22 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
 #import "RSRoyalCatalog.h"
 
 static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symbol,UIColor *accent,BOOL chosen,void(^open)(void)){
-    UIImageView *icon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:36 weight:UIImageSymbolWeightSemibold]]];
-    icon.tintColor=accent;icon.contentMode=UIViewContentModeScaleAspectFit;icon.backgroundColor=rs_hex(0x071C31);icon.layer.cornerRadius=18;icon.clipsToBounds=YES;[icon.heightAnchor constraintEqualToConstant:76].active=YES;[icon.widthAnchor constraintEqualToConstant:76].active=YES;
-    UILabel *label=rs_label(title,20,UIFontWeightHeavy);UILabel *desc=rs_multiline(subtitle,13,accent);desc.tag=[title isEqualToString:@"FREE FIRE MAX"]?662:661;
-    UIStackView *head=rs_stack(@[icon,rs_stack(@[label,desc],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
-    UIButton *action=rs_action(chosen?rs_tr(@"Abrir perfil seleccionado",@"Open selected profile"):rs_tr(@"Abrir perfil",@"Open profile"),rs_tr(@"Catálogo independiente",@"Independent catalog"),@"arrow.up.right",accent,open);
-    return rs_panel(@[head,action],accent);
+    (void)symbol;BOOL max=[title isEqualToString:@"FREE FIRE MAX"];
+    UIColor *tone=max?rs_gold():rs_ice_edge(accent);
+    UIView *art=[UIView new];art.backgroundColor=rs_hex(0x051725);art.layer.cornerRadius=17;art.layer.borderColor=tone.CGColor;art.layer.borderWidth=1.1;art.clipsToBounds=YES;
+    [art.widthAnchor constraintEqualToConstant:92].active=YES;[art.heightAnchor constraintEqualToConstant:94].active=YES;
+    UIImageView *photo=[[UIImageView alloc] initWithImage:[UIImage imageNamed:max?@"RSRoyalHero.jpg":@"RSRoyalIconSource.jpg"]];
+    photo.frame=art.bounds;photo.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;photo.contentMode=UIViewContentModeScaleAspectFill;[art addSubview:photo];
+    UILabel *badge=rs_label(max?@"MAX":@"NORMAL",11,UIFontWeightHeavy);badge.textColor=max?rs_hex(0x0A1C2B):UIColor.whiteColor;badge.textAlignment=NSTextAlignmentCenter;badge.backgroundColor=max?rs_gold():rs_hex(0x146DEB);
+    badge.translatesAutoresizingMaskIntoConstraints=NO;[art addSubview:badge];
+    [NSLayoutConstraint activateConstraints:@[[badge.leadingAnchor constraintEqualToAnchor:art.leadingAnchor],[badge.trailingAnchor constraintEqualToAnchor:art.trailingAnchor],[badge.bottomAnchor constraintEqualToAnchor:art.bottomAnchor],[badge.heightAnchor constraintEqualToConstant:22]]];
+    UILabel *label=rs_label(title,21,UIFontWeightHeavy);
+    UILabel *desc=rs_multiline(subtitle,13,tone);desc.tag=max?662:661;
+    UILabel *status=rs_label(chosen?rs_tr(@"Último catálogo abierto",@"Last opened catalog"):rs_tr(@"Biblioteca independiente",@"Independent library"),11,UIFontWeightMedium);status.textColor=rs_hex(0xB0D2E9);
+    UIStackView *head=rs_stack(@[art,rs_stack(@[label,desc,status],YES,6)],NO,13);head.alignment=UIStackViewAlignmentCenter;
+    UIButton *action=rs_card(rs_tr(@"Abrir catálogo",@"Open catalog"),@"",@"arrow.up.right",tone,NO,open);
+    [action.heightAnchor constraintEqualToConstant:43].active=YES;
+    return rs_panel(@[head,action],tone);
 }
 static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void),void(^organize)(void)){
     RSRoyalScreen *s=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Catálogo RS",@"RS catalog")];(void)s.view;
@@ -264,10 +274,11 @@ static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^li
     s.onAppear=^{
         RSRoyalScreen *screen=weakScreen;if(!screen)return;
         UILabel *normal=(UILabel *)[screen.body viewWithTag:661];UILabel *max=(UILabel *)[screen.body viewWithTag:662];
-        normal.text=[NSString stringWithFormat:rs_tr(@"Edición estándar · %lu archivos",@"Standard edition · %lu files"),(unsigned long)rs_collection_count(@"FREE FIRE")];
-        max.text=[NSString stringWithFormat:rs_tr(@"Edición MAX · %lu archivos",@"MAX edition · %lu files"),(unsigned long)rs_collection_count(@"FREE FIRE MAX")];
-        UIButtonConfiguration *cfg=organizer.configuration;cfg.subtitle=[NSString stringWithFormat:rs_tr(@"%lu archivos sin asignar",@"%lu unassigned files"),(unsigned long)rs_collection_count(@"")];organizer.configuration=cfg;
+        NSUInteger n=0,m=0,u=0;
+        for(WQPatchItem *item in [[WQPatchManager sharedManager] allPatches]){NSString *edition=rs_collection_for(item);if([edition isEqualToString:@"FREE FIRE"])n++;else if([edition isEqualToString:@"FREE FIRE MAX"])m++;else u++;}
+        normal.text=[NSString stringWithFormat:rs_tr(@"Edición estándar · %lu %@",@"Standard edition · %lu %@"),(unsigned long)n,n==1?rs_tr(@"archivo",@"file"):rs_tr(@"archivos",@"files")];
+        max.text=[NSString stringWithFormat:rs_tr(@"Edición MAX · %lu %@",@"MAX edition · %lu %@"),(unsigned long)m,m==1?rs_tr(@"archivo",@"file"):rs_tr(@"archivos",@"files")];
+        UIButtonConfiguration *cfg=organizer.configuration;cfg.subtitle=[NSString stringWithFormat:rs_tr(@"%lu sin asignar",@"%lu unassigned"),(unsigned long)u];organizer.configuration=cfg;
     };
-    if(s.onAppear)s.onAppear();
     return s;
 }
