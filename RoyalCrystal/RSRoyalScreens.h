@@ -217,7 +217,7 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     NSArray *versions=@[rs_tr(@"Anterior a iOS 15",@"Earlier than iOS 15"),@"iOS 15 – 18",@"iOS 26",@"iOS 27",rs_tr(@"Versiones posteriores",@"Later versions")];
     NSArray *states=@[rs_tr(@"No cumple el mínimo",@"Below minimum"),rs_tr(@"Cumple mínimo · sin prueba",@"Meets minimum · untested"),rs_tr(@"Cumple mínimo · sin prueba",@"Meets minimum · untested"),rs_tr(@"Cumple mínimo · sin prueba",@"Meets minimum · untested"),rs_tr(@"Por verificar",@"Pending verification")];
     NSInteger major=UIDevice.currentDevice.systemVersion.integerValue;
-    NSInteger detected=major>=15&&major<=18?1:(major==26?2:(major==27?3:(major>27?4:NSNotFound)));
+    NSUInteger detected=major>=15&&major<=18?1:(major==26?2:(major==27?3:(major>27?4:NSNotFound)));
     for(NSUInteger i=0;i<versions.count;i++){
         BOOL current=i==detected;UIColor *tone=i==0?rs_hex(0xFF8A9B):(current?rs_hex(0x62F5BE):rs_hex(0xFFD58A));
         NSString *state=current?rs_tr(@"Detectado · Interfaz abierta",@"Detected · UI running"):states[i];
