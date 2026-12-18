@@ -20,7 +20,7 @@
     UIImageView *noticeIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"megaphone.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold]]];
     noticeIcon.tintColor=rs_gold();noticeIcon.contentMode=UIViewContentModeScaleAspectFit;[noticeIcon.widthAnchor constraintEqualToConstant:28].active=YES;
     UILabel *noticeTitle=rs_label(rs_tr(@"COMUNICADO RS",@"RS NOTICE"),11,UIFontWeightHeavy);noticeTitle.textColor=rs_gold();
-    UILabel *noticeText=rs_multiline(rs_tr(@"Royal Crystal R8 · Acceso con licencia y efectos refinados",@"Royal Crystal R8 · License access and refined effects"),13,UIColor.whiteColor);
+    UILabel *noticeText=rs_multiline(rs_tr(@"Royal Crystal R9 · Nuevo acceso premium",@"Royal Crystal R9 · New premium access"),13,UIColor.whiteColor);
     UIStackView *noticeRow=rs_stack(@[noticeIcon,rs_stack(@[noticeTitle,noticeText],YES,2)],NO,10);noticeRow.alignment=UIStackViewAlignmentCenter;
     UIView *notice=rs_panel(@[noticeRow],rs_gold());[items addObject:notice];
     UIView *hero=rs_hero(wq_device_line(),accent,^{
@@ -110,6 +110,29 @@
     return header;
 }
 
+// Check the signed session deadline on resume and while the app remains open.
+// A valid session is always checked against the existing server on resume.
+- (void)rs_showLoginIfRequired {
+    if(rs_license_active()||rs_license_busy||UIApplication.sharedApplication.applicationState!=UIApplicationStateActive)return;
+    UINavigationController *nav=self.navigationController;UIViewController *top=nav.topViewController;
+    if(!nav.view.window||!top||nav.presentedViewController||top.presentedViewController)return;
+    RSRoyalLoginController *login=[RSRoyalLoginController new];[top presentViewController:login animated:NO completion:nil];
+}
+- (void)rs_sessionForeground:(NSNotification *)note {
+    (void)note;
+    UINavigationController *nav=self.navigationController;
+    if(!nav.view.window||nav.presentedViewController||nav.topViewController.presentedViewController)return;
+    if(!rs_license_active()){[self rs_showLoginIfRequired];return;}
+    __weak typeof(self) weakSelf=self;
+    rs_license_request(nil,^{typeof(self) me=weakSelf;if(!me)return;[me rs_showLoginIfRequired];if(rs_license_active()&&me.navigationController.topViewController==me)me.tableView.tableHeaderView=[me homeHeader];});
+}
+- (void)rs_startSessionWatch {
+    if(_rsSessionTimer)return;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(rs_sessionForeground:) name:UIApplicationDidBecomeActiveNotification object:nil];
+    __weak typeof(self) weakSelf=self;
+    _rsSessionTimer=[NSTimer scheduledTimerWithTimeInterval:30 repeats:YES block:^(NSTimer *timer){typeof(self) me=weakSelf;if(!me){[timer invalidate];return;}[me rs_showLoginIfRequired];}];
+}
+- (void)dealloc {[_rsSessionTimer invalidate];[NSNotificationCenter.defaultCenter removeObserver:self name:UIApplicationDidBecomeActiveNotification object:nil];}
 // Persistent navigation belongs to the home screen, not the scrolling header.
 - (void)rs_removeChrome
 {
@@ -151,7 +174,7 @@
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias originales",@"Original preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    UILabel *creditTitle=rs_label(@"Royal Crystal R8",14,UIFontWeightBold);creditTitle.textColor=rs_gold();
+    UILabel *creditTitle=rs_label(@"Royal Crystal R9",14,UIFontWeightBold);creditTitle.textColor=rs_gold();
     UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",11,rs_hex(0xAEC9DA));
     UILabel *source=rs_multiline(@"Código: github.com/kolbicz/WQFiles · github.com/ggv582058-ui/Randy",10,rs_hex(0x94BBCF));
     [profile.body addArrangedSubview:rs_panel(@[creditTitle,credit,source],accent)];

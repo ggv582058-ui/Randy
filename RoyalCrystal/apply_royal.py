@@ -11,8 +11,8 @@ def sub_once(s, a, b):
 m=main.read_text()
 assert '@implementation WQRootViewController {' in m
 m=sub_once(m,'#import "DMStyle.m"','#import "DMStyle.m"\n#import "RSRoyalUI.h"\n#import "RSRoyalScreens.h"')
-m=sub_once(m,'@interface WQRootViewController : UITableViewController\n@end','@interface WQRootViewController : UITableViewController\n- (NSString *)rs_homeSignature;\n- (void)rs_installChrome;\n- (void)rs_removeChrome;\n- (void)rs_openProfile;\n- (void)rs_openLicense;\n- (void)rs_openDevice;\n- (void)rs_openEditions;\n@end')
-m=sub_once(m,'@implementation WQRootViewController {','@implementation WQRootViewController {\n    UIView *_rsBottomNav;\n    UIView *_rsStatusCover;\n    UIView *_rsAtmosphere;\n    NSString *_rsHeaderSignature;')
+m=sub_once(m,'@interface WQRootViewController : UITableViewController\n@end','@interface WQRootViewController : UITableViewController\n- (NSString *)rs_homeSignature;\n- (void)rs_installChrome;\n- (void)rs_removeChrome;\n- (void)rs_openProfile;\n- (void)rs_openLicense;\n- (void)rs_openDevice;\n- (void)rs_openEditions;\n- (void)rs_showLoginIfRequired;\n- (void)rs_startSessionWatch;\n@end')
+m=sub_once(m,'@implementation WQRootViewController {','@implementation WQRootViewController {\n    UIView *_rsBottomNav;\n    UIView *_rsStatusCover;\n    UIView *_rsAtmosphere;\n    NSString *_rsHeaderSignature;\n    NSTimer *_rsSessionTimer;')
 start=m.index('- (UIView *)homeHeader', m.index('@implementation WQRootViewController'))
 end=m.index('// The cards and the rows open the same screens.',start)
 m=m[:start]+(kit/'RSRoyalHome.inc').read_text()+m[end:]
@@ -26,7 +26,7 @@ part=sub_once(part,'NSMutableArray *explore = [NSMutableArray new];','''NSMutabl
 part=sub_once(part,'return (NSInteger)_browse.count;','return 0;')
 part=sub_once(part,'self.tableView.tableFooterView = [self authorFooter];','self.tableView.tableFooterView = [UIView new];')
 part=sub_once(part,'[self.navigationController setNavigationBarHidden:NO animated:animated];','[self rs_removeChrome];\n    [self.navigationController setNavigationBarHidden:NO animated:animated];')
-part=sub_once(part,'[self presentPendingHealthFailure];\n    if (wq_startup_checked)', '[self rs_installChrome];\n    if(!rs_license_active()){\n        if(!self.presentedViewController){RSRoyalLoginController *login=[RSRoyalLoginController new];[self presentViewController:login animated:NO completion:nil];}\n        return;\n    }\n    if(![_rsHeaderSignature isEqualToString:[self rs_homeSignature]])self.tableView.tableHeaderView=[self homeHeader];\n    [self presentPendingHealthFailure];\n    if (wq_startup_checked)')
+part=sub_once(part,'[self presentPendingHealthFailure];\n    if (wq_startup_checked)', '[self rs_installChrome];\n    [self rs_startSessionWatch];\n    if(!rs_license_active()){[self rs_showLoginIfRequired];return;}\n    if(![_rsHeaderSignature isEqualToString:[self rs_homeSignature]])self.tableView.tableHeaderView=[self homeHeader];\n    [self presentPendingHealthFailure];\n    if (wq_startup_checked)')
 part=part.replace('self.title = @"DMFILES";','self.title = @"RANDY MOD RS";',1)
 # Reuse the existing home view unless a visible preference or license status changes.
 part=sub_once(part, '    dm_style_table(self.tableView);\n    self.tableView.tableHeaderView = [self homeHeader];\n    [self rebuildLocations];', '    if(![_rsHeaderSignature isEqualToString:[self rs_homeSignature]]){dm_style_table(self.tableView);self.tableView.tableHeaderView=[self homeHeader];}\n    [self rebuildLocations];')
@@ -92,7 +92,7 @@ info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='144'
+p['CFBundleVersion']='145'
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')
