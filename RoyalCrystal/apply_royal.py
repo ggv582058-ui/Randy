@@ -92,7 +92,7 @@ info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='142'
+p['CFBundleVersion']='143'
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')

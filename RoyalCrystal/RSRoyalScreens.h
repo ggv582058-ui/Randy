@@ -241,29 +241,33 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
 #import "RSRoyalCatalog.h"
 
 static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symbol,UIColor *accent,BOOL chosen,void(^open)(void)){
-    (void)symbol;BOOL max=[title isEqualToString:@"FREE FIRE MAX"];
-    UIColor *tone=max?rs_gold():rs_ice_edge(accent);
-    UIView *art=[UIView new];art.backgroundColor=rs_hex(0x051725);art.layer.cornerRadius=17;art.layer.borderColor=tone.CGColor;art.layer.borderWidth=1.1;art.clipsToBounds=YES;
-    [art.widthAnchor constraintEqualToConstant:92].active=YES;[art.heightAnchor constraintEqualToConstant:94].active=YES;
+    (void)symbol;(void)accent;BOOL max=[title isEqualToString:@"FREE FIRE MAX"];
+    UIColor *tone=max?rs_gold():rs_hex(0x57C8FF);
+    // Distinct sapphire and champagne-gold edition cards with branded art.
+    UIView *art=[UIView new];art.backgroundColor=rs_hex(0x051725);art.layer.cornerRadius=15;art.layer.borderColor=tone.CGColor;art.layer.borderWidth=1.2;art.clipsToBounds=YES;
+    [art.widthAnchor constraintEqualToConstant:110].active=YES;[art.heightAnchor constraintEqualToConstant:104].active=YES;
     UIImageView *photo=[[UIImageView alloc] initWithImage:[UIImage imageNamed:max?@"RSRoyalHero.jpg":@"RSRoyalIconSource.jpg"]];
-    photo.frame=art.bounds;photo.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;photo.contentMode=UIViewContentModeScaleAspectFill;[art addSubview:photo];
-    UILabel *badge=rs_label(max?@"MAX":@"NORMAL",11,UIFontWeightHeavy);badge.textColor=max?rs_hex(0x0A1C2B):UIColor.whiteColor;badge.textAlignment=NSTextAlignmentCenter;badge.backgroundColor=max?rs_gold():rs_hex(0x146DEB);
+    photo.translatesAutoresizingMaskIntoConstraints=NO;photo.contentMode=UIViewContentModeScaleAspectFill;[art addSubview:photo];
+    UILabel *badge=rs_label(max?@"MAX":@"NORMAL",11,UIFontWeightHeavy);badge.textColor=max?rs_hex(0x1C170E):UIColor.whiteColor;badge.textAlignment=NSTextAlignmentCenter;badge.backgroundColor=max?rs_gold():rs_hex(0x1067B6);
     badge.translatesAutoresizingMaskIntoConstraints=NO;[art addSubview:badge];
-    [NSLayoutConstraint activateConstraints:@[[badge.leadingAnchor constraintEqualToAnchor:art.leadingAnchor],[badge.trailingAnchor constraintEqualToAnchor:art.trailingAnchor],[badge.bottomAnchor constraintEqualToAnchor:art.bottomAnchor],[badge.heightAnchor constraintEqualToConstant:22]]];
-    UILabel *label=rs_label(title,21,UIFontWeightHeavy);
+    [NSLayoutConstraint activateConstraints:@[[photo.topAnchor constraintEqualToAnchor:art.topAnchor],[photo.leadingAnchor constraintEqualToAnchor:art.leadingAnchor],[photo.trailingAnchor constraintEqualToAnchor:art.trailingAnchor],[photo.bottomAnchor constraintEqualToAnchor:art.bottomAnchor],[badge.leadingAnchor constraintEqualToAnchor:art.leadingAnchor],[badge.trailingAnchor constraintEqualToAnchor:art.trailingAnchor],[badge.bottomAnchor constraintEqualToAnchor:art.bottomAnchor],[badge.heightAnchor constraintEqualToConstant:21]]];
+    UILabel *label=rs_label(title,24,UIFontWeightHeavy);label.font=[UIFont fontWithName:@"Georgia-Bold" size:24]?:label.font;label.numberOfLines=2;label.adjustsFontSizeToFitWidth=YES;label.textColor=UIColor.whiteColor;
     UILabel *desc=rs_multiline(subtitle,13,tone);desc.tag=max?662:661;
-    UILabel *status=rs_label(chosen?rs_tr(@"Último catálogo abierto",@"Last opened catalog"):rs_tr(@"Biblioteca independiente",@"Independent library"),11,UIFontWeightMedium);status.textColor=rs_hex(0xB0D2E9);
-    UIStackView *head=rs_stack(@[art,rs_stack(@[label,desc,status],YES,6)],NO,13);head.alignment=UIStackViewAlignmentCenter;
-    UIButton *action=rs_card(rs_tr(@"Abrir catálogo",@"Open catalog"),@"",@"arrow.up.right",tone,NO,open);
-    [action.heightAnchor constraintEqualToConstant:43].active=YES;
-    return rs_panel(@[head,action],tone);
+    UILabel *status=rs_label(chosen?rs_tr(@"Último catálogo abierto",@"Last opened catalog"):rs_tr(@"Biblioteca independiente",@"Independent library"),11,UIFontWeightSemibold);status.textColor=rs_hex(0xB1CFE3);status.numberOfLines=2;
+    UIStackView *head=rs_stack(@[rs_stack(@[label,desc,status],YES,6),art],NO,12);head.alignment=UIStackViewAlignmentCenter;
+    [art setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    UIView *rule=[UIView new];rule.backgroundColor=[tone colorWithAlphaComponent:.40];[rule.heightAnchor constraintEqualToConstant:1].active=YES;
+    UIButton *action=rs_card(rs_tr(@"Abrir catálogo",@"Open catalog"),@"",@"square.stack.3d.up",tone,YES,open);
+    [action.heightAnchor constraintEqualToConstant:54].active=YES;
+    UIView *panel=rs_panel(@[head,rule,action],tone);panel.layer.borderColor=[tone colorWithAlphaComponent:.88].CGColor;panel.layer.borderWidth=1.5;
+    return panel;
 }
 static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void),void(^organize)(void)){
     RSRoyalScreen *s=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Catálogo RS",@"RS catalog")];(void)s.view;
-    UIColor *accent=dm_accent_color();UIImageView *logo=rs_logo_view(82);
-    UILabel *title=rs_label(@"RANDY MOD RS",26,UIFontWeightHeavy);UILabel *status=rs_multiline(rs_license_summary(),13,rs_hex(0x67DEFF));
+    UIColor *accent=dm_accent_color();UIImageView *logo=rs_logo_view(76);
+    UILabel *title=rs_label(@"RANDY MOD RS",25,UIFontWeightHeavy);title.font=[UIFont fontWithName:@"Georgia-Bold" size:25]?:title.font;UILabel *status=rs_multiline(rs_license_summary(),13,rs_hex(0x67DEFF));
     UIStackView *head=rs_stack(@[logo,rs_stack(@[title,status],YES,6)],NO,14);head.alignment=UIStackViewAlignmentCenter;
-    [s.body addArrangedSubview:head];[s.body addArrangedSubview:rs_action(rs_tr(@"Mi licencia",@"My license"),rs_license_summary(),@"key.fill",rs_gold(),license)];
+    [s.body addArrangedSubview:rs_panel(@[head],rs_gold())];[s.body addArrangedSubview:rs_action(rs_tr(@"Mi licencia",@"My license"),rs_license_summary(),@"key.fill",rs_gold(),license)];
     [s.body addArrangedSubview:rs_spacer(5)];[s.body addArrangedSubview:rs_heading(rs_tr(@"Elige tu edición",@"Choose your edition"))];
     NSString *current=[NSUserDefaults.standardUserDefaults stringForKey:@"RSRoyalEdition"]?:@"";
     [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE",rs_tr(@"Edición estándar",@"Standard edition"),@"flame.fill",accent,[current isEqualToString:@"FREE FIRE"],^{if(open)open(@"FREE FIRE");})];
