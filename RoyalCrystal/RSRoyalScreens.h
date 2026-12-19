@@ -120,16 +120,30 @@ static NSString *rs_next_login(void){
 static BOOL rs_is_owner(void){return rs_license_active()&&rs_owner_verified&&rs_owner_name.length;}
 static UIView *rs_owner_badge(void){
     // Self-sizing native badge, no nested stack constraints in critical views.
-    UILabel *label=rs_multiline([NSString stringWithFormat:@"✓ %@ · OWNER",rs_owner_name?:@""],13,rs_hex(0xD2F5FF));
-    label.textAlignment=NSTextAlignmentCenter;
-    label.backgroundColor=rs_hex(0x0C415F);
-    label.layer.cornerRadius=11;
-    label.layer.masksToBounds=YES;
-    label.layer.borderWidth=.8;
-    label.layer.borderColor=rs_hex(0x4BD6FF).CGColor;
-    [label.heightAnchor constraintGreaterThanOrEqualToConstant:36].active=YES;
-    label.hidden=!rs_is_owner();
-    return label;
+    UIImageView *seal=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"checkmark.seal.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold]]];
+    seal.tintColor=rs_hex(0x20ACFF);
+    [seal.widthAnchor constraintEqualToConstant:23].active=YES;
+    UILabel *name=rs_multiline(rs_owner_name?:@"Randy Mod RS",14,UIColor.whiteColor);
+    name.font=[UIFont systemFontOfSize:14 weight:UIFontWeightBold];
+    UILabel *rank=rs_multiline(@"OWNER · RS",10,rs_hex(0x71DAFF));
+    UIStackView *labels=rs_stack(@[name,rank],YES,1);
+    UIStackView *contents=rs_stack(@[seal,labels],NO,9);
+    contents.alignment=UIStackViewAlignmentCenter;
+    contents.translatesAutoresizingMaskIntoConstraints=NO;
+    UIView *badge=[UIView new];
+    badge.backgroundColor=rs_hex(0x072C52);
+    badge.layer.cornerRadius=13;
+    badge.layer.borderWidth=1.1;
+    badge.layer.borderColor=rs_hex(0x38BEFF).CGColor;
+    [badge addSubview:contents];
+    [NSLayoutConstraint activateConstraints:@[
+        [contents.leadingAnchor constraintEqualToAnchor:badge.leadingAnchor constant:12],
+        [contents.trailingAnchor constraintEqualToAnchor:badge.trailingAnchor constant:-12],
+        [contents.topAnchor constraintEqualToAnchor:badge.topAnchor constant:8],
+        [contents.bottomAnchor constraintEqualToAnchor:badge.bottomAnchor constant:-8]
+    ]];
+    badge.hidden=!rs_is_owner();
+    return badge;
 }
 static NSString *rs_license_error(NSString *code){
     NSString *c=code.lowercaseString;
@@ -157,7 +171,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R14"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R15"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
         if(redeem)[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}

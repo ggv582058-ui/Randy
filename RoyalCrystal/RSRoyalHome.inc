@@ -16,9 +16,7 @@
         rs_attach_atmosphere(me.navigationController.view);
     };
 
-    UIView *hero=rs_hero(wq_device_line(),accent,^{
-        [weakSelf rs_openProfile];
-    },^{rs_open_news(weakSelf);});
+    UIView *hero=rs_hero(wq_device_line(),accent,nil,^{rs_open_news(weakSelf);});
     [items addObject:hero];
     UIButton *announcement=rs_card(rs_tr(@"Comunicado RS",@"RS announcement"),@"",@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
     NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=NO;[items addObject:announcement];
@@ -187,15 +185,11 @@
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"ticket.fill",rs_gold(),^{[weakSelf rs_openLicense];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    UIButtonConfiguration *about=[UIButtonConfiguration plainButtonConfiguration];about.title=rs_tr(@"Información y créditos",@"Information and credits");about.image=[UIImage systemImageNamed:@"info.circle"];about.imagePadding=5;about.baseForegroundColor=rs_hex(0xA4CDE5);
-    UIButton *info=[UIButton buttonWithConfiguration:about primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;RSRoyalScreen *screen=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Información",@"Information")];(void)screen.view;
-        UILabel *title=rs_imperial_title(@"Royal Crystal · R11",22);UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",13,rs_hex(0xAEC9DA));
-        [screen.body addArrangedSubview:rs_login_glass(@[title,credit])];
-        [screen.body addArrangedSubview:rs_action(@"WQFiles",@"GPL-3.0-or-later",@"link",rs_gold(),^{rs_open_public_link(@"https://github.com/kolbicz/WQFiles");})];
-        [screen.body addArrangedSubview:rs_action(@"RANDY MOD RS",rs_tr(@"Código fuente",@"Source code"),@"link",accent,^{rs_open_public_link(@"https://github.com/ggv582058-ui/Randy");})];
-        [weakSelf.navigationController pushViewController:screen animated:YES];
-    }]];UIButton *creditsButton=[UIButton buttonWithType:UIButtonTypeSystem];[creditsButton setImage:[UIImage systemImageNamed:@"info.circle"] forState:UIControlStateNormal];creditsButton.accessibilityLabel=rs_tr(@"Información y créditos",@"Information and credits");[creditsButton addAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;[info sendActionsForControlEvents:UIControlEventTouchUpInside];}] forControlEvents:UIControlEventTouchUpInside];profile.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithCustomView:creditsButton];
+    // App settings are available only through the approved owner/web tools.
+    // Do not open the legacy configuration browser from the profile.
+
+    // No information popup in Perfil; original licenses and attribution remain
+    // in the bundled upstream documentation and source repository.
     profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
     [self.navigationController pushViewController:profile animated:YES];
 }

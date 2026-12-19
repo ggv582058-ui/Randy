@@ -367,8 +367,23 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
             if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.14,@.19,@.95,@.28,@.14,@.14];pulse.keyTimes=@[@0,@.18,@.34,@.58,@.72,@1];pulse.duration=(low?12:7.8)+i*3.1;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RSGlow"];}
         }
     }
-    if(rain)for(NSInteger i=0;i<(low?14:38);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
-    if(snow)for(NSInteger i=0;i<(low?14:35);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
+    // A single slow gradient makes moving mist without another bitmap redraw.
+    if(rain||snow){
+        CAGradientLayer *mist=[CAGradientLayer layer];mist.frame=self.bounds;
+        mist.colors=@[(id)[rs_hex(0x66CFFF) colorWithAlphaComponent:0].CGColor,
+                      (id)[rs_hex(0x64BDFF) colorWithAlphaComponent:.035].CGColor,
+                      (id)[rs_hex(0xA5DFFF) colorWithAlphaComponent:.11].CGColor];
+        mist.startPoint=CGPointMake(0,0);mist.endPoint=CGPointMake(0,1);
+        mist.opacity=low?.45:.65;[self.layer addSublayer:mist];
+        if(!reduced&&!low){
+            CABasicAnimation *haze=[CABasicAnimation animationWithKeyPath:@"opacity"];
+            haze.fromValue=@.35;haze.toValue=@.8;haze.duration=8.2;
+            haze.autoreverses=YES;haze.repeatCount=HUGE_VALF;
+            [mist addAnimation:haze forKey:@"RSMist"];
+        }
+    }
+    if(rain)for(NSInteger i=0;i<(low?13:26);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
+    if(snow)for(NSInteger i=0;i<(low?13:24);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
     [CATransaction commit];
 }
 @end
@@ -417,7 +432,8 @@ static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void)
     UILabel *desc=rs_label(shortDevice,14,UIFontWeightMedium);desc.textAlignment=NSTextAlignmentCenter;desc.textColor=rs_hex(0xE0F4FF);
     UIStackView *captions=rs_stack(@[title,desc],YES,3);captions.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:captions];
     UIButton *newsButton=rs_card(@"Novedades",@"",@"bell",rs_gold(),NO,news);
-    UIButton *gear=rs_card(@"",@"",@"gearshape",accent,NO,settings);
+    UIButton *gear=rs_card(@"",@"",@"gearshape",accent,NO,nil);
+    gear.enabled=NO;gear.alpha=.48;
     UIStackView *top=rs_stack(@[newsButton,gear],NO,6);top.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:top];gear.accessibilityLabel=@"Ajustes";
     [NSLayoutConstraint activateConstraints:@[
         [image.topAnchor constraintEqualToAnchor:hero.topAnchor constant:-5],

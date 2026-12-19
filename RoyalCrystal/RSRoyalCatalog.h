@@ -156,6 +156,8 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UILabel *_summary;
     NSString *_photoItemID;
     UIView *_catalogBar;
+    NSDictionary<NSString *,NSDictionary *> *_rsCloudByName;
+    NSTimeInterval _rsCloudFetchedAt;
     UIEdgeInsets _oldCatalogInset;
     UIEdgeInsets _oldCatalogIndicatorInset;
 }
@@ -182,9 +184,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UIStackView *head=rs_stack(@[logo,rs_stack(@[heading,_summary],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
     UIButton *button=rs_card(rs_tr(@"Organizar archivos",@"Organize files"),rs_tr(@"Asignar a Normal o MAX",@"Assign to Standard or MAX"),@"folder.fill",tone,NO,^{typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[RSRoyalOrganizer new] animated:YES];});
     [button.heightAnchor constraintEqualToConstant:47].active=YES;
-    UIButton *online=rs_card(rs_tr(@"Biblioteca online",@"Online library"),rs_tr(@"Deshabilitado · no abre ninguna pantalla",@"Disabled · no screen opens"),@"icloud.and.arrow.down",tone,NO,nil);
-    online.enabled=NO;online.alpha=.66;
-    online.accessibilityLabel=rs_tr(@"Biblioteca online deshabilitada",@"Online library disabled");
+    UIButton *online=rs_card(rs_tr(@"Patch Studio · Online",@"Patch Studio · Online"),rs_tr(@"Parches oficiales, fotos y descripciones",@"Official patches, images and descriptions"),@"icloud.and.arrow.down",tone,NO,^{typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[[RSRoyalRemoteCatalog alloc]initWithProfile:[me->_edition isEqualToString:@"FREE FIRE MAX"]?@"max":@"normal"] animated:YES];});
+    online.enabled=YES;
+    online.accessibilityLabel=rs_tr(@"Abrir los parches publicados en Patch Studio",@"Open patches published in Patch Studio");
     [online.heightAnchor constraintEqualToConstant:47].active=YES;
     UIView *panel=rs_panel(@[head,button,online],tone);
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),211)];
@@ -206,6 +208,24 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     _oldCatalogInset=self.tableView.contentInset;_oldCatalogIndicatorInset=self.tableView.verticalScrollIndicatorInsets;
     UIEdgeInsets inset=_oldCatalogInset;inset.bottom+=73;self.tableView.contentInset=inset;inset=_oldCatalogIndicatorInset;inset.bottom+=73;self.tableView.verticalScrollIndicatorInsets=inset;
     rs_attach_atmosphere(host);
+    [self rs_refreshCloudMetadata];
+}
+- (void)rs_refreshCloudMetadata {
+    if(NSDate.date.timeIntervalSince1970-_rsCloudFetchedAt<120)return;
+    _rsCloudFetchedAt=NSDate.date.timeIntervalSince1970;
+    NSString *profile=[_edition isEqualToString:@"FREE FIRE MAX"]?@"max":@"normal";
+    __weak typeof(self) weakSelf=self;
+    rs_cloud_json([@"/v1/catalog?profile=" stringByAppendingString:profile],YES,^(NSDictionary *response){
+        typeof(self) me=weakSelf;if(!me)return;
+        NSArray *items=[response[@"items"] isKindOfClass:NSArray.class]?response[@"items"]:@[];
+        NSMutableDictionary *byName=[NSMutableDictionary new];
+        for(NSDictionary *item in items){
+            NSString *name=[item[@"name"] isKindOfClass:NSString.class]?item[@"name"]:nil;
+            if(name.length&&[item[@"id"] isKindOfClass:NSString.class])byName[name.lowercaseString]=item;
+        }
+        me->_rsCloudByName=[byName copy];
+        if(me.isViewLoaded&&me.view.window)[me.tableView reloadData];
+    });
 }
 - (void)viewWillDisappear:(BOOL)animated{
     [super viewWillDisappear:animated];
@@ -309,26 +329,30 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     [toggle removeFromSuperview];[oldCard removeFromSuperview];
     UIColor *tone=[_edition isEqualToString:@"FREE FIRE MAX"]?rs_gold():dm_accent_color();
     UIView *card=[UIView new];rs_glass(card,tone,20);card.translatesAutoresizingMaskIntoConstraints=NO;[cell.contentView addSubview:card];
-    UIButton *photo=[UIButton buttonWithType:UIButtonTypeCustom];photo.translatesAutoresizingMaskIntoConstraints=NO;photo.clipsToBounds=YES;photo.backgroundColor=rs_hex(0x041A30);photo.layer.cornerRadius=14;photo.layer.borderWidth=1.1;photo.layer.borderColor=rs_ice_edge(tone).CGColor;
-    UIImage *custom=rs_photo_get(rs_collection_id(item));
-    UIImageView *image=[[UIImageView alloc] initWithImage:custom?:[UIImage imageNamed:@"RSRoyalIconSource.jpg"]];image.frame=CGRectMake(0,0,61,61);image.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;image.contentMode=UIViewContentModeScaleAspectFill;image.userInteractionEnabled=NO;[photo addSubview:image];
-    UIImageView *camera=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"camera.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:11 weight:UIImageSymbolWeightBold]]];camera.contentMode=UIViewContentModeCenter;camera.tintColor=UIColor.whiteColor;camera.backgroundColor=rs_hex(0x0C416B);camera.layer.cornerRadius=8;camera.clipsToBounds=YES;camera.translatesAutoresizingMaskIntoConstraints=NO;camera.userInteractionEnabled=NO;[photo addSubview:camera];
-    [NSLayoutConstraint activateConstraints:@[[camera.trailingAnchor constraintEqualToAnchor:photo.trailingAnchor constant:-2],[camera.bottomAnchor constraintEqualToAnchor:photo.bottomAnchor constant:-2],[camera.widthAnchor constraintEqualToConstant:22],[camera.heightAnchor constraintEqualToConstant:20]]];
-    photo.accessibilityLabel=[NSString stringWithFormat:rs_tr(@"Cambiar foto de %@",@"Change photo of %@"),item.name];
-    __weak typeof(self) weakSelf=self;__weak UIButton *weakPhoto=photo;
-    [photo addAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;[weakSelf rs_editPhoto:item anchor:weakPhoto];}] forControlEvents:UIControlEventTouchUpInside];
+    NSDictionary *published=_rsCloudByName[item.name.lowercaseString];
+    UIView *photo=[UIView new];photo.translatesAutoresizingMaskIntoConstraints=NO;
+    photo.clipsToBounds=YES;photo.backgroundColor=rs_hex(0x041A30);
+    photo.layer.cornerRadius=14;photo.layer.borderWidth=1.1;photo.layer.borderColor=rs_ice_edge(tone).CGColor;
+    UIImage *localImage=rs_photo_get(rs_collection_id(item));
+    UIImageView *image=[[UIImageView alloc]initWithImage:localImage?:[UIImage imageNamed:@"RSRoyalIconSource.jpg"]];
+    image.frame=CGRectMake(0,0,61,61);
+    image.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    image.contentMode=UIViewContentModeScaleAspectFill;
+    image.userInteractionEnabled=NO;[photo addSubview:image];
+    if([published[@"id"] isKindOfClass:NSString.class])rs_cloud_art(published[@"id"],image,nil);
+    __weak typeof(self) weakSelf=self;
     UILabel *name=rs_label([NSString stringWithFormat:@"%@%@",(item.isPasswordProtected&&!item.isUnlocked)?@"🔒 ":@"",item.name],18,UIFontWeightBold);
     NSInteger count=MAX((NSInteger)item.rulesCount,1);
     UILabel *info=rs_multiline([NSString stringWithFormat:@"%ld %@ · %@",(long)count,count==1?rs_tr(@"archivo",@"file"):rs_tr(@"archivos",@"files"),item.bundleIdentifiers.firstObject?:rs_tr(@"Sin Bundle ID",@"No Bundle ID")],12,rs_hex(0xC0D9E9));
     // Status follows the existing item model, not the switch's provisional position.
     // The original controller reloads the model only after a successful operation.
     BOOL applied=item.isApplied;
-    UIColor *stateTone=applied?rs_hex(0x60F4BD):rs_hex(0x9BABBF);
-    NSString *state=applied?rs_tr(@"RS MOD ACTIVADO",@"RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED");
+    UIColor *stateTone=applied?rs_hex(0x37B8FF):rs_hex(0xA3C7DF);
+    NSString *state=applied?rs_tr(@"RS MOD · ACTIVO",@"RS MOD · ACTIVE"):rs_tr(@"RS MOD · INACTIVO",@"RS MOD · INACTIVE");
     UIView *statusBox=[UIView new];statusBox.translatesAutoresizingMaskIntoConstraints=NO;
     statusBox.backgroundColor=[stateTone colorWithAlphaComponent:applied?.13:.08];
     statusBox.layer.cornerRadius=9;statusBox.layer.borderWidth=.68;statusBox.layer.borderColor=[stateTone colorWithAlphaComponent:.53].CGColor;
-    UIImageView *stateIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:applied?@"checkmark.circle.fill":@"minus.circle" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:12 weight:UIImageSymbolWeightSemibold]]];
+    UIImageView *stateIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"checkmark.seal.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:12 weight:UIImageSymbolWeightSemibold]]];
     stateIcon.tintColor=stateTone;stateIcon.contentMode=UIViewContentModeScaleAspectFit;[stateIcon.widthAnchor constraintEqualToConstant:16].active=YES;
     UILabel *stateLabel=rs_label(state,10.5,UIFontWeightHeavy);stateLabel.textColor=stateTone;stateLabel.minimumScaleFactor=.8;
     UIStackView *stateStack=rs_stack(@[stateIcon,stateLabel],NO,5);stateStack.alignment=UIStackViewAlignmentCenter;stateStack.translatesAutoresizingMaskIntoConstraints=NO;[statusBox addSubview:stateStack];
@@ -337,16 +361,17 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     UIStackView *text=rs_stack(@[name,info],YES,4);text.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:photo];[card addSubview:text];[card addSubview:statusBox];
     toggle.onTintColor=rs_hex(0x25CA91);toggle.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:toggle];
     UIView *divider=[UIView new];divider.backgroundColor=[rs_ice_edge(tone) colorWithAlphaComponent:.28];divider.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:divider];
-    NSString *note=rs_note_get(rs_collection_id(item));
+    NSString *note=[published[@"description"] isKindOfClass:NSString.class]?published[@"description"]:@"";
+    if(!note.length)note=rs_tr(@"Descripción disponible en Patch Studio",@"Description managed in Patch Studio");
     UIButtonConfiguration *noteCfg=[UIButtonConfiguration plainButtonConfiguration];
-    noteCfg.title=note.length?note:rs_tr(@"Añadir texto personal",@"Add personal text");
-    noteCfg.image=[UIImage systemImageNamed:@"square.and.pencil" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightMedium]];
+    noteCfg.title=note;
+    noteCfg.image=[UIImage systemImageNamed:@"text.alignleft" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightMedium]];
     noteCfg.imagePadding=7;noteCfg.titleAlignment=UIButtonConfigurationTitleAlignmentLeading;noteCfg.titleLineBreakMode=NSLineBreakByTruncatingTail;
     noteCfg.contentInsets=NSDirectionalEdgeInsetsMake(4,0,4,2);noteCfg.baseForegroundColor=note.length?rs_hex(0xE2F4FF):rs_ice_edge(tone);
     noteCfg.titleTextAttributesTransformer=^NSDictionary *(NSDictionary *incoming){NSMutableDictionary *a=[incoming mutableCopy];a[NSFontAttributeName]=[UIFont systemFontOfSize:12 weight:UIFontWeightMedium];return a;};
-    UIButton *noteButton=[UIButton buttonWithConfiguration:noteCfg primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;[weakSelf rs_editNote:item];}]];
+    UIButton *noteButton=[UIButton buttonWithConfiguration:noteCfg primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;}]];
     noteButton.translatesAutoresizingMaskIntoConstraints=NO;noteButton.contentHorizontalAlignment=UIControlContentHorizontalAlignmentLeading;noteButton.titleLabel.numberOfLines=2;noteButton.titleLabel.lineBreakMode=NSLineBreakByTruncatingTail;
-    noteButton.accessibilityLabel=rs_tr(@"Editar texto de la tarjeta",@"Edit card text");noteButton.accessibilityValue=note;noteButton.enabled=rs_collection_id(item).length>0;[card addSubview:noteButton];
+    noteButton.accessibilityLabel=rs_tr(@"Descripción publicada en Patch Studio",@"Description published in Patch Studio");noteButton.accessibilityValue=note;noteButton.enabled=NO;[card addSubview:noteButton];
     [NSLayoutConstraint activateConstraints:@[
         [card.leadingAnchor constraintEqualToAnchor:cell.contentView.leadingAnchor constant:16],[card.trailingAnchor constraintEqualToAnchor:cell.contentView.trailingAnchor constant:-16],[card.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor constant:5],[card.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor constant:-5],
         [photo.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:12],[photo.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],[photo.widthAnchor constraintEqualToConstant:61],[photo.heightAnchor constraintEqualToConstant:61],
