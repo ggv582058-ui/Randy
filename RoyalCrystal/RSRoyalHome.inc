@@ -21,8 +21,9 @@
     },^{rs_open_news(weakSelf);});
     [items addObject:hero];
     UIButton *announcement=rs_card(rs_tr(@"Comunicado RS",@"RS announcement"),@"",@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
-    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=YES;[items addObject:announcement];
-    if(rs_is_owner())[items addObject:rs_owner_badge()];
+    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=NO;[items addObject:announcement];
+    // OWNER identity remains available in Perfil; avoid constructing extra
+    // constraints while dismissing the license screen.
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
     [patch.heightAnchor constraintEqualToConstant:70].active=YES; [items addObject:patch];
@@ -103,15 +104,8 @@
     CGSize size=[stack systemLayoutSizeFittingSize:CGSizeMake(width-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
     header.frame=CGRectMake(0,0,width,ceil(size.height)+13);
     _rsHeaderSignature=[[self rs_homeSignature] copy];
-    __weak UIView *weakHeader=header;__weak UIStackView *weakStack=stack;__weak UIButton *weakAnnouncement=announcement;
-    rs_cloud_json(@"/v1/royal-announcement?summary=1",NO,^(NSDictionary *r){
-        typeof(self) me=weakSelf;UIView *h=weakHeader;UIStackView *st=weakStack;UIButton *button=weakAnnouncement;
-        NSDictionary *notice=[r[@"announcement"] isKindOfClass:NSDictionary.class]?r[@"announcement"]:nil;
-        if(!notice||!h||!st||!button||me.tableView.tableHeaderView!=h)return;
-        UIButtonConfiguration *cfg=button.configuration;cfg.subtitle=notice[@"title"];button.configuration=cfg;button.hidden=NO;
-        CGFloat w=CGRectGetWidth(h.bounds);CGSize fit=[st systemLayoutSizeFittingSize:CGSizeMake(w-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
-        h.frame=CGRectMake(0,0,w,ceil(fit.height)+13);me.tableView.tableHeaderView=h;
-    });
+    // Keep the remote announcement fetch inside Novedades. Automatic fetches
+    // used to re-size the root table header during the login dismissal.
     return header;
 }
 
