@@ -166,11 +166,15 @@ static NSData *rs_photo_thumbnail(NSURL *url){
 - (void)viewDidLoad {
     [super viewDidLoad];self.title=_edition;
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
-    UIBarButtonItem *plus=self.navigationItem.rightBarButtonItem;
+    // Kept as visual indicators by request. These two controls must not
+    // open import or settings actions from the edition catalog.
     __weak typeof(self) weakSelf=self;
-    UIBarButtonItem *organize=[[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"folder.badge.gearshape"] style:UIBarButtonItemStylePlain target:self action:@selector(rs_openOrganizer)];
-    organize.accessibilityLabel=rs_tr(@"Organizar catálogos",@"Organize catalogs");
-    self.navigationItem.rightBarButtonItems=plus?@[plus,organize]:@[organize];
+    UIBarButtonItem *plus=[[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"plus"] style:UIBarButtonItemStylePlain target:nil action:NULL];
+    UIBarButtonItem *organize=[[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"folder.badge.gearshape"] style:UIBarButtonItemStylePlain target:nil action:NULL];
+    plus.enabled=NO;organize.enabled=NO;
+    plus.accessibilityLabel=rs_tr(@"Agregar deshabilitado",@"Add disabled");
+    organize.accessibilityLabel=rs_tr(@"Herramientas deshabilitadas",@"Tools disabled");
+    self.navigationItem.rightBarButtonItems=@[plus,organize];
     UIColor *tone=[_edition isEqualToString:@"FREE FIRE MAX"]?rs_gold():dm_accent_color();
     UIImageView *logo=rs_logo_view(60);logo.layer.borderColor=tone.CGColor;rs_cloud_art([_edition isEqual:@"FREE FIRE MAX"]?@"max":@"normal",logo,nil);
     UILabel *heading=rs_label(_edition,21,UIFontWeightHeavy);heading.textColor=UIColor.whiteColor;
@@ -178,7 +182,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UIStackView *head=rs_stack(@[logo,rs_stack(@[heading,_summary],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
     UIButton *button=rs_card(rs_tr(@"Organizar archivos",@"Organize files"),rs_tr(@"Asignar a Normal o MAX",@"Assign to Standard or MAX"),@"folder.fill",tone,NO,^{typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[RSRoyalOrganizer new] animated:YES];});
     [button.heightAnchor constraintEqualToConstant:47].active=YES;
-    UIButton *online=rs_card(rs_tr(@"Biblioteca online",@"Online library"),rs_tr(@"Publicaciones de Royal Studio",@"Royal Studio publications"),@"icloud.and.arrow.down",tone,NO,^{typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[[RSRoyalRemoteCatalog alloc]initWithProfile:[me->_edition isEqual:@"FREE FIRE MAX"]?@"max":@"normal"] animated:YES];});
+    UIButton *online=rs_card(rs_tr(@"Biblioteca online",@"Online library"),rs_tr(@"Deshabilitado · no abre ninguna pantalla",@"Disabled · no screen opens"),@"icloud.and.arrow.down",tone,NO,nil);
+    online.enabled=NO;online.alpha=.66;
+    online.accessibilityLabel=rs_tr(@"Biblioteca online deshabilitada",@"Online library disabled");
     [online.heightAnchor constraintEqualToConstant:47].active=YES;
     UIView *panel=rs_panel(@[head,button,online],tone);
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),211)];
@@ -208,6 +214,16 @@ static NSData *rs_photo_thumbnail(NSURL *url){
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath{
     if(!self.patches.count)return [super tableView:tableView heightForRowAtIndexPath:indexPath];
     return 166;
+}
+// Keep the file toggle, photo and personal-note controls intact. Suppress
+// the inherited edit/export/delete sheet on row taps and long presses.
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:NO];
+}
+- (UIContextMenuConfiguration *)tableView:(UITableView *)tableView
+contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoint)point {
+    (void)tableView;(void)indexPath;(void)point;
+    return nil;
 }
 - (void)rs_editNote:(WQPatchItem *)item {
     NSString *key=rs_collection_id(item);if(!key.length)return;

@@ -22,6 +22,19 @@
     [items addObject:hero];
     UIButton *announcement=rs_card(rs_tr(@"Comunicado RS",@"RS announcement"),@"",@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
     NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=NO;[items addObject:announcement];
+    // Refresh the announcement label in-place. Do not resize the root header
+    // from an asynchronous callback during navigation/login.
+    __weak UIButton *weakAnnouncement=announcement;
+    rs_cloud_json(@"/v1/royal-announcement",NO,^(NSDictionary *response){
+        UIButton *button=weakAnnouncement;if(!button||!button.window)return;
+        NSDictionary *notice=[response[@"announcement"] isKindOfClass:NSDictionary.class]?response[@"announcement"]:nil;
+        NSString *headline=[notice[@"title"] isKindOfClass:NSString.class]?notice[@"title"]:@"";
+        if(headline.length>46)headline=[[headline substringToIndex:43] stringByAppendingString:@"…"];
+        UIButtonConfiguration *cfg=button.configuration;
+        cfg.title=headline.length?headline:rs_tr(@"Comunicado RS",@"RS announcement");
+        cfg.subtitle=headline.length?rs_tr(@"Toca para leer el anuncio",@"Tap to read the announcement"):rs_tr(@"Consultar comunicados",@"View announcements");
+        button.configuration=cfg;
+    });
     // OWNER identity remains available in Perfil; avoid constructing extra
     // constraints while dismissing the license screen.
 
@@ -104,8 +117,7 @@
     CGSize size=[stack systemLayoutSizeFittingSize:CGSizeMake(width-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
     header.frame=CGRectMake(0,0,width,ceil(size.height)+13);
     _rsHeaderSignature=[[self rs_homeSignature] copy];
-    // Keep the remote announcement fetch inside Novedades. Automatic fetches
-    // used to re-size the root table header during the login dismissal.
+    // Remote news is fetched without changing the fitted header size.
     return header;
 }
 
