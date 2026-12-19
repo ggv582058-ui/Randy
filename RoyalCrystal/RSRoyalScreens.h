@@ -641,6 +641,7 @@ static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symb
     return panel;
 }
 static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void),void(^organize)(void)){
+    (void)organize;
     RSRoyalScreen *s=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Catálogo RS",@"RS catalog")];(void)s.view;
     UIColor *accent=dm_accent_color();UIImageView *logo=rs_logo_view(76);rs_cloud_art(@"brand",logo,nil);
     UILabel *title=rs_imperial_title(@"RANDY MOD RS",24);UILabel *status=rs_multiline(rs_license_summary(),14,rs_hex(0x67DEFF));

@@ -344,7 +344,9 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     if([published[@"id"] isKindOfClass:NSString.class])rs_cloud_art(published[@"id"],image,nil);
     UILabel *name=rs_label([NSString stringWithFormat:@"%@%@",(item.isPasswordProtected&&!item.isUnlocked)?@"🔒 ":@"",item.name],18,UIFontWeightBold);
     NSInteger count=MAX((NSInteger)item.rulesCount,1);
-    UILabel *info=rs_multiline([NSString stringWithFormat:@"%ld %@ · %@",(long)count,count==1?rs_tr(@"archivo",@"file"):rs_tr(@"archivos",@"files"),item.bundleIdentifiers.firstObject?:rs_tr(@"Sin Bundle ID",@"No Bundle ID")],12,rs_hex(0xC0D9E9));
+    NSString *countText=count==1?rs_tr(@"archivo",@"file"):rs_tr(@"archivos",@"files");
+    NSString *bundleText=(NSString *)(item.bundleIdentifiers.firstObject?:rs_tr(@"Sin Bundle ID",@"No Bundle ID"));
+    UILabel *info=rs_multiline([NSString stringWithFormat:@"%ld %@ · %@",(long)count,countText,bundleText],12,rs_hex(0xC0D9E9));
     // Status follows the existing item model, not the switch's provisional position.
     // The original controller reloads the model only after a successful operation.
     BOOL applied=item.isApplied;

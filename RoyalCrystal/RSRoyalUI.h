@@ -432,7 +432,7 @@ static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void)
     NSString *shortDevice=[NSString stringWithFormat:@"%@  ·  iOS %@",name,UIDevice.currentDevice.systemVersion];
     UILabel *desc=rs_label(shortDevice,14,UIFontWeightMedium);desc.textAlignment=NSTextAlignmentCenter;desc.textColor=rs_hex(0xE0F4FF);
     UIStackView *captions=rs_stack(@[title,desc],YES,3);captions.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:captions];
-    UIButton *newsButton=rs_card(rs_tr(@"Novedades",@"News"),@"",@"bell",rs_gold(),NO,news);
+    UIButton *newsButton=rs_card(@"Novedades",@"",@"bell",rs_gold(),NO,news);
     UIButton *gear=rs_card(@"",@"",@"gearshape",accent,NO,nil);
     gear.enabled=NO;gear.alpha=.48;
     UIStackView *top=rs_stack(@[newsButton,gear],NO,6);top.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:top];gear.accessibilityLabel=@"Ajustes";
