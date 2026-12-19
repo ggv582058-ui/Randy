@@ -231,13 +231,47 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UIStackView *heading=rs_stack(@[art,copy],NO,10);
     heading.alignment=UIStackViewAlignmentCenter;
     UILabel *message=rs_multiline(@"",12,rs_hex(0x97E1FF));message.hidden=YES;
+    NSDictionary *known=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};
+    NSString *packageID=[known[identifier] isKindOfClass:NSString.class]?known[identifier]:nil;
+    WQPatchItem *installed=nil;
+    for(WQPatchItem *candidate in [[WQPatchManager sharedManager] allPatches]){
+        if(packageID.length&&[candidate.packageID isEqualToString:packageID]){installed=candidate;break;}
+    }
+    UISwitch *toggle=[[UISwitch alloc]init];
+    toggle.onTintColor=rs_hex(0x33C5FF);
+    toggle.on=installed.isApplied;
+    toggle.enabled=installed!=nil;
+    toggle.accessibilityLabel=rs_tr(@"Activar o restaurar parche del servidor",@"Activate or restore server patch");
     __weak typeof(self) weakSelf=self;
-    UIButton *save=rs_action(rs_tr(@"Descargar parche del servidor",@"Download server patch"),
+    __weak UISwitch *weakToggle=toggle;
+    [toggle addAction:[UIAction actionWithHandler:^(UIAction *action){
+        (void)action;
+        typeof(self) me=weakSelf;UISwitch *switchView=weakToggle;
+        if(!me||!switchView)return;
+        NSDictionary *mapping=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"];
+        NSString *currentID=[mapping[identifier] isKindOfClass:NSString.class]?mapping[identifier]:nil;
+        WQPatchItem *patch=nil;
+        for(WQPatchItem *entry in [[WQPatchManager sharedManager] allPatches])
+            if(currentID.length&&[entry.packageID isEqualToString:currentID]){patch=entry;break;}
+        if(!patch){switchView.on=NO;switchView.enabled=NO;return;}
+        if(switchView.isOn&&patch.isPasswordProtected&&!patch.isUnlocked){
+            [me promptPassword:^(NSString *pwd){
+                if(pwd.length)[me applyToggle:YES patch:patch password:pwd sender:switchView];
+                else [switchView setOn:NO animated:YES];
+            }];
+        }else [me applyToggle:switchView.isOn patch:patch password:nil sender:switchView];
+    }] forControlEvents:UIControlEventValueChanged];
+    UILabel *switchTitle=rs_multiline(installed?rs_tr(@"RS MOD · Listo para activar",@"RS MOD · Ready to activate"):rs_tr(@"Importa para activar",@"Import before activating"),12,rs_hex(0xB9E9FF));
+    UIStackView *switchRow=rs_stack(@[switchTitle,toggle],NO,8);
+    switchRow.alignment=UIStackViewAlignmentCenter;
+    UILabel *status=rs_multiline(installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Aún no importado",@"Not yet imported"),12,rs_hex(0x6BCBFF));
+    __weak UILabel *weakStatus=status;
+    UIButton *save=rs_action(installed?rs_tr(@"Volver a importar",@"Import again"):rs_tr(@"Descargar e importar",@"Download and import"),
         [NSString stringWithFormat:@"%.2f MB",[item[@"byte_size"] doubleValue]/1048576],
-        @"arrow.down.circle.fill",rs_hex(0x49C5FF),^{[weakSelf rs_downloadServerPatch:item message:message];});
-    return rs_login_glass(@[heading,save,message]);
+        @"arrow.down.circle.fill",rs_hex(0x49C5FF),^{[weakSelf rs_downloadServerPatch:item message:message toggle:weakToggle status:weakStatus];});
+    return rs_login_glass(@[heading,save,switchRow,status,message]);
 }
-- (void)rs_downloadServerPatch:(NSDictionary *)item message:(UILabel *)message {
+- (void)rs_downloadServerPatch:(NSDictionary *)item message:(UILabel *)message toggle:(UISwitch *)toggle status:(UILabel *)status {
     NSString *token=rs_secure_get(@"session"),*identifier=item[@"id"],*sha=item[@"sha256"];
     if(!rs_license_active()||!token.length||![[NSUUID alloc]initWithUUIDString:identifier]||![sha isKindOfClass:NSString.class]||sha.length!=64)return;
     if([message.text isEqualToString:rs_tr(@"Descargando…",@"Downloading…")])return;
@@ -284,8 +318,16 @@ static NSData *rs_photo_thumbnail(NSURL *url){
                 return;
             }
             rs_collection_set(imported,[me->_edition isEqualToString:@"FREE FIRE MAX"]?@"FREE FIRE MAX":@"FREE FIRE");
+            NSMutableDictionary *mapping=[[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"] mutableCopy]?:[NSMutableDictionary new];
+            mapping[identifier]=imported.packageID;
+            [NSUserDefaults.standardUserDefaults setObject:mapping forKey:@"RSRemotePatchMapV1"];
+            // Keep the visible server card and its switch in-place, rather
+            // than requiring scrolling beyond the server section.
+            toggle.enabled=YES;
+            toggle.on=imported.isApplied;
+            status.text=imported.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED");
             [me reloadPatches];
-            message.text=rs_tr(@"✓ Parche importado a la IPA. Actívalo con el interruptor.",@"✓ Patch imported into the app. Use its switch to activate.");
+            message.text=rs_tr(@"✓ Importado. Usa el interruptor de esta misma tarjeta.",@"✓ Imported. Use the switch on this card.");
             message.hidden=NO;
         });
     }] resume];
