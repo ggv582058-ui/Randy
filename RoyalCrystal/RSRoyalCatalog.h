@@ -157,6 +157,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSString *_photoItemID;
     UIView *_catalogBar;
     NSDictionary<NSString *,NSDictionary *> *_rsCloudByName;
+    NSDictionary<NSString *,NSDictionary *> *_rsCloudByID;
     UIStackView *_rsServerPatches;
     NSTimeInterval _rsCloudFetchedAt;
     UIEdgeInsets _oldCatalogInset;
@@ -356,11 +357,18 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         typeof(self) me=weakSelf;if(!me)return;
         NSArray *items=[response[@"items"] isKindOfClass:NSArray.class]?response[@"items"]:@[];
         NSMutableDictionary *byName=[NSMutableDictionary new];
+        NSMutableDictionary *byID=[NSMutableDictionary new];
         for(NSDictionary *item in items){
+            if(![item isKindOfClass:NSDictionary.class])continue;
             NSString *name=[item[@"name"] isKindOfClass:NSString.class]?item[@"name"]:nil;
-            if(name.length&&[item[@"id"] isKindOfClass:NSString.class])byName[name.lowercaseString]=item;
+            NSString *remoteID=[item[@"id"] isKindOfClass:NSString.class]?item[@"id"]:nil;
+            if(remoteID.length){
+                byID[remoteID]=item;
+                if(name.length)byName[name.lowercaseString]=item;
+            }
         }
         me->_rsCloudByName=[byName copy];
+        me->_rsCloudByID=[byID copy];
         if(me->_rsServerPatches){
             for(UIView *view in [me->_rsServerPatches.arrangedSubviews copy]){
                 [me->_rsServerPatches removeArrangedSubview:view];[view removeFromSuperview];
@@ -511,6 +519,17 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     UIColor *tone=[_edition isEqualToString:@"FREE FIRE MAX"]?rs_gold():dm_accent_color();
     UIView *card=[UIView new];rs_glass(card,tone,20);card.translatesAutoresizingMaskIntoConstraints=NO;[cell.contentView addSubview:card];
     NSDictionary *published=_rsCloudByName[item.name.lowercaseString];
+    if(!published){
+        NSDictionary *mapping=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};
+        for(NSString *remoteID in mapping){
+            if([mapping[remoteID] isEqualToString:item.packageID]){
+                published=_rsCloudByID[remoteID];
+                if(published)break;
+            }
+        }
+    }
+    NSString *publishedName=[published[@"name"] isKindOfClass:NSString.class]?published[@"name"]:nil;
+    NSString *visibleName=publishedName.length?publishedName:item.name;
     UIView *photo=[UIView new];photo.translatesAutoresizingMaskIntoConstraints=NO;
     photo.clipsToBounds=YES;photo.backgroundColor=rs_hex(0x041A30);
     photo.layer.cornerRadius=14;photo.layer.borderWidth=1.1;photo.layer.borderColor=rs_ice_edge(tone).CGColor;
@@ -521,10 +540,10 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     image.contentMode=UIViewContentModeScaleAspectFill;
     image.userInteractionEnabled=NO;[photo addSubview:image];
     if([published[@"id"] isKindOfClass:NSString.class])rs_cloud_art(published[@"id"],image,nil);
-    UILabel *name=rs_label([NSString stringWithFormat:@"%@%@",(item.isPasswordProtected&&!item.isUnlocked)?@"🔒 ":@"",item.name],18,UIFontWeightBold);
+    UILabel *name=rs_label([NSString stringWithFormat:@"%@%@",(item.isPasswordProtected&&!item.isUnlocked)?@"🔒 ":@"",visibleName],18,UIFontWeightBold);
     NSInteger count=MAX((NSInteger)item.rulesCount,1);
     NSString *countText=count==1?rs_tr(@"archivo",@"file"):rs_tr(@"archivos",@"files");
-    NSString *bundleText=(NSString *)(item.bundleIdentifiers.firstObject?:rs_tr(@"Sin Bundle ID",@"No Bundle ID"));
+    NSString *bundleText=(NSString *)(item.bundleIdentifiers.firstObject?:rs_tr(@"Metadatos protegidos o no disponibles",@"Protected or unavailable metadata"));
     UILabel *info=rs_multiline([NSString stringWithFormat:@"%ld %@ · %@",(long)count,countText,bundleText],12,rs_hex(0xC0D9E9));
     // Status follows the existing item model, not the switch's provisional position.
     // The original controller reloads the model only after a successful operation.

@@ -171,7 +171,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R19"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R20"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
         if(redeem)[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
@@ -632,10 +632,10 @@ static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symb
     [art setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     
     UIButton *action=rs_imperial_gem(rs_tr(@"Abrir catálogo",@"Open catalog"),@"square.stack.3d.up",open);
-    if(max){
-        action.enabled=NO;
-        action.accessibilityLabel=rs_tr(@"Free Fire MAX sin acceso desde esta pantalla",@"Free Fire MAX access disabled on this screen");
-    }
+    // Both editions must open their own catalogs. The MAX action was
+    // disabled in R16 and unintentionally remained that way through R19.
+    action.enabled=YES;
+    action.accessibilityLabel=max?rs_tr(@"Abrir Free Fire MAX",@"Open Free Fire MAX"):rs_tr(@"Abrir Free Fire Normal",@"Open Free Fire Normal");
     [action.heightAnchor constraintEqualToConstant:54].active=YES;
     UIView *panel=rs_login_glass(@[head,rs_imperial_divider(),action]);panel.layer.borderColor=[tone colorWithAlphaComponent:.95].CGColor;panel.layer.borderWidth=1.6;
     return panel;
