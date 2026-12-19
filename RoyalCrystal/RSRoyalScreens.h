@@ -157,7 +157,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R12"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R13"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
         if(redeem)[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
@@ -252,8 +252,13 @@ static UIView *rs_imperial_divider(void){
     UIView *left=[UIView new],*right=[UIView new];left.backgroundColor=[rs_gold() colorWithAlphaComponent:.55];right.backgroundColor=left.backgroundColor;
     UIImageView *diamond=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"diamond.fill"]];diamond.tintColor=rs_hex(0x71DAFF);diamond.contentMode=UIViewContentModeScaleAspectFit;
     [diamond.widthAnchor constraintEqualToConstant:13].active=YES;[diamond.heightAnchor constraintEqualToConstant:13].active=YES;
-    [left.heightAnchor constraintEqualToConstant:1].active=YES;[right.heightAnchor constraintEqualToConstant:1].active=YES;[left.widthAnchor constraintEqualToAnchor:right.widthAnchor].active=YES;
-    UIStackView *row=rs_stack(@[left,diamond,right],NO,9);row.alignment=UIStackViewAlignmentCenter;return row;
+    [left.heightAnchor constraintEqualToConstant:1].active=YES;[right.heightAnchor constraintEqualToConstant:1].active=YES;
+    // Never activate constraints joining separate unattached views.
+    // UIKit throws NSGenericException on iOS 27 if there is no common ancestor.
+    UIStackView *row=rs_stack(@[left,diamond,right],NO,9);
+    row.alignment=UIStackViewAlignmentCenter;
+    [left.widthAnchor constraintEqualToAnchor:right.widthAnchor].active=YES;
+    return row;
 }
 static UILabel *rs_imperial_expiry_label(void){
     UILabel *l=rs_multiline(@"",12,rs_hex(0xABD5EC));return l;

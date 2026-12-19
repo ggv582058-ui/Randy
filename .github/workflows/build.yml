@@ -2,7 +2,7 @@ name: Royal Crystal IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, royal-r12-login-hotfix]
+    branches: [main, royal-r12-login-hotfix, royal-r13-login-crash-fix]
     paths:
       - '.github/workflows/build.yml'
       - 'RoyalCrystal/**'
@@ -43,14 +43,14 @@ jobs:
         run: |
           chmod +x build.sh
           if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
-          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R12.ipa ./build.sh
-          unzip -tq RANDY_MOD_RS_RoyalCrystal_R12.ipa
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R13.ipa ./build.sh
+          unzip -tq RANDY_MOD_RS_RoyalCrystal_R13.ipa
           mkdir -p ../compiled
-          cp RANDY_MOD_RS_RoyalCrystal_R12.ipa ../compiled/
+          cp RANDY_MOD_RS_RoyalCrystal_R13.ipa ../compiled/
       - name: Upload compiled IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RANDY_MOD_RS_RoyalCrystal_R12
-          path: compiled/RANDY_MOD_RS_RoyalCrystal_R12.ipa
+          name: RANDY_MOD_RS_RoyalCrystal_R13
+          path: compiled/RANDY_MOD_RS_RoyalCrystal_R13.ipa
           if-no-files-found: error
           retention-days: 7
