@@ -340,7 +340,6 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     image.contentMode=UIViewContentModeScaleAspectFill;
     image.userInteractionEnabled=NO;[photo addSubview:image];
     if([published[@"id"] isKindOfClass:NSString.class])rs_cloud_art(published[@"id"],image,nil);
-    __weak typeof(self) weakSelf=self;
     UILabel *name=rs_label([NSString stringWithFormat:@"%@%@",(item.isPasswordProtected&&!item.isUnlocked)?@"🔒 ":@"",item.name],18,UIFontWeightBold);
     NSInteger count=MAX((NSInteger)item.rulesCount,1);
     UILabel *info=rs_multiline([NSString stringWithFormat:@"%ld %@ · %@",(long)count,count==1?rs_tr(@"archivo",@"file"):rs_tr(@"archivos",@"files"),item.bundleIdentifiers.firstObject?:rs_tr(@"Sin Bundle ID",@"No Bundle ID")],12,rs_hex(0xC0D9E9));
