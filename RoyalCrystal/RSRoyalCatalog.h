@@ -157,6 +157,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSString *_photoItemID;
     UIView *_catalogBar;
     NSDictionary<NSString *,NSDictionary *> *_rsCloudByName;
+    UIStackView *_rsServerPatches;
     NSTimeInterval _rsCloudFetchedAt;
     UIEdgeInsets _oldCatalogInset;
     UIEdgeInsets _oldCatalogIndicatorInset;
@@ -188,14 +189,95 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     [button.heightAnchor constraintEqualToConstant:47].active=YES;
     UIButton *online=rs_card(rs_tr(@"Patch Studio · Online",@"Patch Studio · Online"),rs_tr(@"Parches oficiales, fotos y descripciones",@"Official patches, images and descriptions"),@"icloud.and.arrow.down",tone,NO,^{typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[[RSRoyalRemoteCatalog alloc]initWithProfile:[me->_edition isEqualToString:@"FREE FIRE MAX"]?@"max":@"normal"] animated:YES];});
     online.enabled=NO;
-    online.accessibilityLabel=rs_tr(@"Patch Studio no disponible desde esta pantalla",@"Patch Studio unavailable from this screen");
+    online.accessibilityLabel=rs_tr(@"Los parches del servidor se muestran abajo",@"Server patches are shown below");
     [online.heightAnchor constraintEqualToConstant:47].active=YES;
-    UIView *panel=rs_panel(@[head,button,online],tone);
-    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),211)];
+    _rsServerPatches=rs_stack(@[rs_multiline(rs_tr(@"Cargando parches del servidor…",@"Loading server patches…"),13,rs_hex(0xA7DFFF))],YES,10);
+    UILabel *cloudTitle=rs_label(rs_tr(@"PARCHES DEL SERVIDOR",@"SERVER PATCHES"),15,UIFontWeightHeavy);
+    cloudTitle.textColor=rs_hex(0x6ED6FF);
+    UIView *panel=rs_panel(@[head,button,online,cloudTitle,_rsServerPatches],tone);
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),310)];
     panel.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:panel];
     [NSLayoutConstraint activateConstraints:@[[panel.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],[panel.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],[panel.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],[panel.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-7]]];
     self.tableView.tableHeaderView=header;
+    [self rs_sizeServerHeader];
     [self reloadPatches];
+}
+- (void)rs_sizeServerHeader {
+    UIView *header=self.tableView.tableHeaderView;
+    if(!header||!header.subviews.count)return;
+    UIView *content=header.subviews.firstObject;
+    CGFloat width=MAX(self.tableView.bounds.size.width,320);
+    CGSize fitted=[content systemLayoutSizeFittingSize:CGSizeMake(width-32,UILayoutFittingCompressedSize.height)
+        withHorizontalFittingPriority:UILayoutPriorityRequired
+        verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
+    CGFloat height=MAX(250,ceil(fitted.height)+15);
+    if(fabs(header.frame.size.height-height)<1)return;
+    CGRect frame=header.frame;frame.size.height=height;header.frame=frame;
+    self.tableView.tableHeaderView=header;
+}
+- (UIView *)rs_serverPatchCard:(NSDictionary *)item {
+    NSString *name=[item[@"name"] isKindOfClass:NSString.class]?item[@"name"]:@"RS";
+    NSString *description=[item[@"description"] isKindOfClass:NSString.class]?item[@"description"]:@"";
+    NSString *category=[item[@"category"] isKindOfClass:NSString.class]?item[@"category"]:@"";
+    NSString *identifier=[item[@"id"] isKindOfClass:NSString.class]?item[@"id"]:@"";
+    UIImageView *art=rs_logo_view(56);
+    if([[NSUUID alloc]initWithUUIDString:identifier])rs_cloud_art(identifier,art,nil);
+    UILabel *label=rs_multiline(name,16,UIColor.whiteColor);
+    label.font=[UIFont systemFontOfSize:16 weight:UIFontWeightBold];
+    UILabel *meta=rs_multiline(category,11,rs_hex(0x79D8FF));
+    UILabel *details=rs_multiline(description.length?description:rs_tr(@"Publicado por RS",@"Published by RS"),12,rs_hex(0xC3DEED));
+    details.numberOfLines=3;
+    UIStackView *copy=rs_stack(@[label,meta,details],YES,4);
+    UIStackView *heading=rs_stack(@[art,copy],NO,10);
+    heading.alignment=UIStackViewAlignmentCenter;
+    UILabel *message=rs_multiline(@"",12,rs_hex(0x97E1FF));message.hidden=YES;
+    __weak typeof(self) weakSelf=self;
+    UIButton *save=rs_action(rs_tr(@"Descargar parche del servidor",@"Download server patch"),
+        [NSString stringWithFormat:@"%.2f MB",[item[@"byte_size"] doubleValue]/1048576],
+        @"arrow.down.circle.fill",rs_hex(0x49C5FF),^{[weakSelf rs_downloadServerPatch:item message:message];});
+    return rs_login_glass(@[heading,save,message]);
+}
+- (void)rs_downloadServerPatch:(NSDictionary *)item message:(UILabel *)message {
+    NSString *token=rs_secure_get(@"session"),*identifier=item[@"id"],*sha=item[@"sha256"];
+    if(!rs_license_active()||!token.length||![[NSUUID alloc]initWithUUIDString:identifier]||![sha isKindOfClass:NSString.class]||sha.length!=64)return;
+    if([message.text isEqualToString:rs_tr(@"Descargando…",@"Downloading…")])return;
+    message.text=rs_tr(@"Descargando…",@"Downloading…");message.hidden=NO;
+    NSURL *url=[NSURL URLWithString:[NSString stringWithFormat:@"%@/v1/catalog/%@/download",rs_cloud_origin,identifier]];
+    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:60];
+    [req setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
+    __weak typeof(self) weakSelf=self;
+    [[NSURLSession.sharedSession downloadTaskWithRequest:req completionHandler:^(NSURL *file,NSURLResponse *response,NSError *error){
+        NSURL *saved=nil;
+        if(!error&&[(NSHTTPURLResponse *)response statusCode]==200&&file){
+            NSNumber *size=nil;[file getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+            if(size.unsignedLongLongValue>0&&size.unsignedLongLongValue<=32*1024*1024){
+                NSData *data=[NSData dataWithContentsOfURL:file options:NSDataReadingMappedIfSafe error:nil];
+                if(data.length){
+                    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+                    CC_SHA256(data.bytes,(CC_LONG)data.length,digest);
+                    NSMutableString *hex=[NSMutableString new];
+                    for(int i=0;i<CC_SHA256_DIGEST_LENGTH;i++)[hex appendFormat:@"%02x",digest[i]];
+                    if([hex isEqualToString:sha]){
+                        NSURL *folder=[[[NSFileManager defaultManager] URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask] firstObject];
+                        folder=[folder URLByAppendingPathComponent:@"RSRemoteFiles" isDirectory:YES];
+                        [[NSFileManager defaultManager] createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:nil];
+                        NSURL *dest=[folder URLByAppendingPathComponent:[identifier stringByAppendingPathExtension:@"3105"]];
+                        if([data writeToURL:dest options:NSDataWritingAtomic error:nil])saved=dest;
+                    }
+                }
+            }
+        }
+        dispatch_async(dispatch_get_main_queue(),^{
+            typeof(self) me=weakSelf;
+            message.text=saved?rs_tr(@"Archivo verificado. Elige dónde guardarlo.",@"File verified. Choose where to save it."):rs_tr(@"Error de descarga o verificación.",@"Download or verification failed.");
+            if(saved&&me&&me.view.window&&!me.presentedViewController){
+                UIActivityViewController *share=[[UIActivityViewController alloc]initWithActivityItems:@[saved] applicationActivities:nil];
+                share.popoverPresentationController.sourceView=message;
+                share.popoverPresentationController.sourceRect=message.bounds;
+                [me presentViewController:share animated:YES completion:nil];
+            }
+        });
+    }] resume];
 }
 - (void)viewDidAppear:(BOOL)animated{
     [super viewDidAppear:animated];if(_catalogBar||self.navigationController.topViewController!=self)return;
@@ -226,6 +308,27 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             if(name.length&&[item[@"id"] isKindOfClass:NSString.class])byName[name.lowercaseString]=item;
         }
         me->_rsCloudByName=[byName copy];
+        if(me->_rsServerPatches){
+            for(UIView *view in [me->_rsServerPatches.arrangedSubviews copy]){
+                [me->_rsServerPatches removeArrangedSubview:view];[view removeFromSuperview];
+            }
+            if(!response){
+                [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"No se pudo conectar al servidor. Reabre el catálogo para reintentar.",@"Cannot connect to server. Reopen catalog to retry."),13,rs_hex(0xFFC688))];
+                me->_rsCloudFetchedAt=0;
+            }else if(!items.count){
+                [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Aún no hay parches publicados para esta edición.",@"No patches published for this edition yet."),13,rs_hex(0xC0DBEB))];
+            }else{
+                NSUInteger displayCount=MIN(items.count,25);
+                for(NSUInteger i=0;i<displayCount;i++){
+                    id entry=items[i];
+                    if([entry isKindOfClass:NSDictionary.class])[me->_rsServerPatches addArrangedSubview:[me rs_serverPatchCard:(NSDictionary *)entry]];
+                }
+                if(items.count>displayCount){
+                    [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Hay más parches publicados. Consulta la web para ver el resto.",@"More patches are available on the website."),12,rs_hex(0x99DFFF))];
+                }
+            }
+            [me rs_sizeServerHeader];
+        }
         if(me.isViewLoaded&&me.view.window)[me.tableView reloadData];
     });
 }

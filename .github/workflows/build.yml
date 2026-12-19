@@ -2,7 +2,7 @@ name: Royal Crystal IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, royal-r12-login-hotfix, royal-r13-login-crash-fix, royal-r14-crystal-storm, royal-r15-owner-studio, royal-r16-top-announcement]
+    branches: [main, royal-r12-login-hotfix, royal-r13-login-crash-fix, royal-r14-crystal-storm, royal-r15-owner-studio, royal-r16-top-announcement, royal-r17-server-patches]
     paths:
       - '.github/workflows/build.yml'
       - 'RoyalCrystal/**'
@@ -34,6 +34,8 @@ jobs:
         run: python3 RoyalCrystalDiagnostic/test_login_layout.py
       - name: Verify R16 UI behavior
         run: python3 RoyalCrystalDiagnostic/test_r16_ui.py
+      - name: Verify R17 integrated patch listing
+        run: python3 RoyalCrystalDiagnostic/test_r17_server_patches.py
       - name: Apply UI-only changes
         shell: bash
         run: |
@@ -47,14 +49,14 @@ jobs:
         run: |
           chmod +x build.sh
           if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
-          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R16.ipa ./build.sh
-          unzip -tq RANDY_MOD_RS_RoyalCrystal_R16.ipa
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R17.ipa ./build.sh
+          unzip -tq RANDY_MOD_RS_RoyalCrystal_R17.ipa
           mkdir -p ../compiled
-          cp RANDY_MOD_RS_RoyalCrystal_R16.ipa ../compiled/
+          cp RANDY_MOD_RS_RoyalCrystal_R17.ipa ../compiled/
       - name: Upload compiled IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RANDY_MOD_RS_RoyalCrystal_R16
-          path: compiled/RANDY_MOD_RS_RoyalCrystal_R16.ipa
+          name: RANDY_MOD_RS_RoyalCrystal_R17
+          path: compiled/RANDY_MOD_RS_RoyalCrystal_R17.ipa
           if-no-files-found: error
           retention-days: 7
