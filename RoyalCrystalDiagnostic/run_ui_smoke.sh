@@ -22,6 +22,7 @@ import json,sys
 devices=json.load(open(sys.argv[1]))['devices']
 print(next(d['udid'] for runtime,group in reversed(list(devices.items())) if 'iOS' in runtime for d in group if 'iPhone' in d['name'] and d.get('isAvailable')))
 PY
+)
 echo "Simulator: $device"
 xcrun simctl boot "$device" || true
 xcrun simctl bootstatus "$device" -b
