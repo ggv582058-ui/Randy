@@ -16,10 +16,13 @@
         rs_attach_atmosphere(me.navigationController.view);
     };
 
+    // Announcement is the first card on Inicio, above the dragon hero.
+    // Its content only comes from an actually published server announcement.
+    UIButton *announcement=rs_card(rs_tr(@"Novedades RS",@"RS announcements"),rs_tr(@"Consultando comunicado…",@"Checking announcements…"),@"megaphone.fill",rs_gold(),YES,^{rs_open_news(weakSelf);});
+    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:66];announcementHeight.priority=999;announcementHeight.active=YES;
+    [items addObject:announcement];
     UIView *hero=rs_hero(wq_device_line(),accent,nil,^{rs_open_news(weakSelf);});
     [items addObject:hero];
-    UIButton *announcement=rs_card(rs_tr(@"Comunicado RS",@"RS announcement"),@"",@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
-    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=NO;[items addObject:announcement];
     // Refresh the announcement label in-place. Do not resize the root header
     // from an asynchronous callback during navigation/login.
     __weak UIButton *weakAnnouncement=announcement;
@@ -29,8 +32,8 @@
         NSString *headline=[notice[@"title"] isKindOfClass:NSString.class]?notice[@"title"]:@"";
         if(headline.length>46)headline=[[headline substringToIndex:43] stringByAppendingString:@"…"];
         UIButtonConfiguration *cfg=button.configuration;
-        cfg.title=headline.length?headline:rs_tr(@"Comunicado RS",@"RS announcement");
-        cfg.subtitle=headline.length?rs_tr(@"Toca para leer el anuncio",@"Tap to read the announcement"):rs_tr(@"Consultar comunicados",@"View announcements");
+        cfg.title=headline.length?headline:rs_tr(@"Novedades RS",@"RS announcements");
+        cfg.subtitle=headline.length?rs_tr(@"Toca para ver el comunicado",@"Tap to read the announcement"):rs_tr(@"Sin anuncio publicado · abre Novedades",@"No published announcement · open News");
         button.configuration=cfg;
     });
     // OWNER identity remains available in Perfil; avoid constructing extra
@@ -40,7 +43,8 @@
     [patch.heightAnchor constraintEqualToConstant:70].active=YES; [items addObject:patch];
 
     UIButton *license=rs_card(rs_tr(@"Mi licencia",@"My license"),rs_license_active()?rs_license_summary():rs_tr(@"Ver estado",@"View status"),@"key.fill",rs_gold(),NO,^{[weakSelf rs_openLicense];});
-    UIButton *versions=rs_card(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,NO,^{[weakSelf rs_openDevice];});
+    UIButton *versions=rs_card(rs_tr(@"Sistema iOS",@"iOS system"),[NSString stringWithFormat:rs_tr(@"iOS %@ · Ver detalles",@"iOS %@ · View details"),UIDevice.currentDevice.systemVersion],@"iphone",rs_hex(0x4FCBFF),NO,^{[weakSelf rs_openDevice];});
+    versions.layer.shadowColor=rs_hex(0x42BCFF).CGColor;versions.layer.shadowOpacity=.27;versions.layer.shadowRadius=9;
     UIStackView *info=rs_stack(@[license,versions],NO,8); info.distribution=UIStackViewDistributionFillEqually; [info.heightAnchor constraintEqualToConstant:64].active=YES; [items addObject:info];
 
     UIButtonConfiguration *acfg=[UIButtonConfiguration plainButtonConfiguration];

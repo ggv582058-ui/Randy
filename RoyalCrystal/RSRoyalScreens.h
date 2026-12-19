@@ -171,7 +171,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R15"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R16"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
         if(redeem)[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
@@ -568,10 +568,14 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     NSString *version=UIDevice.currentDevice.systemVersion;
     NSString *name=[[device componentsSeparatedByString:@" ("] firstObject]?:UIDevice.currentDevice.model;
     UILabel *top=rs_multiline(rs_tr(@"SISTEMA DETECTADO",@"DETECTED SYSTEM"),12,rs_hex(0x94D7FF));
-    UILabel *big=rs_label([@"iOS " stringByAppendingString:version],43,UIFontWeightHeavy);big.textColor=UIColor.whiteColor;
+    UILabel *big=rs_label([@"iOS " stringByAppendingString:version],43,UIFontWeightHeavy);
+    big.textColor=rs_hex(0xBCEEFF);
+    big.layer.shadowColor=rs_hex(0x3DB8FF).CGColor;big.layer.shadowOpacity=.55;big.layer.shadowRadius=10;
     UILabel *model=rs_multiline(name,19,rs_gold());UIImageView *phone=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"iphone.gen3" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:55 weight:UIImageSymbolWeightLight]]];phone.tintColor=rs_hex(0x6BE8FF);phone.contentMode=UIViewContentModeScaleAspectFit;[phone.widthAnchor constraintEqualToConstant:68].active=YES;
     UIStackView *info=rs_stack(@[top,big,model],YES,5);
-    [screen.body addArrangedSubview:rs_panel(@[rs_stack(@[info,phone],NO,16)],accent)];
+    UIView *deviceCard=rs_login_glass(@[rs_stack(@[info,phone],NO,16),rs_imperial_divider(),rs_multiline(rs_tr(@"CRYSTAL SYSTEM · Dispositivo detectado",@"CRYSTAL SYSTEM · Device detected"),12,rs_hex(0x82DBFF))]);
+    deviceCard.layer.borderWidth=1.65;deviceCard.layer.borderColor=rs_hex(0x58C8FF).CGColor;
+    [screen.body addArrangedSubview:deviceCard];
     [screen.body addArrangedSubview:rs_heading(rs_tr(@"Información del dispositivo",@"Device information"))];
     NSString *min=NSBundle.mainBundle.infoDictionary[@"MinimumOSVersion"]?:@"—";
     UILabel *hardware=rs_multiline(device,15,UIColor.whiteColor);
@@ -600,7 +604,9 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
         [rows addObject:line];[rows addObject:row];
     }
     [rows addObject:rs_multiline(rs_tr(@"La detección del sistema no certifica las demás funciones. No se declara soporte completo sin pruebas por versión y dispositivo.",@"System detection does not certify other functions. Full support requires tests for each OS version and device."),12,rs_hex(0xB3CDDE))];
-    [screen.body addArrangedSubview:rs_panel(rows,accent)];
+    UIView *support=rs_login_glass(rows);
+    support.layer.borderWidth=1.4;support.layer.borderColor=rs_gold().CGColor;
+    [screen.body addArrangedSubview:support];
 
     return screen;
 }
@@ -626,6 +632,10 @@ static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symb
     [art setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     
     UIButton *action=rs_imperial_gem(rs_tr(@"Abrir catálogo",@"Open catalog"),@"square.stack.3d.up",open);
+    if(max){
+        action.enabled=NO;
+        action.accessibilityLabel=rs_tr(@"Free Fire MAX sin acceso desde esta pantalla",@"Free Fire MAX access disabled on this screen");
+    }
     [action.heightAnchor constraintEqualToConstant:54].active=YES;
     UIView *panel=rs_login_glass(@[head,rs_imperial_divider(),action]);panel.layer.borderColor=[tone colorWithAlphaComponent:.95].CGColor;panel.layer.borderWidth=1.6;
     return panel;
@@ -640,7 +650,9 @@ static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^li
     NSString *current=[NSUserDefaults.standardUserDefaults stringForKey:@"RSRoyalEdition"]?:@"";
     [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE",rs_tr(@"Edición estándar",@"Standard edition"),@"flame.fill",accent,[current isEqualToString:@"FREE FIRE"],^{if(open)open(@"FREE FIRE");})];
     [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE MAX",rs_tr(@"Edición MAX",@"MAX edition"),@"flame.circle.fill",rs_gold(),[current isEqualToString:@"FREE FIRE MAX"],^{if(open)open(@"FREE FIRE MAX");})];
-    UIButton *organizer=rs_action(rs_tr(@"Organizar catálogos",@"Organize catalogs"),@"",@"folder.fill",accent,organize);
+    UIButton *organizer=rs_action(rs_tr(@"Organizar catálogos",@"Organize catalogs"),@"",@"folder.fill",accent,nil);
+    organizer.enabled=NO;
+    organizer.accessibilityLabel=rs_tr(@"Organizar catálogos deshabilitado",@"Organize catalogs disabled");
     [s.body addArrangedSubview:organizer];
     __weak RSRoyalScreen *weakScreen=s;
     s.onAppear=^{

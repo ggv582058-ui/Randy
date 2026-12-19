@@ -183,10 +183,12 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     _summary=rs_multiline(@"",12,rs_hex(0xC2E6F5));
     UIStackView *head=rs_stack(@[logo,rs_stack(@[heading,_summary],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
     UIButton *button=rs_card(rs_tr(@"Organizar archivos",@"Organize files"),rs_tr(@"Asignar a Normal o MAX",@"Assign to Standard or MAX"),@"folder.fill",tone,NO,^{typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[RSRoyalOrganizer new] animated:YES];});
+    button.enabled=NO;
+    button.accessibilityLabel=rs_tr(@"Organizar archivos deshabilitado",@"Organize files disabled");
     [button.heightAnchor constraintEqualToConstant:47].active=YES;
     UIButton *online=rs_card(rs_tr(@"Patch Studio · Online",@"Patch Studio · Online"),rs_tr(@"Parches oficiales, fotos y descripciones",@"Official patches, images and descriptions"),@"icloud.and.arrow.down",tone,NO,^{typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[[RSRoyalRemoteCatalog alloc]initWithProfile:[me->_edition isEqualToString:@"FREE FIRE MAX"]?@"max":@"normal"] animated:YES];});
-    online.enabled=YES;
-    online.accessibilityLabel=rs_tr(@"Abrir los parches publicados en Patch Studio",@"Open patches published in Patch Studio");
+    online.enabled=NO;
+    online.accessibilityLabel=rs_tr(@"Patch Studio no disponible desde esta pantalla",@"Patch Studio unavailable from this screen");
     [online.heightAnchor constraintEqualToConstant:47].active=YES;
     UIView *panel=rs_panel(@[head,button,online],tone);
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),211)];
