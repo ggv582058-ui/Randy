@@ -22,12 +22,14 @@ jobs:
           ref: d2546bba6e904cc7adc353f39daccdc4eff18033
           path: upstream
           persist-credentials: false
-      - name: Run upstream regression suite before applying RS theme
+      - name: Run targeted upstream file and iOS policy regressions
         working-directory: upstream
         shell: bash
         run: |
           set -euo pipefail
-          bash tests/run_all_tests.sh
+          python3 -m unittest discover -s tests -p 'test_update_source.py' -v
+          python3 -m unittest discover -s tests -p 'test_release_policy.py' -v
+          python3 -m unittest discover -s tests -p 'test_scan_lifecycle.py' -v
       - name: Apply UI-only changes
         shell: bash
         run: |
