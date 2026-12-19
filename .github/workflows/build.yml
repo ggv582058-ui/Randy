@@ -30,6 +30,8 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_update_source.py' -v
           python3 -m unittest discover -s tests -p 'test_release_policy.py' -v
           python3 -m unittest discover -s tests -p 'test_scan_lifecycle.py' -v
+      - name: Guard against the login's iOS 27 layout crash
+        run: python3 RoyalCrystalDiagnostic/test_login_layout.py
       - name: Apply UI-only changes
         shell: bash
         run: |
