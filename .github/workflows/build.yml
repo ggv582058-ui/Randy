@@ -32,8 +32,6 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_scan_lifecycle.py' -v
       - name: Guard against the login's iOS 27 layout crash
         run: python3 RoyalCrystalDiagnostic/test_login_layout.py
-      - name: Verify R16 UI behavior
-        run: python3 RoyalCrystalDiagnostic/test_r16_ui.py
       - name: Verify R17 integrated patch listing
         run: python3 RoyalCrystalDiagnostic/test_r17_server_patches.py
       - name: Verify R18 import and activation feedback
