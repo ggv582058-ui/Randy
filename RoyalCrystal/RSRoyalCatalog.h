@@ -269,13 +269,24 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         }
         dispatch_async(dispatch_get_main_queue(),^{
             typeof(self) me=weakSelf;
-            message.text=saved?rs_tr(@"Archivo verificado. Elige dónde guardarlo.",@"File verified. Choose where to save it."):rs_tr(@"Error de descarga o verificación.",@"Download or verification failed.");
-            if(saved&&me&&me.view.window&&!me.presentedViewController){
-                UIActivityViewController *share=[[UIActivityViewController alloc]initWithActivityItems:@[saved] applicationActivities:nil];
-                share.popoverPresentationController.sourceView=message;
-                share.popoverPresentationController.sourceRect=message.bounds;
-                [me presentViewController:share animated:YES completion:nil];
+            if(!saved){
+                message.text=rs_tr(@"Error de descarga o verificación.",@"Download or verification failed.");
+                return;
             }
+            if(!me||!me.isViewLoaded)return;
+            // Import the verified .3105 into the native patch manager instead
+            // of opening iOS Share Sheet, which leaves the file outside the app.
+            NSError *importError=nil;
+            WQPatchItem *imported=[[WQPatchManager sharedManager] importPatchFromURL:saved password:nil error:&importError];
+            if(!imported){
+                message.text=[NSString stringWithFormat:rs_tr(@"Error al importar: %@",@"Import failed: %@"),
+                    importError.localizedDescription?:rs_tr(@"Paquete inválido",@"Invalid patch package")];
+                return;
+            }
+            rs_collection_set(imported,[me->_edition isEqualToString:@"FREE FIRE MAX"]?@"FREE FIRE MAX":@"FREE FIRE");
+            [me reloadPatches];
+            message.text=rs_tr(@"✓ Parche importado a la IPA. Actívalo con el interruptor.",@"✓ Patch imported into the app. Use its switch to activate.");
+            message.hidden=NO;
         });
     }] resume];
 }
@@ -345,6 +356,29 @@ static NSData *rs_photo_thumbnail(NSURL *url){
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:NO];
 }
+- (void)applyToggle:(BOOL)active patch:(WQPatchItem *)patch password:(NSString *)pwd sender:(UISwitch *)sender {
+    // Preserve the native activation engine and its password handling.
+    NSError *error=nil;
+    BOOL success=[[WQPatchManager sharedManager] setPatchActive:active packageID:patch.packageID password:pwd error:&error];
+    dispatch_async(dispatch_get_main_queue(),^{
+        if(!success){
+            [sender setOn:!active animated:YES];
+            UIAlertController *alert=[UIAlertController alertControllerWithTitle:active?rs_tr(@"No se pudo activar",@"Activation failed"):rs_tr(@"No se pudo restaurar",@"Restore failed")
+                message:error.localizedDescription?:rs_tr(@"No se pudo completar la operación.",@"Unable to complete operation.")
+                preferredStyle:UIAlertControllerStyleAlert];
+            [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+            [self presentViewController:alert animated:YES completion:nil];
+            return;
+        }
+        [self reloadPatches];
+        NSString *title=active?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"✓ RS MOD RESTAURADO",@"✓ RS MOD RESTORED");
+        NSString *detail=[NSString stringWithFormat:active?rs_tr(@"%@ se activó correctamente.",@"%@ activated successfully."):rs_tr(@"%@ se restauró correctamente.",@"%@ restored successfully."),patch.name?:@"RS"];
+        UIAlertController *notice=[UIAlertController alertControllerWithTitle:title message:detail preferredStyle:UIAlertControllerStyleAlert];
+        [notice addAction:[UIAlertAction actionWithTitle:rs_tr(@"Entendido",@"OK") style:UIAlertActionStyleDefault handler:nil]];
+        if(self.view.window&&!self.presentedViewController)[self presentViewController:notice animated:YES completion:nil];
+    });
+}
+
 - (UIContextMenuConfiguration *)tableView:(UITableView *)tableView
 contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoint)point {
     (void)tableView;(void)indexPath;(void)point;
@@ -454,7 +488,7 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     // The original controller reloads the model only after a successful operation.
     BOOL applied=item.isApplied;
     UIColor *stateTone=applied?rs_hex(0x37B8FF):rs_hex(0xA3C7DF);
-    NSString *state=applied?rs_tr(@"RS MOD · ACTIVO",@"RS MOD · ACTIVE"):rs_tr(@"RS MOD · INACTIVO",@"RS MOD · INACTIVE");
+    NSString *state=applied?rs_tr(@"✓ RS MOD · ACTIVADO",@"✓ RS MOD · ACTIVATED"):rs_tr(@"RS MOD · DESACTIVADO",@"RS MOD · DEACTIVATED");
     UIView *statusBox=[UIView new];statusBox.translatesAutoresizingMaskIntoConstraints=NO;
     statusBox.backgroundColor=[stateTone colorWithAlphaComponent:applied?.13:.08];
     statusBox.layer.cornerRadius=9;statusBox.layer.borderWidth=.68;statusBox.layer.borderColor=[stateTone colorWithAlphaComponent:.53].CGColor;
