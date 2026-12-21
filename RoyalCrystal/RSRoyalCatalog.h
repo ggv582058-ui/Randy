@@ -421,9 +421,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
 - (void)applyToggle:(BOOL)active patch:(WQPatchItem *)patch password:(NSString *)pwd sender:(UISwitch *)sender {
     // File replacement can be expensive. Keep it off the main/UI thread so
     // the switch, scrolling and weather effects stay responsive.
-    sender.enabled=NO;NSString *packageID=[patch.packageID copy];NSString *displayName=[patch.name copy]?:@"RS";
+    sender.enabled=NO;NSString *displayName=[patch.name copy]?:@"RS";
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
-        NSError *error=nil;BOOL success=[[WQPatchManager sharedManager] setPatchActive:active packageID:packageID password:pwd error:&error];
+        NSError *error=nil;BOOL success=[[WQPatchManager sharedManager] setPatchActive:active packageID:patch.packageID password:pwd error:&error];
         dispatch_async(dispatch_get_main_queue(),^{sender.enabled=YES;
         if(!success){
             [sender setOn:!active animated:YES];
