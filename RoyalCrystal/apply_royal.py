@@ -92,7 +92,7 @@ info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='156'
+p['CFBundleVersion']='157'
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')
@@ -105,3 +105,4 @@ for brand in kit.glob('RSBrand*.png'):
 for name in ('AppIcon1024.png','AppIcon1024-dark.png','AppIcon1024-tinted.png'):
     shutil.copy2(kit/'AppIcon1024.png',root/'icons'/name)
 print('Applied UI-only changes to WQFiles source. Build using macOS and verify on device.')
+
