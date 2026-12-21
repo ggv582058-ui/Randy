@@ -1,5 +1,5 @@
 - (NSString *)rs_homeSignature {
-    return [NSString stringWithFormat:@"%@/%lu/%ld/%d/%d/%d/%d/%@/%@/%@",wq_chosen_language()?:@"",(unsigned long)dm_accent_index(),(long)dm_theme(),dm_glass_enabled(),dm_colored_icons(),rs_enabled(@"RSRoyalAppearanceExpanded",YES),rs_enabled(@"RSRoyalExtraColors",NO),rs_license_summary(),_availableVersion?:@"",UIDevice.currentDevice.systemVersion];
+    return [NSString stringWithFormat:@"%@/%lu/%ld/%d/%d/%d/%d/%@/%@/%@",wq_chosen_language()?:@"",(unsigned long)dm_accent_index(),(long)dm_theme(),dm_glass_enabled(),dm_colored_icons(),rs_enabled(@"RSRoyalAppearanceExpanded",YES),rs_enabled(@"RSRoyalExtraColors",NO),rs_home_license_summary(),_availableVersion?:@"",UIDevice.currentDevice.systemVersion];
 }
 - (UIView *)homeHeader
 {
@@ -18,7 +18,8 @@
 
     // Announcement is the first card on Inicio, above the dragon hero.
     // Its content only comes from an actually published server announcement.
-    UIButton *announcement=rs_card(rs_tr(@"Novedades RS",@"RS announcements"),rs_tr(@"Consultando comunicado…",@"Checking announcements…"),@"megaphone.fill",rs_gold(),YES,^{rs_open_news(weakSelf);});
+    NSString *cachedHeadline=[NSUserDefaults.standardUserDefaults stringForKey:@"RSRoyalAnnouncementTitle"]?:@"";
+    UIButton *announcement=rs_card(cachedHeadline.length?cachedHeadline:rs_tr(@"Novedades RS",@"RS announcements"),cachedHeadline.length?rs_tr(@"Toca para ver el comunicado",@"Tap to read the announcement"):rs_tr(@"Abre Novedades",@"Open News"),@"megaphone.fill",accent,YES,^{rs_open_news(weakSelf);});
     NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:66];announcementHeight.priority=999;announcementHeight.active=YES;
     [items addObject:announcement];
     UIView *hero=rs_hero(wq_device_line(),accent,nil,^{rs_open_news(weakSelf);});
@@ -26,15 +27,18 @@
     // Refresh the announcement label in-place. Do not resize the root header
     // from an asynchronous callback during navigation/login.
     __weak UIButton *weakAnnouncement=announcement;
-    rs_cloud_json(@"/v1/royal-announcement",NO,^(NSDictionary *response){
+    NSTimeInterval lastNews=[NSUserDefaults.standardUserDefaults doubleForKey:@"RSRoyalAnnouncementCheckedAt"];
+    if(NSDate.date.timeIntervalSince1970-lastNews>300)rs_cloud_json(@"/v1/royal-announcement",NO,^(NSDictionary *response){
         UIButton *button=weakAnnouncement;if(!button||!button.window)return;
         NSDictionary *notice=[response[@"announcement"] isKindOfClass:NSDictionary.class]?response[@"announcement"]:nil;
         NSString *headline=[notice[@"title"] isKindOfClass:NSString.class]?notice[@"title"]:@"";
         if(headline.length>46)headline=[[headline substringToIndex:43] stringByAppendingString:@"…"];
         UIButtonConfiguration *cfg=button.configuration;
         cfg.title=headline.length?headline:rs_tr(@"Novedades RS",@"RS announcements");
-        cfg.subtitle=headline.length?rs_tr(@"Toca para ver el comunicado",@"Tap to read the announcement"):rs_tr(@"Sin anuncio publicado · abre Novedades",@"No published announcement · open News");
+        cfg.subtitle=headline.length?rs_tr(@"Toca para ver el comunicado",@"Tap to read the announcement"):rs_tr(@"Abre Novedades",@"Open News");
         button.configuration=cfg;
+        [NSUserDefaults.standardUserDefaults setObject:headline forKey:@"RSRoyalAnnouncementTitle"];
+        [NSUserDefaults.standardUserDefaults setDouble:NSDate.date.timeIntervalSince1970 forKey:@"RSRoyalAnnouncementCheckedAt"];
     });
     // OWNER identity remains available in Perfil; avoid constructing extra
     // constraints while dismissing the license screen.
@@ -42,7 +46,7 @@
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
     [patch.heightAnchor constraintEqualToConstant:70].active=YES; [items addObject:patch];
 
-    UIButton *license=rs_card(rs_tr(@"Mi licencia",@"My license"),rs_license_active()?rs_license_summary():rs_tr(@"Ver estado",@"View status"),@"key.fill",rs_gold(),NO,^{[weakSelf rs_openLicense];});
+    UIButton *license=rs_card(rs_tr(@"Mi licencia",@"My license"),rs_home_license_summary(),@"key.fill",rs_gold(),NO,^{[weakSelf rs_openLicense];});
     UIButton *versions=rs_card(rs_tr(@"Sistema iOS",@"iOS system"),[NSString stringWithFormat:rs_tr(@"iOS %@ · Ver detalles",@"iOS %@ · View details"),UIDevice.currentDevice.systemVersion],@"iphone",rs_hex(0x4FCBFF),NO,^{[weakSelf rs_openDevice];});
     versions.layer.shadowColor=rs_hex(0x42BCFF).CGColor;versions.layer.shadowOpacity=.27;versions.layer.shadowRadius=9;
     UIStackView *info=rs_stack(@[license,versions],NO,8); info.distribution=UIStackViewDistributionFillEqually; [info.heightAnchor constraintEqualToConstant:64].active=YES; [items addObject:info];
@@ -126,6 +130,7 @@
 // Check the signed session deadline on resume and while the app remains open.
 // A valid session is always checked against the existing server on resume.
 - (void)rs_showLoginIfRequired {
+    if(!rs_license_verified)(void)rs_restore_cached_license();
     if(rs_license_active()||rs_license_busy||UIApplication.sharedApplication.applicationState!=UIApplicationStateActive)return;
     UINavigationController *nav=self.navigationController;UIViewController *top=nav.topViewController;
     if(!nav.view.window||!top||nav.presentedViewController||top.presentedViewController)return;
@@ -136,14 +141,19 @@
     UINavigationController *nav=self.navigationController;
     if(!nav.view.window||nav.presentedViewController||nav.topViewController.presentedViewController)return;
     if(!rs_license_active()){[self rs_showLoginIfRequired];return;}
+    if(NSDate.date.timeIntervalSince1970-rs_last_session_check<300)return;
     __weak typeof(self) weakSelf=self;
     rs_license_request(nil,^{typeof(self) me=weakSelf;if(!me)return;[me rs_showLoginIfRequired];if(rs_license_active()&&me.navigationController.topViewController==me)me.tableView.tableHeaderView=[me homeHeader];});
 }
 - (void)rs_startSessionWatch {
     if(_rsSessionTimer)return;
+    BOOL restored=rs_restore_cached_license();
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(rs_sessionForeground:) name:UIApplicationDidBecomeActiveNotification object:nil];
     __weak typeof(self) weakSelf=self;
-    _rsSessionTimer=[NSTimer scheduledTimerWithTimeInterval:30 repeats:YES block:^(NSTimer *timer){typeof(self) me=weakSelf;if(!me){[timer invalidate];return;}[me rs_showLoginIfRequired];}];
+    _rsSessionTimer=[NSTimer scheduledTimerWithTimeInterval:60 repeats:YES block:^(NSTimer *timer){typeof(self) me=weakSelf;if(!me){[timer invalidate];return;}[me rs_showLoginIfRequired];}];
+    // Older R20 sessions are upgraded silently; do not cover the app with the
+    // login while the signed 10-day session remains valid.
+    if(restored&&!rs_secure_get(@"licenseExpiry").length)rs_license_request(nil,^{typeof(self) me=weakSelf;if(me&&me.navigationController.topViewController==me)me.tableView.tableHeaderView=[me homeHeader];});
 }
 - (void)dealloc {[_rsSessionTimer invalidate];[NSNotificationCenter.defaultCenter removeObserver:self name:UIApplicationDidBecomeActiveNotification object:nil];}
 // Persistent navigation belongs to the home screen, not the scrolling header.
@@ -217,10 +227,12 @@
         [nav.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:5],[nav.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-5]
     ]];
     // Mask scrolling content from the system status-bar area without intercepting touches.
-    UIView *cover=[UIView new];cover.backgroundColor=[rs_hex(0x031322) colorWithAlphaComponent:.84];
+    UIVisualEffectView *cover=[[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];
+    cover.backgroundColor=[dm_accent_color() colorWithAlphaComponent:.045];
     cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
     rs_attach_atmosphere(host);
     UIEdgeInsets inset=self.tableView.contentInset;inset.bottom=83;self.tableView.contentInset=inset;
     UIEdgeInsets indicator=self.tableView.verticalScrollIndicatorInsets;indicator.bottom=83;self.tableView.verticalScrollIndicatorInsets=indicator;
 }
+
