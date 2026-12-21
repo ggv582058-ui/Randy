@@ -406,11 +406,25 @@ static NSData *rs_photo_thumbnail(NSURL *url){
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:NO];
 }
+- (void)rs_showPatchState:(BOOL)active name:(NSString *)name {
+    UIView *host=self.navigationController.view?:self.view;UIView *old=[host viewWithTag:0x52535453];[old removeFromSuperview];
+    UIColor *tone=active?rs_hex(0x39E6A0):rs_hex(0xA8C8DC);
+    UIView *toast=[UIView new];toast.tag=0x52535453;rs_glass(toast,tone,18);toast.translatesAutoresizingMaskIntoConstraints=NO;toast.alpha=0;toast.transform=CGAffineTransformMakeTranslation(0,-10);[host addSubview:toast];
+    UIImageView *icon=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:active?@"checkmark.seal.fill":@"power" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold]]];icon.tintColor=tone;[icon.widthAnchor constraintEqualToConstant:27].active=YES;
+    UILabel *title=rs_label(active?rs_tr(@"RS MOD ACTIVADO",@"RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED"),15,UIFontWeightHeavy);title.textColor=tone;
+    UILabel *detail=rs_multiline(name.length?name:@"RS",11,rs_hex(0xD5EAF6));UIStackView *labels=rs_stack(@[title,detail],YES,1);
+    UIStackView *row=rs_stack(@[icon,labels],NO,10);row.alignment=UIStackViewAlignmentCenter;row.translatesAutoresizingMaskIntoConstraints=NO;[toast addSubview:row];
+    UILayoutGuide *safe=host.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[[toast.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],[toast.centerXAnchor constraintEqualToAnchor:host.centerXAnchor],[toast.widthAnchor constraintLessThanOrEqualToAnchor:host.widthAnchor constant:-32],[toast.widthAnchor constraintGreaterThanOrEqualToConstant:245],[row.topAnchor constraintEqualToAnchor:toast.topAnchor constant:10],[row.bottomAnchor constraintEqualToAnchor:toast.bottomAnchor constant:-10],[row.leadingAnchor constraintEqualToAnchor:toast.leadingAnchor constant:15],[row.trailingAnchor constraintEqualToAnchor:toast.trailingAnchor constant:-15]]];
+    [UIView animateWithDuration:.18 animations:^{toast.alpha=1;toast.transform=CGAffineTransformIdentity;} completion:^(__unused BOOL done){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(1.65*NSEC_PER_SEC)),dispatch_get_main_queue(),^{[UIView animateWithDuration:.18 animations:^{toast.alpha=0;toast.transform=CGAffineTransformMakeTranslation(0,-8);} completion:^(__unused BOOL finished){[toast removeFromSuperview];}];});}];
+}
 - (void)applyToggle:(BOOL)active patch:(WQPatchItem *)patch password:(NSString *)pwd sender:(UISwitch *)sender {
-    // Preserve the native activation engine and its password handling.
-    NSError *error=nil;
-    BOOL success=[[WQPatchManager sharedManager] setPatchActive:active packageID:patch.packageID password:pwd error:&error];
-    dispatch_async(dispatch_get_main_queue(),^{
+    // File replacement can be expensive. Keep it off the main/UI thread so
+    // the switch, scrolling and weather effects stay responsive.
+    sender.enabled=NO;NSString *packageID=[patch.packageID copy];NSString *displayName=[patch.name copy]?:@"RS";
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        NSError *error=nil;BOOL success=[[WQPatchManager sharedManager] setPatchActive:active packageID:packageID password:pwd error:&error];
+        dispatch_async(dispatch_get_main_queue(),^{sender.enabled=YES;
         if(!success){
             [sender setOn:!active animated:YES];
             UIAlertController *alert=[UIAlertController alertControllerWithTitle:active?rs_tr(@"No se pudo activar",@"Activation failed"):rs_tr(@"No se pudo restaurar",@"Restore failed")
@@ -420,13 +434,10 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             [self presentViewController:alert animated:YES completion:nil];
             return;
         }
+        [sender setOn:active animated:YES];
         [self reloadPatches];
-        NSString *title=active?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"✓ RS MOD RESTAURADO",@"✓ RS MOD RESTORED");
-        NSString *detail=[NSString stringWithFormat:active?rs_tr(@"%@ se activó correctamente.",@"%@ activated successfully."):rs_tr(@"%@ se restauró correctamente.",@"%@ restored successfully."),patch.name?:@"RS"];
-        UIAlertController *notice=[UIAlertController alertControllerWithTitle:title message:detail preferredStyle:UIAlertControllerStyleAlert];
-        [notice addAction:[UIAlertAction actionWithTitle:rs_tr(@"Entendido",@"OK") style:UIAlertActionStyleDefault handler:nil]];
-        if(self.view.window&&!self.presentedViewController)[self presentViewController:notice animated:YES completion:nil];
-    });
+        [self rs_showPatchState:active name:displayName];
+    });});
 }
 
 - (UIContextMenuConfiguration *)tableView:(UITableView *)tableView
@@ -553,14 +564,14 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     UIView *statusBox=[UIView new];statusBox.translatesAutoresizingMaskIntoConstraints=NO;
     statusBox.backgroundColor=[stateTone colorWithAlphaComponent:applied?.13:.08];
     statusBox.layer.cornerRadius=9;statusBox.layer.borderWidth=.68;statusBox.layer.borderColor=[stateTone colorWithAlphaComponent:.53].CGColor;
-    UIImageView *stateIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"checkmark.seal.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:12 weight:UIImageSymbolWeightSemibold]]];
+    UIImageView *stateIcon=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:applied?@"checkmark.seal.fill":@"power" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:12 weight:UIImageSymbolWeightSemibold]]];
     stateIcon.tintColor=stateTone;stateIcon.contentMode=UIViewContentModeScaleAspectFit;[stateIcon.widthAnchor constraintEqualToConstant:16].active=YES;
     UILabel *stateLabel=rs_label(state,10.5,UIFontWeightHeavy);stateLabel.textColor=stateTone;stateLabel.minimumScaleFactor=.8;
     UIStackView *stateStack=rs_stack(@[stateIcon,stateLabel],NO,5);stateStack.alignment=UIStackViewAlignmentCenter;stateStack.translatesAutoresizingMaskIntoConstraints=NO;[statusBox addSubview:stateStack];
     [NSLayoutConstraint activateConstraints:@[[stateStack.leadingAnchor constraintEqualToAnchor:statusBox.leadingAnchor constant:7],[stateStack.trailingAnchor constraintEqualToAnchor:statusBox.trailingAnchor constant:-7],[stateStack.topAnchor constraintEqualToAnchor:statusBox.topAnchor constant:4],[stateStack.bottomAnchor constraintEqualToAnchor:statusBox.bottomAnchor constant:-4]]];
     statusBox.isAccessibilityElement=YES;statusBox.accessibilityLabel=state;
     UIStackView *text=rs_stack(@[name,info],YES,4);text.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:photo];[card addSubview:text];[card addSubview:statusBox];
-    toggle.onTintColor=rs_hex(0x25CA91);toggle.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:toggle];
+    toggle.onTintColor=rs_hex(0x25CA91);toggle.tintColor=rs_hex(0x536677);toggle.backgroundColor=rs_hex(0x536677);toggle.layer.cornerRadius=15.5;toggle.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:toggle];
     UIView *divider=[UIView new];divider.backgroundColor=[rs_ice_edge(tone) colorWithAlphaComponent:.28];divider.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:divider];
     NSString *note=[published[@"description"] isKindOfClass:NSString.class]?published[@"description"]:@"";
     if(!note.length)note=rs_tr(@"Descripción disponible en Patch Studio",@"Description managed in Patch Studio");
@@ -585,3 +596,4 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
     return cell;
 }
 @end
+
