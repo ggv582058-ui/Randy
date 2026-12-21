@@ -382,8 +382,10 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
             [mist addAnimation:haze forKey:@"RSMist"];
         }
     }
-    if(rain)for(NSInteger i=0;i<(low?13:26);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
-    if(snow)for(NSInteger i=0;i<(low?13:24);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
+    // Keep the motion visible without keeping fifty translucent layers alive.
+    // Ten rain streaks and twelve flakes stay smooth on older and beta iOS.
+    if(rain)for(NSInteger i=0;i<(low?7:10);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
+    if(snow)for(NSInteger i=0;i<(low?8:12);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
     [CATransaction commit];
 }
 @end
@@ -489,3 +491,4 @@ static UIButton *rs_tab(NSString *title,NSString *symbol,UIColor *accent,BOOL ac
     if(active){UIBackgroundConfiguration *bg=[UIBackgroundConfiguration clearConfiguration];bg.cornerRadius=25;bg.image=rs_crystal_surface(accent,NO,4);bg.imageContentMode=UIViewContentModeScaleToFill;bg.strokeColor=rs_gold();bg.strokeWidth=1;cfg.background=bg;}
     return [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a){if(action)action();}]];
 }
+
