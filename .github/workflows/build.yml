@@ -2,7 +2,7 @@ name: Royal Crystal IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, royal-r12-login-hotfix, royal-r13-login-crash-fix, royal-r14-crystal-storm, royal-r15-owner-studio, royal-r16-top-announcement, royal-r17-server-patches, royal-r18-import-activation, royal-r19-inline-switch, royal-r20-max-navigation]
+    branches: [main, royal-r12-login-hotfix, royal-r13-login-crash-fix, royal-r14-crystal-storm, royal-r15-owner-studio, royal-r16-top-announcement, royal-r17-server-patches, royal-r18-import-activation, royal-r19-inline-switch, royal-r20-max-navigation, royal-r21-session-performance]
     paths:
       - '.github/workflows/build.yml'
       - 'RoyalCrystal/**'
@@ -40,6 +40,8 @@ jobs:
         run: python3 RoyalCrystalDiagnostic/test_r19_switch.py
       - name: Verify R20 MAX and server-name regression
         run: python3 RoyalCrystalDiagnostic/test_r20_max.py
+      - name: Verify R21 session, performance and patch-state UI
+        run: python3 RoyalCrystalDiagnostic/test_r21_session_performance.py
       - name: Apply UI-only changes
         shell: bash
         run: |
@@ -53,14 +55,15 @@ jobs:
         run: |
           chmod +x build.sh
           if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
-          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R20.ipa ./build.sh
-          unzip -tq RANDY_MOD_RS_RoyalCrystal_R20.ipa
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R21.ipa ./build.sh
+          unzip -tq RANDY_MOD_RS_RoyalCrystal_R21.ipa
           mkdir -p ../compiled
-          cp RANDY_MOD_RS_RoyalCrystal_R20.ipa ../compiled/
+          cp RANDY_MOD_RS_RoyalCrystal_R21.ipa ../compiled/
       - name: Upload compiled IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RANDY_MOD_RS_RoyalCrystal_R20
-          path: compiled/RANDY_MOD_RS_RoyalCrystal_R20.ipa
+          name: RANDY_MOD_RS_RoyalCrystal_R21
+          path: compiled/RANDY_MOD_RS_RoyalCrystal_R21.ipa
           if-no-files-found: error
           retention-days: 7
+
