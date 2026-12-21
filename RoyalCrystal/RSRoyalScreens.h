@@ -93,7 +93,28 @@ static NSString *rs_owner_name=nil;
 static NSMutableArray *rs_license_waiters;
 static NSString *rs_redeem_feedback;
 static BOOL rs_redeem_ok;
+static NSTimeInterval rs_last_session_check=0;
+static void rs_clear_cached_license(void){
+    for(NSString *key in @[@"session",@"sessionDeadline",@"licenseExpiry",@"licenseRole",@"licenseDisplayName"])(void)rs_secure_set(key,nil);
+}
+static BOOL rs_restore_cached_license(void){
+    if(rs_license_verified)return YES;
+    NSTimeInterval now=NSDate.date.timeIntervalSince1970;
+    NSString *token=rs_secure_get(@"session");
+    NSTimeInterval deadline=rs_secure_get(@"sessionDeadline").doubleValue;
+    if(!token.length||deadline<=now){if(token.length||deadline>0)rs_clear_cached_license();return NO;}
+    NSTimeInterval expiry=rs_secure_get(@"licenseExpiry").doubleValue;
+    // R20 stored the signed session deadline but not the license expiry. Keep
+    // that valid session open while the first silent server refresh fills it.
+    if(expiry<=now)expiry=deadline;
+    rs_license_verified=YES;rs_license_session_expiry=deadline;rs_license_expiry=expiry;
+    NSString *role=rs_secure_get(@"licenseRole");NSString *name=rs_secure_get(@"licenseDisplayName");
+    rs_owner_verified=[role isEqualToString:@"owner"]&&name.length;rs_owner_name=rs_owner_verified?name:nil;
+    rs_license_status=rs_tr(@"Licencia activa",@"License active");
+    return YES;
+}
 static BOOL rs_license_active(void){
+    if(!rs_license_verified)(void)rs_restore_cached_license();
     NSTimeInterval now=NSDate.date.timeIntervalSince1970;
     return rs_license_verified && rs_license_expiry>now && rs_license_session_expiry>now;
 }
@@ -115,7 +136,17 @@ static NSString *rs_license_summary(void){
 static NSString *rs_next_login(void){
     if(!rs_license_active())return rs_tr(@"Inicia sesión para ver la próxima validación.",@"Sign in to view your next validation.");
     NSDateFormatter *f=[NSDateFormatter new];f.dateStyle=NSDateFormatterMediumStyle;f.timeStyle=NSDateFormatterShortStyle;
-    return [NSString stringWithFormat:rs_tr(@"Volver a ingresar key: %@",@"Re-enter key: %@"),[f stringFromDate:[NSDate dateWithTimeIntervalSince1970:rs_license_session_expiry]]];
+    NSTimeInterval remaining=MAX(0,rs_license_session_expiry-NSDate.date.timeIntervalSince1970);
+    NSInteger days=(NSInteger)floor(remaining/86400.0);NSInteger hours=(NSInteger)floor(fmod(remaining,86400.0)/3600.0);
+    NSString *countdown=days>0?[NSString stringWithFormat:rs_tr(@"%ld d %ld h",@"%ld d %ld h"),(long)days,(long)hours]:[NSString stringWithFormat:rs_tr(@"%ld h",@"%ld h"),(long)hours];
+    return [NSString stringWithFormat:rs_tr(@"Reingresar key en %@ · %@",@"Re-enter key in %@ · %@"),countdown,[f stringFromDate:[NSDate dateWithTimeIntervalSince1970:rs_license_session_expiry]]];
+}
+static NSString *rs_home_license_summary(void){
+    if(!rs_license_active())return rs_tr(@"Ver estado",@"View status");
+    NSTimeInterval remaining=MAX(0,rs_license_session_expiry-NSDate.date.timeIntervalSince1970);
+    NSInteger days=(NSInteger)floor(remaining/86400.0);NSInteger hours=(NSInteger)floor(fmod(remaining,86400.0)/3600.0);
+    NSString *reauth=days>0?[NSString stringWithFormat:rs_tr(@"Key en %ld d %ld h",@"Key in %ld d %ld h"),(long)days,(long)hours]:[NSString stringWithFormat:rs_tr(@"Key en %ld h",@"Key in %ld h"),(long)hours];
+    return [NSString stringWithFormat:@"%@ · %@",rs_license_summary(),reauth];
 }
 static BOOL rs_is_owner(void){return rs_license_active()&&rs_owner_verified&&rs_owner_name.length;}
 static UIView *rs_owner_badge(void){
@@ -171,7 +202,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R20"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R21"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
         if(redeem)[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
@@ -188,19 +219,23 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
                 NSString *newToken=[json[@"token"] isKindOfClass:NSString.class]?json[@"token"]:nil;
                 if(activate&&!redeem&&(!newToken.length||!rs_secure_set(@"session",newToken))){
                     rs_license_verified=NO;rs_license_expiry=0;rs_license_status=rs_tr(@"No se pudo guardar la sesión.",@"Could not save session.");
-                }else{rs_license_verified=YES;rs_owner_verified=[json[@"role"] isEqual:@"owner"]&&[json[@"verified"] boolValue]&&[json[@"display_name"] isKindOfClass:NSString.class];rs_owner_name=rs_owner_verified?[json[@"display_name"] copy]:nil;rs_license_expiry=[json[@"expires_at"] doubleValue];rs_license_session_expiry=[json[@"session_expires_at"] isKindOfClass:NSNumber.class]?MIN(rs_license_expiry,[json[@"session_expires_at"] doubleValue]):rs_license_expiry;rs_license_status=rs_tr(@"Licencia activa",@"License active");(void)rs_secure_set(@"sessionDeadline",[NSString stringWithFormat:@"%.0f",rs_license_session_expiry]);if(redeem){rs_redeem_ok=YES;NSInteger seconds=[json[@"added_seconds"] integerValue];rs_redeem_feedback=[json[@"already_redeemed"] boolValue]?rs_tr(@"Esta key ya se sumó. No se duplicaron los días.",@"This key was already added. Days were not duplicated."):[NSString stringWithFormat:rs_tr(@"Canje exitoso · %@ días restantes",@"Redeemed · %@ days remaining"),rs_license_days()];(void)seconds;}}
+                }else{rs_license_verified=YES;rs_owner_verified=[json[@"role"] isEqual:@"owner"]&&[json[@"verified"] boolValue]&&[json[@"display_name"] isKindOfClass:NSString.class];rs_owner_name=rs_owner_verified?[json[@"display_name"] copy]:nil;rs_license_expiry=[json[@"expires_at"] doubleValue];rs_license_session_expiry=[json[@"session_expires_at"] isKindOfClass:NSNumber.class]?MIN(rs_license_expiry,[json[@"session_expires_at"] doubleValue]):rs_license_expiry;rs_license_status=rs_tr(@"Licencia activa",@"License active");rs_last_session_check=NSDate.date.timeIntervalSince1970;(void)rs_secure_set(@"sessionDeadline",[NSString stringWithFormat:@"%.0f",rs_license_session_expiry]);(void)rs_secure_set(@"licenseExpiry",[NSString stringWithFormat:@"%.0f",rs_license_expiry]);(void)rs_secure_set(@"licenseRole",rs_owner_verified?@"owner":@"member");(void)rs_secure_set(@"licenseDisplayName",rs_owner_name);if(redeem){rs_redeem_ok=YES;NSInteger seconds=[json[@"added_seconds"] integerValue];rs_redeem_feedback=[json[@"already_redeemed"] boolValue]?rs_tr(@"Esta key ya se sumó. No se duplicaron los días.",@"This key was already added. Days were not duplicated."):[NSString stringWithFormat:rs_tr(@"Canje exitoso · %@ días restantes",@"Redeemed · %@ days remaining"),rs_license_days()];(void)seconds;}}
             }else if(redeem){
                 NSString *problem=[json[@"error"] isKindOfClass:NSString.class]?json[@"error"]:@"";
                 rs_redeem_feedback=error||code>=500?rs_tr(@"No se pudo confirmar el canje. Reintenta; no se duplicarán los días.",@"Could not confirm redemption. Retry safely; days will not be duplicated."):rs_license_error(problem);
                 // Preserve the existing session on invalid/rejected keys. The
                 // server separately verifies the current license on resume.
-                if(!error&&code==401){rs_license_verified=NO;rs_license_expiry=0;rs_license_session_expiry=0;rs_license_status=rs_license_error(problem);(void)rs_secure_set(@"session",nil);(void)rs_secure_set(@"sessionDeadline",nil);}
+                if(!error&&code==401){rs_license_verified=NO;rs_license_expiry=0;rs_license_session_expiry=0;rs_license_status=rs_license_error(problem);rs_clear_cached_license();}
             }else{
-                rs_license_verified=NO;
-                rs_license_expiry=0;rs_license_session_expiry=0;
-                if(!error&&(code==401||code==403)&&!activate){(void)rs_secure_set(@"session",nil);(void)rs_secure_set(@"sessionDeadline",nil);}
                 NSString *problem=[json[@"error"] isKindOfClass:NSString.class]?json[@"error"]:@"";
-                rs_license_status=error||code>=500?rs_tr(@"Servidor no disponible. Reintenta.",@"Server unavailable. Try again."):rs_license_error(problem);
+                BOOL rejected=!error&&(code==401||code==403);
+                if(!activate&&!rejected&&(error||code>=500)&&rs_restore_cached_license()){
+                    rs_license_status=rs_tr(@"Licencia activa · verificación pendiente",@"License active · verification pending");
+                }else{
+                    rs_license_verified=NO;rs_license_expiry=0;rs_license_session_expiry=0;
+                    if(!activate&&rejected)rs_clear_cached_license();
+                    rs_license_status=error||code>=500?rs_tr(@"Servidor no disponible. Reintenta.",@"Server unavailable. Try again."):rs_license_error(problem);
+                }
             }
             NSArray *waiting=[rs_license_waiters copy];[rs_license_waiters removeAllObjects];
             if(finished)finished();
@@ -463,7 +498,7 @@ static void rs_open_news(UIViewController *host){
     [super viewDidAppear:animated];rs_attach_atmosphere(self.view);
     if(!_loginStarted){_loginStarted=YES;
         NSString *deadline=rs_secure_get(@"sessionDeadline");
-        if(deadline.length&&deadline.doubleValue<=NSDate.date.timeIntervalSince1970){(void)rs_secure_set(@"session",nil);(void)rs_secure_set(@"sessionDeadline",nil);_loginStatus.superview.hidden=NO;_loginStatus.text=rs_tr(@"Tu sesión venció. Vuelve a iniciar sesión.",@"Your session expired. Sign in again.");}
+        if(deadline.length&&deadline.doubleValue<=NSDate.date.timeIntervalSince1970){rs_clear_cached_license();_loginStatus.superview.hidden=NO;_loginStatus.text=rs_tr(@"Tu sesión venció. Vuelve a iniciar sesión.",@"Your session expired. Sign in again.");}
         if(rs_secure_get(@"session").length)[self rs_loginRestore];
     }
 }
@@ -536,7 +571,7 @@ static void rs_open_news(UIViewController *host){
         typeof(self) me=weakSelf;if(!me||rs_license_busy)return;
         UIAlertController *a=[UIAlertController alertControllerWithTitle:rs_tr(@"Cerrar sesión",@"Sign out") message:rs_tr(@"Conserva tu key actual. Podrás iniciar sesión con otra licencia.",@"Keep your current key. You can sign in with another license.") preferredStyle:UIAlertControllerStyleAlert];
         [a addAction:[UIAlertAction actionWithTitle:rs_tr(@"Cancelar",@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
-        [a addAction:[UIAlertAction actionWithTitle:rs_tr(@"Cerrar sesión",@"Sign out") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x){(void)x;rs_license_verified=NO;rs_license_expiry=0;rs_license_session_expiry=0;rs_owner_verified=NO;rs_owner_name=nil;(void)rs_secure_set(@"session",nil);(void)rs_secure_set(@"sessionDeadline",nil);[weakSelf.navigationController popToRootViewControllerAnimated:NO];}]];
+        [a addAction:[UIAlertAction actionWithTitle:rs_tr(@"Cerrar sesión",@"Sign out") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x){(void)x;rs_license_verified=NO;rs_license_expiry=0;rs_license_session_expiry=0;rs_owner_verified=NO;rs_owner_name=nil;rs_clear_cached_license();[weakSelf.navigationController popToRootViewControllerAnimated:NO];}]];
         [me presentViewController:a animated:YES completion:nil];
     })];
     [self rs_draw];
@@ -667,3 +702,4 @@ static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^li
     };
     return s;
 }
+
