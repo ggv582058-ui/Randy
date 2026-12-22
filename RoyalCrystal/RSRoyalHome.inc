@@ -64,13 +64,15 @@
     NSMutableArray<UIView *> *appearanceItems=[NSMutableArray arrayWithObject:appearance];
     if (rs_enabled(@"RSRoyalAppearanceExpanded",YES)) {
         BOOL more=rs_enabled(@"RSRoyalExtraColors",NO);
-        NSArray *paletteOrder=@[@0,@3,@5,@4,@1,@6,@2,@7,@8,@9,@10,@11];
+        // Keep visible swatches in an intuitive order so the color selected is
+        // the color actually applied: blue, red, green, ice, violet, gold...
+        NSArray *paletteOrder=@[@0,@6,@4,@5,@1,@3,@2,@7,@8,@9,@10,@11];
         NSMutableArray<UIButton *> *swatches=[NSMutableArray new];
         for (NSNumber *index in [paletteOrder subarrayWithRange:NSMakeRange(0,more?12:6)]) {
             NSUInteger i=index.unsignedIntegerValue; UIColor *color=dm_accent_colors()[i];
-            UIButton *sw=[UIButton buttonWithType:UIButtonTypeCustom]; sw.backgroundColor=color; [sw setBackgroundImage:rs_crystal_surface(color,YES,(NSInteger)i+5) forState:UIControlStateNormal]; sw.clipsToBounds=YES; sw.layer.cornerRadius=10; sw.layer.borderColor=UIColor.whiteColor.CGColor; sw.layer.borderWidth=dm_accent_index()==i?2:0.5;
+            UIButton *sw=[UIButton buttonWithType:UIButtonTypeCustom]; sw.backgroundColor=color; [sw setBackgroundImage:rs_crystal_surface(color,YES,(NSInteger)i+5) forState:UIControlStateNormal]; sw.clipsToBounds=YES; sw.layer.cornerRadius=10; sw.layer.borderColor=rs_gold().CGColor; sw.layer.borderWidth=dm_accent_index()==i?2.8:1.25; sw.layer.shadowColor=rs_gold().CGColor; sw.layer.shadowOpacity=dm_accent_index()==i?.48:.16; sw.layer.shadowRadius=5;
             if(dm_accent_index()==i)[sw setImage:[UIImage systemImageNamed:@"checkmark.circle.fill"] forState:UIControlStateNormal];
-            sw.tintColor=UIColor.whiteColor; sw.accessibilityLabel=@[@"Azul eléctrico",@"Violeta",@"Rosa",@"Dorado",@"Esmeralda",@"Azul hielo",@"Rubí",@"Grafito",@"Ámbar solar",@"Violeta hielo",@"Coral",@"Menta polar"][i];
+            sw.tintColor=UIColor.whiteColor; sw.accessibilityLabel=@[@"Azul eléctrico",@"Violeta",@"Rosa",@"Dorado",@"Esmeralda",@"Azul hielo",@"Rojo",@"Grafito",@"Ámbar solar",@"Violeta hielo",@"Coral",@"Menta polar"][i];
             [sw addAction:[UIAction actionWithHandler:^(UIAction *__unused a){dm_set_accent_index(i);refresh();}] forControlEvents:UIControlEventTouchUpInside];
             [swatches addObject:sw];
         }
@@ -83,7 +85,7 @@
         UIButton *expand=[UIButton buttonWithConfiguration:mc primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;rs_set_effect(@"RSRoyalExtraColors",!more);refresh();}]];
         [expand.heightAnchor constraintEqualToConstant:18].active=YES;[appearanceItems addObject:expand];
         NSMutableArray<UIView *> *effects=[NSMutableArray new];
-        NSArray *choices=@[@[rs_tr(@"Nieve",@"Snow"),@"snowflake",@"RSRoyalSnow"],@[rs_tr(@"Rayos",@"Lightning"),@"bolt.fill",@"RSRoyalLightning"],@[rs_tr(@"Lluvia",@"Rain"),@"drop.fill",@"RSRoyalRain"]];
+        NSArray *choices=@[@[rs_tr(@"Nieve",@"Snow"),@"snowflake",@"RSRoyalSnow"],@[rs_tr(@"Rayos",@"Lightning"),@"bolt.fill",@"RSRoyalLightning"],@[rs_tr(@"Lluvia",@"Rain"),@"drop.fill",@"RSRoyalRain"],@[rs_tr(@"Fondo",@"Background"),@"photo.fill",@"RSRoyalBackground"]];
         for(NSArray *choice in choices) {
             NSString *key=choice[2]; BOOL on=rs_enabled(key,YES);
             UIView *tile=[UIView new];rs_glass(tile,on?accent:rs_hex(0x526174),12);
@@ -92,15 +94,15 @@
             [toggle addAction:[UIAction actionWithHandler:^(UIAction *sender){
                 BOOL enabled=((UISwitch *)sender.sender).on;rs_set_effect(key,enabled);
                 weakTile.layer.borderColor=[rs_ice_edge(enabled?accent:rs_hex(0x526174)) colorWithAlphaComponent:.78].CGColor;
-                rs_attach_atmosphere(weakSelf.navigationController.view);
+                if([key isEqualToString:@"RSRoyalBackground"])refresh(); else rs_attach_atmosphere(weakSelf.navigationController.view);
             }] forControlEvents:UIControlEventValueChanged];
             UILabel *label=rs_label(choice[0],11,UIFontWeightSemibold);
-            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0xC48AFF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54F8E9):rs_hex(0xA3EFFF));symbol.contentMode=UIViewContentModeScaleAspectFit;
+            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0xC48AFF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54F8E9):([key isEqualToString:@"RSRoyalBackground"]?rs_gold():rs_hex(0xA3EFFF)));symbol.contentMode=UIViewContentModeScaleAspectFit;
             UIStackView *heading=rs_stack(@[symbol,label],NO,4);heading.alignment=UIStackViewAlignmentCenter;[symbol.widthAnchor constraintEqualToConstant:14].active=YES;[symbol.heightAnchor constraintEqualToConstant:15].active=YES;
             UIStackView *inner=rs_stack(@[heading,toggle],YES,0);inner.alignment=UIStackViewAlignmentCenter;inner.translatesAutoresizingMaskIntoConstraints=NO;[tile addSubview:inner];
             [NSLayoutConstraint activateConstraints:@[[inner.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],[inner.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor]]];[effects addObject:tile];
         }
-        UIStackView *fx=rs_stack(effects,NO,5);fx.distribution=UIStackViewDistributionFillEqually;[fx.heightAnchor constraintEqualToConstant:51].active=YES;[appearanceItems addObject:fx];
+        UIStackView *fx=rs_stack(effects,NO,5);fx.distribution=UIStackViewDistributionFillEqually;[fx.heightAnchor constraintEqualToConstant:58].active=YES;[appearanceItems addObject:fx];
     }
     [items addObject:rs_panel(appearanceItems,accent)];
     UIStackView *links=rs_stack(@[
@@ -201,6 +203,15 @@
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"ticket.fill",rs_gold(),^{[weakSelf rs_openLicense];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
+    BOOL backgroundOn=rs_enabled(@"RSRoyalBackground",YES);
+    UIView *backgroundTile=[UIView new];rs_glass(backgroundTile,backgroundOn?accent:rs_hex(0x526174),15);
+    UILabel *backgroundTitle=rs_label(rs_tr(@"Fondo Crystal",@"Crystal background"),14,UIFontWeightBold);
+    UILabel *backgroundSub=rs_multiline(rs_tr(@"Activa o desactiva el fondo visual de la app",@"Turn the app background on or off"),11,rs_hex(0xA9CFE5));
+    UISwitch *backgroundSwitch=[UISwitch new];backgroundSwitch.on=backgroundOn;backgroundSwitch.onTintColor=accent;
+    [backgroundSwitch addAction:[UIAction actionWithHandler:^(UIAction *a){BOOL on=((UISwitch *)a.sender).on;rs_set_effect(@"RSRoyalBackground",on);profile.view.backgroundColor=rs_hex(0x040E1B);for(UIView *v in profile.view.subviews)if([v isKindOfClass:UIImageView.class])v.hidden=!on;} ] forControlEvents:UIControlEventValueChanged];
+    UIStackView *backgroundCopy=rs_stack(@[backgroundTitle,backgroundSub],YES,3);UIStackView *backgroundRow=rs_stack(@[backgroundCopy,backgroundSwitch],NO,10);backgroundRow.alignment=UIStackViewAlignmentCenter;backgroundRow.translatesAutoresizingMaskIntoConstraints=NO;[backgroundTile addSubview:backgroundRow];
+    [NSLayoutConstraint activateConstraints:@[[backgroundRow.topAnchor constraintEqualToAnchor:backgroundTile.topAnchor constant:12],[backgroundRow.bottomAnchor constraintEqualToAnchor:backgroundTile.bottomAnchor constant:-12],[backgroundRow.leadingAnchor constraintEqualToAnchor:backgroundTile.leadingAnchor constant:14],[backgroundRow.trailingAnchor constraintEqualToAnchor:backgroundTile.trailingAnchor constant:-14]]];
+    [profile.body addArrangedSubview:backgroundTile];
     // App settings are available only through the approved owner/web tools.
     // Do not open the legacy configuration browser from the profile.
 
