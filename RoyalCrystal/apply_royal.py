@@ -62,7 +62,7 @@ lang=sub_once(lang,'    cell.contentConfiguration = c;', """    c.textProperties
     cell.tintColor=dm_accent_color();cell.contentConfiguration = c;dm_style_cell(cell);""")
 m=m[:lang_start]+lang+m[lang_end:]
 d=styling.read_text()
-d=d.replace('0.04 green:0.52 blue:1.00','0.07 green:0.57 blue:1.00',1).replace('0.49 green:0.36 blue:1.00','0.60 green:0.35 blue:1.00',1).replace('1.00 green:0.62 blue:0.04','0.98 green:0.79 blue:0.38',1).replace('0.19 green:0.82 blue:0.35','0.08 green:0.86 blue:0.63',1).replace('0.25 green:0.78 blue:0.88','0.20 green:0.91 blue:1.00',1).replace('1.00 green:0.27 blue:0.23','0.98 green:0.20 blue:0.42',1)
+d=d.replace('0.04 green:0.52 blue:1.00','0.07 green:0.57 blue:1.00',1).replace('0.49 green:0.36 blue:1.00','0.60 green:0.35 blue:1.00',1).replace('1.00 green:0.62 blue:0.04','0.98 green:0.79 blue:0.38',1).replace('0.19 green:0.82 blue:0.35','0.08 green:0.86 blue:0.63',1).replace('0.25 green:0.78 blue:0.88','0.20 green:0.91 blue:1.00',1).replace('1.00 green:0.27 blue:0.23','0.98 green:0.12 blue:0.12',1)
 # Add more accent colors (original eight indices remain stable).
 d=sub_once(d,'            [UIColor colorWithRed:0.56 green:0.56 blue:0.58 alpha:1],   // grafito',"""            [UIColor colorWithRed:0.56 green:0.56 blue:0.58 alpha:1],   // grafito
             [UIColor colorWithRed:1.00 green:0.53 blue:0.14 alpha:1],
@@ -81,7 +81,8 @@ d=sub_once(d,'@implementation DMGradientView\n','@implementation DMGradientView 
 prefix, sep, rest = d.partition('@implementation DMHeroView')
 assert sep
 d=prefix
-d=sub_once(d,'        [self dm_recolor];\n    }\n    return self;\n}\n- (void)dm_recolor\n{\n    UIColor *accent', '        _rsBackdrop=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];\n        _rsBackdrop.frame=self.bounds; _rsBackdrop.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;\n        _rsBackdrop.contentMode=UIViewContentModeScaleAspectFill; _rsBackdrop.clipsToBounds=YES; _rsBackdrop.userInteractionEnabled=NO;\n        [self addSubview:_rsBackdrop]; [self dm_recolor];\n    }\n    return self;\n}\n- (void)dm_recolor\n{\n    _rsBackdrop.alpha=self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight?.10:.66;\n    UIColor *accent')
+d=sub_once(d,'        [self dm_recolor];\n    }\n    return self;\n}\n- (void)dm_recolor\n{\n    UIColor *accent', '        _rsBackdrop=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];\n        _rsBackdrop.frame=self.bounds; _rsBackdrop.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;\n        _rsBackdrop.contentMode=UIViewContentModeScaleAspectFill; _rsBackdrop.clipsToBounds=YES; _rsBackdrop.userInteractionEnabled=NO;\n        [self addSubview:_rsBackdrop]; [self dm_recolor];\n    }\n    return self;\n}\n- (void)dm_recolor\n{\n    BOOL rsBackground=[NSUserDefaults.standardUserDefaults objectForKey:@"RSRoyalBackground"]==nil||[NSUserDefaults.standardUserDefaults boolForKey:@"RSRoyalBackground"];
+    _rsBackdrop.alpha=rsBackground?(self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight?.10:.66):0;\n    UIColor *accent')
 d+=sep+rest
 d=sub_once(d, '        c.backgroundConfiguration = bg;', '        if(c.traitCollection.userInterfaceStyle==UIUserInterfaceStyleDark){\n            bg.visualEffect=nil; bg.image=[UIImage imageNamed:@"RSRoyalSubBG.jpg"];\n            bg.imageContentMode=UIViewContentModeScaleAspectFill;\n            bg.backgroundColor=[UIColor colorWithRed:.025 green:.08 blue:.14 alpha:1];\n            bg.strokeColor=[dm_accent_color() colorWithAlphaComponent:.65];\n            bg.strokeWidth=1;bg.cornerRadius=17;\n        }\n        c.backgroundConfiguration = bg;')
 
