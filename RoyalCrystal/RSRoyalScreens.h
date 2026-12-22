@@ -610,7 +610,7 @@ static void rs_open_news(UIViewController *host){
 
 static RSRoyalScreen *rs_device_screen(NSString *device){
     RSRoyalScreen *screen=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Versiones iOS",@"iOS information")];
-    (void)screen.view;UIColor *accent=dm_accent_color();
+    (void)screen.view;
     NSString *version=UIDevice.currentDevice.systemVersion;
     NSString *name=[[device componentsSeparatedByString:@" ("] firstObject]?:UIDevice.currentDevice.model;
     NSString *idfv=UIDevice.currentDevice.identifierForVendor.UUIDString?:rs_tr(@"No disponible",@"Unavailable");
