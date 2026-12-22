@@ -192,7 +192,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     online.enabled=NO;
     online.accessibilityLabel=rs_tr(@"Los parches del servidor se muestran abajo",@"Server patches are shown below");
     [online.heightAnchor constraintEqualToConstant:47].active=YES;
-    _rsServerPatches=rs_stack(@[rs_multiline(rs_tr(@"Cargando parches del servidor…",@"Loading server patches…"),13,rs_hex(0xA7DFFF))],YES,10);
+    _rsServerPatches=rs_stack(@[rs_multiline(rs_tr(@"Sincronizando Patch Studio…",@"Syncing Patch Studio…"),13,rs_hex(0xA7DFFF))],YES,10);
     UILabel *cloudTitle=rs_label(rs_tr(@"PARCHES DEL SERVIDOR",@"SERVER PATCHES"),15,UIFontWeightHeavy);
     cloudTitle.textColor=rs_hex(0x6ED6FF);
     UIView *panel=rs_panel(@[head,button,online,cloudTitle,_rsServerPatches],tone);
@@ -202,6 +202,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     self.tableView.tableHeaderView=header;
     [self rs_sizeServerHeader];
     [self reloadPatches];
+    // Start the cloud lookup immediately instead of leaving the header stuck
+    // on a waiting label until the next appearance callback.
+    [self rs_refreshCloudMetadata];
 }
 - (void)rs_sizeServerHeader {
     UIView *header=self.tableView.tableHeaderView;
@@ -376,7 +379,8 @@ static NSData *rs_photo_thumbnail(NSURL *url){
                 [me->_rsServerPatches removeArrangedSubview:view];[view removeFromSuperview];
             }
             if(!response){
-                [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"No se pudo conectar al servidor. Reabre el catálogo para reintentar.",@"Cannot connect to server. Reopen catalog to retry."),13,rs_hex(0xFFC688))];
+                UILabel *offline=rs_multiline(rs_tr(@"Patch Studio no respondió. Puedes seguir usando tus parches locales y reabrir el catálogo para reintentar.",@"Patch Studio did not respond. Local patches remain available; reopen the catalog to retry."),13,rs_hex(0xFFC688));
+                [me->_rsServerPatches addArrangedSubview:rs_login_glass(@[offline])];
                 me->_rsCloudFetchedAt=0;
             }else if(!items.count){
                 [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Aún no hay parches publicados para esta edición.",@"No patches published for this edition yet."),13,rs_hex(0xC0DBEB))];
