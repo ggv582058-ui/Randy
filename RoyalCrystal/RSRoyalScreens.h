@@ -145,8 +145,11 @@ static NSString *rs_home_license_summary(void){
     if(!rs_license_active())return rs_tr(@"Ver estado",@"View status");
     NSTimeInterval remaining=MAX(0,rs_license_session_expiry-NSDate.date.timeIntervalSince1970);
     NSInteger days=(NSInteger)floor(remaining/86400.0);NSInteger hours=(NSInteger)floor(fmod(remaining,86400.0)/3600.0);
-    NSString *reauth=days>0?[NSString stringWithFormat:rs_tr(@"Key en %ld d %ld h",@"Key in %ld d %ld h"),(long)days,(long)hours]:[NSString stringWithFormat:rs_tr(@"Key en %ld h",@"Key in %ld h"),(long)hours];
-    return [NSString stringWithFormat:@"%@ · %@",rs_license_summary(),reauth];
+    NSString *reauth=days>0?[NSString stringWithFormat:rs_tr(@"Key %ldd %ldh",@"Key %ldd %ldh"),(long)days,(long)hours]:[NSString stringWithFormat:rs_tr(@"Key %ldh",@"Key %ldh"),(long)hours];
+    NSString *daysText=rs_license_summary();
+    NSScanner *scan=[NSScanner scannerWithString:daysText];NSInteger licenseDays=0;
+    if([scan scanInteger:&licenseDays])return [NSString stringWithFormat:rs_tr(@"%ldd restantes · %@",@"%ldd left · %@"),(long)licenseDays,reauth];
+    return [NSString stringWithFormat:@"%@ · %@",daysText,reauth];
 }
 static BOOL rs_is_owner(void){return rs_license_active()&&rs_owner_verified&&rs_owner_name.length;}
 static UIView *rs_owner_badge(void){
@@ -202,7 +205,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R21"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R22"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
         if(redeem)[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}

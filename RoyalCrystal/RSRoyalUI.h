@@ -178,10 +178,13 @@ static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, 
     cfg.contentInsets = NSDirectionalEdgeInsetsMake(9, 13, 9, featured?38:10);
     cfg.baseForegroundColor = UIColor.whiteColor;
     cfg.titleTextAttributesTransformer = ^NSDictionary *(NSDictionary *incoming) {
-        NSMutableDictionary *a = [incoming mutableCopy]; a[NSFontAttributeName] = featured?([UIFont fontWithName:@"Georgia-Bold" size:23]?:[UIFont boldSystemFontOfSize:23]):[UIFont systemFontOfSize:15 weight:UIFontWeightBold]; return a;
+        NSMutableDictionary *a = [incoming mutableCopy];
+        a[NSFontAttributeName] = featured?([UIFont fontWithName:@"Georgia-Bold" size:23]?:[UIFont boldSystemFontOfSize:23]):[UIFont systemFontOfSize:15 weight:UIFontWeightHeavy];
+        a[NSForegroundColorAttributeName]=featured?UIColor.whiteColor:rs_ice_edge(accent);
+        return a;
     };
     cfg.subtitleTextAttributesTransformer = ^NSDictionary *(NSDictionary *incoming) {
-        NSMutableDictionary *a = [incoming mutableCopy]; a[NSFontAttributeName] = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium]; a[NSForegroundColorAttributeName] = [UIColor.whiteColor colorWithAlphaComponent:0.76]; return a;
+        NSMutableDictionary *a = [incoming mutableCopy]; a[NSFontAttributeName] = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold]; a[NSForegroundColorAttributeName] = [UIColor.whiteColor colorWithAlphaComponent:0.91]; return a;
     };
     UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
     background.backgroundColor = [rs_hex(0x073359) colorWithAlphaComponent:0.97];
@@ -287,8 +290,9 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
     UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){
         CGContextRef c=ctx.CGContext;CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
         CGContextSaveGState(c);if(side){CGContextTranslateCTM(c,116,0);CGContextScaleCTM(c,-1,1);}
-        UIColor *tint=rs_ice_edge(accent);rs_glow(c,space,CGPointMake(21,77),60,tint,.15);
-        // Thin branching filaments with uneven segments and soft blue-white cores.
+        UIColor *tint=side?rs_hex(0xFFD98A):rs_hex(0x6FE3FF);rs_glow(c,space,CGPointMake(21,77),72,tint,.25);
+        // More branches are drawn into the same cached bitmap: stronger storm,
+        // without adding extra animated layers.
         CGPoint nodes[]={CGPointMake(12,-5),CGPointMake(32,47),CGPointMake(17,87),CGPointMake(53,128),CGPointMake(34,184),CGPointMake(64,221),CGPointMake(39,263),CGPointMake(59,321),CGPointMake(48,361)};
         CGMutablePathRef trunk=CGPathCreateMutable();
         for(int i=0;i<8;i++)rs_bolt_path(trunk,nodes[i],nodes[i+1],319+side*23+i*17,8+(i%3)*4,6);
@@ -296,8 +300,10 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
         for(int i=1;i<8;i++){
             CGPoint origin=nodes[i],end=CGPointMake(i%2?96:5,origin.y+28+(i%3)*8);CGMutablePathRef twig=CGPathCreateMutable();
             rs_bolt_path(twig,origin,end,80+side*9+i*12,11,8);
-            if(i%2){CGPoint branch=CGPointMake((origin.x+end.x)*.5,(origin.y+end.y)*.5);rs_bolt_path(twig,branch,CGPointMake(109,end.y-8),121+i,8,5);}
-            rs_neon_path(c,twig,tint,.55,.64);CGPathRelease(twig);
+            CGPoint branch=CGPointMake((origin.x+end.x)*.5,(origin.y+end.y)*.5);
+            rs_bolt_path(twig,branch,CGPointMake(i%2?109:3,end.y-8),121+i,9,5);
+            if(i%3==0)rs_bolt_path(twig,CGPointMake(origin.x,origin.y+8),CGPointMake(i%2?3:110,origin.y+48),211+i,7,4);
+            rs_neon_path(c,twig,tint,.72,.78);CGPathRelease(twig);
         }
         CGContextRestoreGState(c);CGColorSpaceRelease(space);
     }];[images setObject:im forKey:key cost:(NSUInteger)(im.size.width*im.size.height*im.scale*im.scale*4)];return im;
@@ -363,8 +369,8 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
         for(NSInteger i=0;i<2;i++){
             UIImage *im=rs_weather_lightning(i,accent);CALayer *layer=[CALayer layer];layer.contents=(__bridge id)im.CGImage;layer.contentsScale=im.scale;
             CGFloat lw=MIN(w*.29,120),lh=MIN(h*.60,470);
-            layer.frame=CGRectMake(i?w-lw:0,i?h*.40:0,lw,lh);layer.opacity=reduced?.34:.17;[self.layer addSublayer:layer];
-            if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.14,@.19,@.95,@.28,@.14,@.14];pulse.keyTimes=@[@0,@.18,@.34,@.58,@.72,@1];pulse.duration=(low?12:7.8)+i*3.1;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RSGlow"];}
+            layer.frame=CGRectMake(i?w-lw:0,i?h*.40:0,lw,lh);layer.opacity=reduced?.44:.26;[self.layer addSublayer:layer];
+            if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.22,@.34,@1,@.40,@.23,@.22];pulse.keyTimes=@[@0,@.17,@.31,@.48,@.70,@1];pulse.duration=(low?11:7.2)+i*2.7;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RSGlow"];}
         }
     }
     // A single slow gradient makes moving mist without another bitmap redraw.
@@ -374,18 +380,32 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
                       (id)[rs_hex(0x64BDFF) colorWithAlphaComponent:.035].CGColor,
                       (id)[rs_hex(0xA5DFFF) colorWithAlphaComponent:.11].CGColor];
         mist.startPoint=CGPointMake(0,0);mist.endPoint=CGPointMake(0,1);
-        mist.opacity=low?.45:.65;[self.layer addSublayer:mist];
+        mist.opacity=low?.38:.58;[self.layer addSublayer:mist];
         if(!reduced&&!low){
             CABasicAnimation *haze=[CABasicAnimation animationWithKeyPath:@"opacity"];
-            haze.fromValue=@.35;haze.toValue=@.8;haze.duration=8.2;
+            haze.fromValue=@.30;haze.toValue=@.70;haze.duration=9.4;
             haze.autoreverses=YES;haze.repeatCount=HUGE_VALF;
             [mist addAnimation:haze forKey:@"RSMist"];
         }
+        // One lightweight cloud/fog bank. Position/opacity animation is GPU-side
+        // and replaces adding many translucent particle views.
+        CAGradientLayer *cloud=[CAGradientLayer layer];
+        cloud.frame=CGRectInset(self.bounds,-w*.18,0);
+        cloud.colors=@[(id)[rs_hex(0xD8F4FF) colorWithAlphaComponent:0].CGColor,
+                       (id)[rs_hex(0xB7E7FF) colorWithAlphaComponent:.09].CGColor,
+                       (id)[rs_hex(0x7ECFFF) colorWithAlphaComponent:.025].CGColor,
+                       (id)[rs_hex(0xD8F4FF) colorWithAlphaComponent:0].CGColor];
+        cloud.locations=@[@0,@.34,@.67,@1];cloud.startPoint=CGPointMake(0,.52);cloud.endPoint=CGPointMake(1,.48);
+        cloud.opacity=low?.30:.52;[self.layer addSublayer:cloud];
+        if(!reduced&&!low){
+            CABasicAnimation *drift=[CABasicAnimation animationWithKeyPath:@"transform.translation.x"];
+            drift.fromValue=@(-w*.10);drift.toValue=@(w*.10);drift.duration=13.5;drift.autoreverses=YES;drift.repeatCount=HUGE_VALF;
+            [cloud addAnimation:drift forKey:@"RSCloudDrift"];
+        }
     }
-    // Keep the motion visible without keeping fifty translucent layers alive.
-    // Ten rain streaks and twelve flakes stay smooth on older and beta iOS.
-    if(rain)for(NSInteger i=0;i<(low?7:10);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
-    if(snow)for(NSInteger i=0;i<(low?8:12);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
+    // Fewer but brighter particles keep the storm readable while reducing lag.
+    if(rain)for(NSInteger i=0;i<(low?6:8);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
+    if(snow)for(NSInteger i=0;i<(low?7:10);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
     [CATransaction commit];
 }
 @end

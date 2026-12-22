@@ -19,7 +19,9 @@
     // Announcement is the first card on Inicio, above the dragon hero.
     // Its content only comes from an actually published server announcement.
     NSString *cachedHeadline=[NSUserDefaults.standardUserDefaults stringForKey:@"RSRoyalAnnouncementTitle"]?:@"";
-    UIButton *announcement=rs_card(cachedHeadline.length?cachedHeadline:rs_tr(@"Novedades RS",@"RS announcements"),cachedHeadline.length?rs_tr(@"Toca para ver el comunicado",@"Tap to read the announcement"):rs_tr(@"Abre Novedades",@"Open News"),@"megaphone.fill",accent,YES,^{rs_open_news(weakSelf);});
+    UIColor *announcementTone=rs_hex(0x42C8FF);
+    UIButton *announcement=rs_card(cachedHeadline.length?cachedHeadline:rs_tr(@"Novedades RS",@"RS announcements"),cachedHeadline.length?rs_tr(@"Toca para ver el comunicado",@"Tap to read the announcement"):rs_tr(@"Abre Novedades",@"Open News"),@"megaphone.fill",announcementTone,YES,^{rs_open_news(weakSelf);});
+    announcement.layer.shadowColor=announcementTone.CGColor;announcement.layer.shadowOpacity=.22;announcement.layer.shadowRadius=9;
     NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:66];announcementHeight.priority=999;announcementHeight.active=YES;
     [items addObject:announcement];
     UIView *hero=rs_hero(wq_device_line(),accent,nil,^{rs_open_news(weakSelf);});
@@ -228,7 +230,7 @@
     ]];
     // Mask scrolling content from the system status-bar area without intercepting touches.
     UIVisualEffectView *cover=[[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];
-    cover.backgroundColor=[dm_accent_color() colorWithAlphaComponent:.045];
+    cover.backgroundColor=[rs_hex(0x061A2C) colorWithAlphaComponent:.10];
     cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
     rs_attach_atmosphere(host);

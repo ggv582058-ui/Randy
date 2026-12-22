@@ -262,15 +262,16 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             }];
         }else [me applyToggle:switchView.isOn patch:patch password:nil sender:switchView];
     }] forControlEvents:UIControlEventValueChanged];
-    UILabel *switchTitle=rs_multiline(installed?rs_tr(@"RS MOD · Listo para activar",@"RS MOD · Ready to activate"):rs_tr(@"Importa para activar",@"Import before activating"),12,rs_hex(0xB9E9FF));
+    NSString *switchText=installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Importa para activar",@"Import before activating");
+    UILabel *switchTitle=rs_multiline(switchText,12,installed&&installed.isApplied?rs_hex(0x54D4FF):rs_hex(0xB9E9FF));
+    switchTitle.font=[UIFont systemFontOfSize:12 weight:UIFontWeightBold];
     UIStackView *switchRow=rs_stack(@[switchTitle,toggle],NO,8);
     switchRow.alignment=UIStackViewAlignmentCenter;
-    UILabel *status=rs_multiline(installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Aún no importado",@"Not yet imported"),12,rs_hex(0x6BCBFF));
-    __weak UILabel *weakStatus=status;
+    __weak UILabel *weakStatus=switchTitle;
     UIButton *save=rs_action(installed?rs_tr(@"Volver a importar",@"Import again"):rs_tr(@"Descargar e importar",@"Download and import"),
         [NSString stringWithFormat:@"%.2f MB",[item[@"byte_size"] doubleValue]/1048576],
         @"arrow.down.circle.fill",rs_hex(0x49C5FF),^{[weakSelf rs_downloadServerPatch:item message:message toggle:weakToggle status:weakStatus];});
-    return rs_login_glass(@[heading,save,switchRow,status,message]);
+    return rs_login_glass(@[heading,save,switchRow,message]);
 }
 - (void)rs_downloadServerPatch:(NSDictionary *)item message:(UILabel *)message toggle:(UISwitch *)toggle status:(UILabel *)status {
     NSString *token=rs_secure_get(@"session"),*identifier=item[@"id"],*sha=item[@"sha256"];
@@ -327,6 +328,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             toggle.enabled=YES;
             toggle.on=imported.isApplied;
             status.text=imported.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED");
+            status.textColor=imported.isApplied?rs_hex(0x54D4FF):rs_hex(0xB9E9FF);
             [me reloadPatches];
             message.text=rs_tr(@"✓ Importado. Usa el interruptor de esta misma tarjeta.",@"✓ Imported. Use the switch on this card.");
             message.hidden=NO;
@@ -497,11 +499,14 @@ contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoin
             if(added.count){if(added.count==1&&!rs_collection_for(added.firstObject).length)rs_collection_set(added.firstObject,_edition);_importBaseline=nil;}
         }else _importBaseline=nil;
     }
+    NSDictionary *remoteMap=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};
+    NSSet *remotePackages=[NSSet setWithArray:remoteMap.allValues];
     NSMutableArray<WQPatchItem *> *visible=[NSMutableArray new];NSUInteger unassigned=0;
     for(WQPatchItem *item in all){
         NSString *group=rs_collection_for(item);
-        if([group isEqualToString:_edition])[visible addObject:item];
-        if(!group.length)unassigned++;
+        BOOL representedByServerCard=item.packageID.length&&[remotePackages containsObject:item.packageID];
+        if([group isEqualToString:_edition]&&!representedByServerCard)[visible addObject:item];
+        if(!group.length&&!representedByServerCard)unassigned++;
     }
     self.patches=visible;
     _summary.text=[NSString stringWithFormat:rs_tr(@"%lu en este catálogo · %lu sin asignar",@"%lu in this catalog · %lu unassigned"),(unsigned long)visible.count,(unsigned long)unassigned];
