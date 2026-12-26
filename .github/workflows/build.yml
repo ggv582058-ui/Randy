@@ -35,14 +35,14 @@ jobs:
         run: |
           chmod +x build.sh
           if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
-          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R25.ipa ./build.sh
-          unzip -tq RANDY_MOD_RS_RoyalCrystal_R25.ipa
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R26.ipa ./build.sh
+          unzip -tq RANDY_MOD_RS_RoyalCrystal_R26.ipa
           mkdir -p ../compiled
-          cp RANDY_MOD_RS_RoyalCrystal_R25.ipa ../compiled/
+          cp RANDY_MOD_RS_RoyalCrystal_R26.ipa ../compiled/
       - name: Upload compiled IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RANDY_MOD_RS_RoyalCrystal_R25
-          path: compiled/RANDY_MOD_RS_RoyalCrystal_R25.ipa
+          name: RANDY_MOD_RS_RoyalCrystal_R26
+          path: compiled/RANDY_MOD_RS_RoyalCrystal_R26.ipa
           if-no-files-found: error
           retention-days: 7
