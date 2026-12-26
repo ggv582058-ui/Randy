@@ -148,10 +148,10 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSString *identifier=activate?rs_installation_id():nil;
     if(activate&&!identifier.length){rs_license_status=rs_tr(@"No se pudo guardar la identidad segura.",@"Could not save secure identity.");if(finished)finished();return;}
     NSURL *url=[NSURL URLWithString:redeem?@"https://randy-control-panel.onrender.com/v1/redeem":(activate?@"https://randy-control-panel.onrender.com/v1/activate":@"https://randy-control-panel.onrender.com/v1/session")];
-    NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
+    NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:8];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R11"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R12"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
         if(redeem)[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
