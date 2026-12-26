@@ -488,7 +488,6 @@ static NSString *rs_display_ipe(void){
     return version.length?[NSString stringWithFormat:@"RS MOD v%@",version]:@"RS MOD";
 }
 static UIView *rs_device_identity_panel(void){
-    UIColor *accent=dm_accent_color();
     UILabel *title=rs_heading(rs_tr(@"Información del dispositivo",@"Device information"));
     UILabel *udid=rs_multiline([NSString stringWithFormat:@"UDID: %@",rs_display_udid()],13,UIColor.whiteColor);
     UILabel *ipe=rs_multiline([NSString stringWithFormat:@"IPE (Actual): %@",rs_display_ipe()],13,rs_gold());
