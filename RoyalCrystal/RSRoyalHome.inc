@@ -20,8 +20,8 @@
         [weakSelf rs_openProfile];
     },^{rs_open_news(weakSelf);});
     [items addObject:hero];
-    UIButton *announcement=rs_card(rs_tr(@"Comunicado RS",@"RS announcement"),@"",@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
-    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=YES;[items addObject:announcement];
+    UIButton *announcement=rs_card(rs_tr(@"Novedades RS",@"RS news"),rs_tr(@"Abrir anuncios del servidor",@"Open server announcements"),@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
+    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=NO;[announcement.heightAnchor constraintEqualToConstant:68].active=YES;[items addObject:announcement];
     if(rs_is_owner())[items addObject:rs_owner_badge()];
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
@@ -183,7 +183,7 @@
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
     RSRoyalScreen *profile=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     UILabel *heading=rs_imperial_title(@"RANDY MOD RS",24);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
-    UIImageView *profileLogo=rs_logo_view(71);rs_cloud_art(@"brand",profileLogo,nil);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
+    UIImageView *profileLogo=rs_logo_view(71);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
     [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_imperial_divider(),rs_owner_badge()])];
     UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x91D8FF));
     UILabel *days=rs_imperial_title(rs_license_days(),52);days.textColor=rs_gold();
