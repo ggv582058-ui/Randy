@@ -399,14 +399,10 @@ static void rs_attach_atmosphere(UIView *host) {
     mask.locations=@[@0,@.90,@.96,@1];self.layer.mask=mask;
 }
 @end
-static void rs_cloud_art(NSString *key, UIImageView *view, UILabel *caption);
-
 static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void), void (^news)(void)) {
     UIView *hero=[UIView new];hero.backgroundColor=UIColor.clearColor;hero.clipsToBounds=NO;
     UIImageView *image=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
-    image.contentMode=UIViewContentModeScaleAspectFill;image.clipsToBounds=YES;image.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:image];
-    // The hero photo is controlled from the RS web panel; bundled art remains the fallback.
-    rs_cloud_art(@"brand",image,nil);
+    image.contentMode=UIViewContentModeScaleAspectFit;image.clipsToBounds=YES;image.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:image];
     UILabel *title=rs_label(@"RANDY MOD RS",29,UIFontWeightHeavy);title.textAlignment=NSTextAlignmentCenter;
     title.font=[UIFont fontWithName:@"Georgia-Bold" size:30]?:[UIFont systemFontOfSize:29 weight:UIFontWeightHeavy];
     UIGraphicsImageRenderer *metal=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(1,36)];
