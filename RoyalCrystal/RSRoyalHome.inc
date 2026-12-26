@@ -127,7 +127,6 @@
     (void)note;
     UINavigationController *nav=self.navigationController;
     if(!nav.view.window||nav.presentedViewController||nav.topViewController.presentedViewController)return;
-    if(!rs_license_active()){[self rs_showLoginIfRequired];return;}
     __weak typeof(self) weakSelf=self;
     rs_license_request(nil,^{typeof(self) me=weakSelf;if(!me)return;[me rs_showLoginIfRequired];if(rs_license_active()&&me.navigationController.topViewController==me)me.tableView.tableHeaderView=[me homeHeader];});
 }
