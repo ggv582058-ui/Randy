@@ -151,7 +151,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:8];
     if(activate){
         request.HTTPMethod=@"POST";[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R26"};
+        NSDictionary *body=@{@"key":key,@"device_id":identifier,@"model":UIDevice.currentDevice.model,@"os_version":UIDevice.currentDevice.systemVersion,@"app_name":@"RANDY MOD RS",@"app_version":@"Royal Crystal R27"};
         request.HTTPBody=[NSJSONSerialization dataWithJSONObject:body options:0 error:NULL];
         if(redeem)[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
     }else{[request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
@@ -478,25 +478,6 @@ static void rs_open_news(UIViewController *host){
 }
 @end
 
-static NSString *rs_display_udid(void){
-    NSString *value=UIDevice.currentDevice.identifierForVendor.UUIDString;
-    return value.length?value:rs_tr(@"No disponible",@"Unavailable");
-}
-static NSString *rs_display_ipe(void){
-    NSString *version=NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"];
-    if(!version.length)version=NSBundle.mainBundle.infoDictionary[@"CFBundleVersion"];
-    return version.length?[NSString stringWithFormat:@"RS MOD v%@",version]:@"RS MOD";
-}
-static UIView *rs_device_identity_panel(void){
-    UILabel *title=rs_heading(rs_tr(@"Información del dispositivo",@"Device information"));
-    UILabel *udid=rs_multiline([NSString stringWithFormat:@"UDID: %@",rs_display_udid()],13,UIColor.whiteColor);
-    UILabel *ipe=rs_multiline([NSString stringWithFormat:@"IPE (Actual): %@",rs_display_ipe()],13,rs_gold());
-    UILabel *note=rs_multiline(rs_tr(@"Identificador disponible para esta instalación",@"Identifier available for this installation"),11,rs_hex(0xA8C8DC));
-    UIView *panel=rs_login_glass(@[title,rs_imperial_divider(),udid,ipe,note]);
-    panel.layer.borderColor=[rs_gold() colorWithAlphaComponent:.88].CGColor;
-    panel.layer.borderWidth=1.6;
-    return panel;
-}
 @interface RSRoyalLicenseController : RSRoyalScreen
 @end
 @implementation RSRoyalLicenseController {
@@ -517,7 +498,7 @@ static UIView *rs_device_identity_panel(void){
     UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x93D8FF));
     _days=rs_label(@"—",48,UIFontWeightHeavy);_days.textColor=rs_gold();
     _status=rs_multiline(@"",15,UIColor.whiteColor);_expiration=rs_multiline(@"",13,rs_hex(0xADC8DD));
-    _renewal=rs_multiline(@"",13,rs_hex(0x6EE5FF));_ownerBadge=rs_owner_badge();UIView *card=rs_login_glass(@[caption,_days,rs_imperial_divider(),_status,_expiration,_renewal,_ownerBadge]);[self.body addArrangedSubview:card];[self.body addArrangedSubview:rs_device_identity_panel()];
+    _renewal=rs_multiline(@"",13,rs_hex(0x6EE5FF));_ownerBadge=rs_owner_badge();UIView *card=rs_login_glass(@[caption,_days,rs_imperial_divider(),_status,_expiration,_renewal,_ownerBadge]);[self.body addArrangedSubview:card];
     UILabel *redeem=rs_heading(rs_tr(@"Canjear key",@"Redeem key"));[self.body addArrangedSubview:redeem];
     _field=[UITextField new];_field.placeholder=rs_tr(@"Introduce tu código de licencia",@"Enter your license code");_field.secureTextEntry=YES;_field.autocapitalizationType=UITextAutocapitalizationTypeNone;_field.autocorrectionType=UITextAutocorrectionTypeNo;_field.textColor=UIColor.whiteColor;_field.backgroundColor=rs_hex(0x061929);_field.layer.cornerRadius=12;_field.layer.borderColor=accent.CGColor;_field.layer.borderWidth=.7;
     UIView *pad=[[UIView alloc] initWithFrame:CGRectMake(0,0,12,1)];_field.leftView=pad;_field.leftViewMode=UITextFieldViewModeAlways;[_field.heightAnchor constraintEqualToConstant:52].active=YES;
@@ -571,7 +552,7 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     UILabel *hardware=rs_multiline(device,15,UIColor.whiteColor);
     UILabel *minimum=rs_multiline([NSString stringWithFormat:rs_tr(@"Versión mínima de instalación: iOS %@",@"Minimum installation version: iOS %@"),min],15,UIColor.whiteColor);
     UILabel *build=rs_multiline(rs_tr(@"La versión mínima indica instalación, no garantiza compatibilidad de todas las funciones.",@"Minimum version describes installation, not guaranteed compatibility of every feature."),13,rs_hex(0xA7BBCF));
-    [screen.body addArrangedSubview:rs_panel(@[hardware,minimum,build],accent)];[screen.body addArrangedSubview:rs_device_identity_panel()];
+    [screen.body addArrangedSubview:rs_panel(@[hardware,minimum,build],accent)];
     [screen.body addArrangedSubview:rs_heading(rs_tr(@"Compatibilidad iOS",@"iOS compatibility"))];
     UILabel *range=rs_multiline([NSString stringWithFormat:rs_tr(@"Requisito declarado: iOS %@ o posterior",@"Declared requirement: iOS %@ or later"),min],15,rs_gold());
     NSMutableArray <UIView *> *rows=[NSMutableArray arrayWithObject:range];
@@ -626,7 +607,7 @@ static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symb
 }
 static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void),void(^organize)(void)){
     RSRoyalScreen *s=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Catálogo RS",@"RS catalog")];(void)s.view;
-    UIColor *accent=dm_accent_color();UIImageView *logo=rs_logo_view(76);
+    UIColor *accent=dm_accent_color();UIImageView *logo=rs_logo_view(76);rs_cloud_art(@"brand",logo,nil);
     UILabel *title=rs_imperial_title(@"RANDY MOD RS",24);UILabel *status=rs_multiline(rs_license_summary(),14,rs_hex(0x67DEFF));
     UIStackView *head=rs_stack(@[logo,rs_stack(@[title,status],YES,6)],NO,14);head.alignment=UIStackViewAlignmentCenter;
     [s.body addArrangedSubview:rs_login_glass(@[head,rs_imperial_divider(),rs_owner_badge()])];UIButton *licenseButton=rs_action(rs_tr(@"Mi licencia",@"My license"),rs_license_summary(),@"key.fill",rs_gold(),license);[s.body addArrangedSubview:licenseButton];
