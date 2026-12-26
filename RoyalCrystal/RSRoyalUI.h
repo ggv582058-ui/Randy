@@ -360,10 +360,10 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
     [CATransaction begin];[CATransaction setDisableActions:YES];
     for(CALayer *l in [self.layer.sublayers copy])[l removeFromSuperlayer];
     if(lightning){
-        for(NSInteger i=0;i<2;i++){
+        for(NSInteger i=0;i<1;i++){
             UIImage *im=rs_weather_lightning(i,accent);CALayer *layer=[CALayer layer];layer.contents=(__bridge id)im.CGImage;layer.contentsScale=im.scale;
             CGFloat lw=MIN(w*.29,120),lh=MIN(h*.60,470);
-            layer.frame=CGRectMake(i?w-lw:0,i?h*.40:0,lw,lh);layer.opacity=reduced?.28:.10;[self.layer addSublayer:layer];
+            layer.frame=CGRectMake(i?w-lw:0,i?h*.40:0,lw,lh);layer.opacity=reduced?.22:.055;[self.layer addSublayer:layer];
             if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.08,@.08,@.92,@.20,@.08,@.08];pulse.keyTimes=@[@0,@.18,@.34,@.58,@.72,@1];pulse.duration=(low?12:7.8)+i*3.1;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RSGlow"];}
         }
     }
@@ -402,7 +402,9 @@ static void rs_attach_atmosphere(UIView *host) {
 static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void), void (^news)(void)) {
     UIView *hero=[UIView new];hero.backgroundColor=UIColor.clearColor;hero.clipsToBounds=NO;
     UIImageView *image=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
-    image.contentMode=UIViewContentModeScaleAspectFit;image.clipsToBounds=YES;image.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:image];
+    image.contentMode=UIViewContentModeScaleAspectFill;image.clipsToBounds=YES;image.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:image];
+    // The hero photo is controlled from the RS web panel; bundled art remains the fallback.
+    rs_cloud_art(@"brand",image,nil);
     UILabel *title=rs_label(@"RANDY MOD RS",29,UIFontWeightHeavy);title.textAlignment=NSTextAlignmentCenter;
     title.font=[UIFont fontWithName:@"Georgia-Bold" size:30]?:[UIFont systemFontOfSize:29 weight:UIFontWeightHeavy];
     UIGraphicsImageRenderer *metal=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(1,36)];
