@@ -399,6 +399,8 @@ static void rs_attach_atmosphere(UIView *host) {
     mask.locations=@[@0,@.90,@.96,@1];self.layer.mask=mask;
 }
 @end
+static void rs_cloud_art(NSString *key, UIImageView *view, UILabel *caption);
+
 static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void), void (^news)(void)) {
     UIView *hero=[UIView new];hero.backgroundColor=UIColor.clearColor;hero.clipsToBounds=NO;
     UIImageView *image=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
