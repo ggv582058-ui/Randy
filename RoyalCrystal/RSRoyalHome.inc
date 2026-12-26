@@ -20,8 +20,8 @@
         [weakSelf rs_openProfile];
     },^{rs_open_news(weakSelf);});
     [items addObject:hero];
-    UIButton *announcement=rs_card(rs_tr(@"Novedades RS",@"RS news"),rs_tr(@"Abrir anuncios del servidor",@"Open server announcements"),@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
-    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=NO;[announcement.heightAnchor constraintEqualToConstant:68].active=YES;[items addObject:announcement];
+    UIButton *announcement=rs_card(rs_tr(@"Comunicado RS",@"RS announcement"),@"",@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
+    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=YES;[items addObject:announcement];
     if(rs_is_owner())[items addObject:rs_owner_badge()];
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
@@ -73,7 +73,7 @@
                 rs_attach_atmosphere(weakSelf.navigationController.view);
             }] forControlEvents:UIControlEventValueChanged];
             UILabel *label=rs_label(choice[0],11,UIFontWeightSemibold);
-            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=accent;symbol.contentMode=UIViewContentModeScaleAspectFit;
+            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0xC48AFF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54F8E9):rs_hex(0xA3EFFF));symbol.contentMode=UIViewContentModeScaleAspectFit;
             UIStackView *heading=rs_stack(@[symbol,label],NO,4);heading.alignment=UIStackViewAlignmentCenter;[symbol.widthAnchor constraintEqualToConstant:14].active=YES;[symbol.heightAnchor constraintEqualToConstant:15].active=YES;
             UIStackView *inner=rs_stack(@[heading,toggle],YES,0);inner.alignment=UIStackViewAlignmentCenter;inner.translatesAutoresizingMaskIntoConstraints=NO;[tile addSubview:inner];
             [NSLayoutConstraint activateConstraints:@[[inner.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],[inner.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor]]];[effects addObject:tile];
@@ -81,22 +81,6 @@
         UIStackView *fx=rs_stack(effects,NO,5);fx.distribution=UIStackViewDistributionFillEqually;[fx.heightAnchor constraintEqualToConstant:51].active=YES;[appearanceItems addObject:fx];
     }
     [items addObject:rs_panel(appearanceItems,accent)];
-
-    BOOL rsModOn=rs_enabled(@"RSRoyalModEnabled",YES);
-    UIButton *rsMod=rs_card(
-        rs_tr(@"RS MOD",@"RS MOD"),
-        rsModOn?rs_tr(@"Activado · interfaz lista",@"Enabled · interface ready"):rs_tr(@"Desactivado",@"Disabled"),
-        rsModOn?@"checkmark.shield.fill":@"xmark.shield.fill",
-        rsModOn?accent:rs_hex(0x6B7C91),
-        NO,
-        ^{
-            rs_set_effect(@"RSRoyalModEnabled",!rsModOn);
-            refresh();
-        }
-    );
-    [rsMod.heightAnchor constraintEqualToConstant:64].active=YES;
-    [items addObject:rsMod];
-
     UIStackView *links=rs_stack(@[
         rs_social(@"TikTok",@"music.note",@"https://www.tiktok.com/@randy_zt?_r=1&_t=ZP-9CJYoRa7oTf",rs_hex(0x70EFFF)),
         rs_social(@"Instagram",@"camera.fill",@"https://www.instagram.com/rs_92.15?lqvp=MXM5dTFwcTZrbHNueQ%3D%3D&utm_source=qr",rs_hex(0xFF83C2)),
@@ -183,7 +167,7 @@
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
     RSRoyalScreen *profile=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     UILabel *heading=rs_imperial_title(@"RANDY MOD RS",24);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
-    UIImageView *profileLogo=rs_logo_view(71);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
+    UIImageView *profileLogo=rs_logo_view(71);rs_cloud_art(@"brand",profileLogo,nil);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
     [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_imperial_divider(),rs_owner_badge()])];
     UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x91D8FF));
     UILabel *days=rs_imperial_title(rs_license_days(),52);days.textColor=rs_gold();
