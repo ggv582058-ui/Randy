@@ -8,7 +8,21 @@ static NSString *rs_collection_for(WQPatchItem *item){
     NSString *key=rs_collection_id(item);
     NSDictionary *map=[NSUserDefaults.standardUserDefaults dictionaryForKey:rs_collection_pref];
     id value=key?map[key]:nil;
-    return [value isEqual:@"FREE FIRE"]||[value isEqual:@"FREE FIRE MAX"]?value:@"";
+    if ([value isEqual:@"FREE FIRE"] || [value isEqual:@"FREE FIRE MAX"]) {
+        return value;
+    }
+
+    // Infer the display section from recognized identifiers when local
+    // collection metadata is missing. Ambiguous files stay unassigned.
+    BOOL standard = NO;
+    BOOL max = NO;
+    for (NSString *identifier in item.bundleIdentifiers) {
+        NSString *normalized = identifier.lowercaseString;
+        standard |= [normalized isEqualToString:@"com.dts.freefireth"];
+        max |= [normalized isEqualToString:@"com.dts.freefiremax"];
+    }
+    if (standard == max) return @"";
+    return standard ? @"FREE FIRE" : @"FREE FIRE MAX";
 }
 static void rs_collection_set(WQPatchItem *item, NSString *edition){
     NSString *key=rs_collection_id(item);if(!key.length)return;
