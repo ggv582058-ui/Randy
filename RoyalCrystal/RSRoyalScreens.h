@@ -336,7 +336,7 @@ static void rs_open_news(UIViewController *host){
 }
 static UIButton *rs_notice_button(UIViewController *host){
     __weak UIViewController *weakHost=host;
-    UIButton *button=rs_card(rs_tr(@"Novedades RS",@"RS News"),rs_tr(@"Cargando avisos…",@"Loading notices…"),@"megaphone.fill",rs_hex(0x38CAFF),YES,^{rs_open_news(weakHost);});
+    UIButton *button=rs_card(rs_tr(@"Novedades RS",@"RS News"),rs_tr(@"Cargando avisos…",@"Loading notices…"),@"megaphone.fill",dm_accent_color(),YES,^{rs_open_news(weakHost);});
     __weak UIButton *weakButton=button;
     rs_cloud_json(@"/v1/royal-announcement?summary=1",NO,^(NSDictionary *result){
         UIButton *target=weakButton;if(!target)return;
