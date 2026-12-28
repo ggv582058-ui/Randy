@@ -168,6 +168,8 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSSet<NSString *> *_importBaseline;
     NSTimeInterval _importDeadline;
     UILabel *_summary;
+    UIStackView *_published;
+    UIStackView *_column;
     NSString *_photoItemID;
     UIView *_catalogBar;
     UIEdgeInsets _oldCatalogInset;
@@ -180,32 +182,63 @@ static NSData *rs_photo_thumbnail(NSURL *url){
 - (void)viewDidLoad {
     [super viewDidLoad];self.title=_edition;
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
-    UIBarButtonItem *plus=self.navigationItem.rightBarButtonItem;
-    UIBarButtonItem *organize=[[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"folder.badge.gearshape"] style:UIBarButtonItemStylePlain target:self action:@selector(rs_openOrganizer)];
-    organize.accessibilityLabel=rs_tr(@"Organizar catálogos",@"Organize catalogs");
-    plus.enabled = NO;
-    organize.enabled = NO;
-    self.navigationItem.rightBarButtonItems = plus ? @[plus, organize] : @[organize];
+    self.navigationItem.rightBarButtonItems = nil;
     UIColor *tone=[_edition isEqualToString:@"FREE FIRE MAX"]?rs_gold():dm_accent_color();
     UIImageView *logo=rs_logo_view(60);logo.layer.borderColor=tone.CGColor;rs_cloud_art([_edition isEqual:@"FREE FIRE MAX"]?@"max":@"normal",logo,nil);
     UILabel *heading=rs_label(_edition,21,UIFontWeightHeavy);heading.textColor=UIColor.whiteColor;
     _summary=rs_multiline(@"",12,rs_hex(0xC2E6F5));
     UIStackView *head=rs_stack(@[logo,rs_stack(@[heading,_summary],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
-    UIButton *button=rs_card(rs_tr(@"Organizar archivos",@"Organize files"),rs_tr(@"Asignar a Normal o MAX",@"Assign to Standard or MAX"),@"folder.fill",tone,NO,nil);
-    button.enabled = NO;
-    [button.heightAnchor constraintEqualToConstant:47].active=YES;
-    UIButton *online=rs_card(rs_tr(@"Biblioteca online",@"Online library"),rs_tr(@"Publicaciones de Royal Studio",@"Royal Studio publications"),@"icloud.and.arrow.down",tone,NO,nil);
-    online.enabled = NO;
-    [online.heightAnchor constraintEqualToConstant:47].active=YES;
-    UIView *panel=rs_panel(@[head,button,online],tone);
-    UIButton *notice=rs_notice_button(self);
-    [notice.heightAnchor constraintEqualToConstant:64].active=YES;
-    UIStackView *column=rs_stack(@[notice,panel],YES,9);
-    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),286)];
-    column.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:column];
-    [NSLayoutConstraint activateConstraints:@[[column.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],[column.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],[column.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],[column.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-7]]];
-    self.tableView.tableHeaderView=header;
+    UIView *panel = rs_panel(@[head],tone);
+    _published = rs_stack(@[],YES,8);
+    UIButton *notice = rs_notice_button(self);
+    [notice.heightAnchor constraintEqualToConstant:60].active = YES;
+    _column = rs_stack(@[notice,panel,_published],YES,9);
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),180)];
+    _column.translatesAutoresizingMaskIntoConstraints = NO;
+    [header addSubview:_column];
+    [NSLayoutConstraint activateConstraints:@[
+        [_column.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],
+        [_column.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],
+        [_column.topAnchor constraintEqualToAnchor:header.topAnchor constant:8]
+    ]];
+    self.tableView.tableHeaderView = header;
     [self reloadPatches];
+    [self rs_refreshPublished];
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    UIView *header = self.tableView.tableHeaderView;
+    CGFloat width = self.tableView.bounds.size.width;
+    if (!_column || !header || width <= 32) return;
+    CGSize size = [_column systemLayoutSizeFittingSize:CGSizeMake(width-32,0)
+        withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
+    CGFloat height = ceil(size.height)+16;
+    if (fabs(header.bounds.size.height-height)<.5 && fabs(header.bounds.size.width-width)<.5) return;
+    header.frame = CGRectMake(0,0,width,height);
+    self.tableView.tableHeaderView = header;
+}
+- (void)rs_refreshPublished {
+    for (UIView *row in _published.arrangedSubviews.copy) [row removeFromSuperview];
+    UILabel *status = rs_multiline(rs_tr(@"Consultando publicaciones…",@"Checking publications…"),14,rs_gold());
+    [_published addArrangedSubview:status];
+    __weak typeof(self) weakSelf = self;
+    rs_published_names(_edition, ^(NSArray<NSString *> *names) {
+        typeof(self) owner = weakSelf;
+        if (!owner || status.superview != owner->_published) return;
+        if (names) {
+            status.text = [NSString stringWithFormat:rs_tr(@"PUBLICADOS  ·  %lu",@"PUBLISHED  ·  %lu"),(unsigned long)names.count];
+            for (NSString *name in names) {
+                UILabel *title = rs_multiline(name,16,UIColor.whiteColor);
+                [owner->_published addArrangedSubview:rs_panel(@[title],dm_accent_color())];
+            }
+        } else {
+            status.text = rs_tr(@"No se pudieron consultar las publicaciones.",@"Cannot load publications.");
+            UIButton *retry = rs_action(rs_tr(@"Reintentar",@"Retry"),nil,@"arrow.clockwise",dm_accent_color(),^{ [weakSelf rs_refreshPublished]; });
+            [owner->_published addArrangedSubview:retry];
+        }
+        [owner->_published addArrangedSubview:rs_multiline(rs_tr(@"EN ESTE IPHONE",@"ON THIS IPHONE"),14,rs_gold())];
+        [owner.view setNeedsLayout];
+    });
 }
 - (void)viewDidAppear:(BOOL)animated{
     [super viewDidAppear:animated];if(_catalogBar||self.navigationController.topViewController!=self)return;
@@ -288,7 +321,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         if(!group.length)unassigned++;
     }
     self.patches=visible;
-    _summary.text=[NSString stringWithFormat:rs_tr(@"%lu en este catálogo · %lu sin asignar",@"%lu in this catalog · %lu unassigned"),(unsigned long)visible.count,(unsigned long)unassigned];
+    _summary.text=[NSString stringWithFormat:rs_tr(@"%lu locales · %lu sin asignar",@"%lu local · %lu unassigned"),(unsigned long)visible.count,(unsigned long)unassigned];
     [self.tableView reloadData];
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls{
@@ -299,8 +332,8 @@ static NSData *rs_photo_thumbnail(NSURL *url){
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath{
     if(self.patches.count==0){
         UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-        UIListContentConfiguration *content=[UIListContentConfiguration subtitleCellConfiguration];content.text=rs_tr(@"Catálogo vacío",@"Empty catalog");
-        content.secondaryText=rs_tr(@"No hay archivos disponibles en esta edición.",@"No files are available in this edition.");content.secondaryTextProperties.numberOfLines=0;
+        UIListContentConfiguration *content=[UIListContentConfiguration subtitleCellConfiguration];content.text=rs_tr(@"Sin copias locales",@"No local copies");
+        content.secondaryText=rs_tr(@"Esta edición no tiene archivos guardados en el iPhone.",@"No files saved on this device for this edition.");content.secondaryTextProperties.numberOfLines=0;
         content.image=[UIImage systemImageNamed:@"folder"];content.imageProperties.tintColor=dm_accent_color();cell.contentConfiguration=content;cell.selectionStyle=UITableViewCellSelectionStyleNone;dm_style_cell(cell);return cell;
     }
     // Preserve the original switch, its target/action and its enabled state.
