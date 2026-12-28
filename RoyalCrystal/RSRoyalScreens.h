@@ -263,8 +263,11 @@ static UIView *rs_imperial_divider(void){
     UIView *left=[UIView new],*right=[UIView new];left.backgroundColor=[rs_gold() colorWithAlphaComponent:.55];right.backgroundColor=left.backgroundColor;
     UIImageView *diamond=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"diamond.fill"]];diamond.tintColor=rs_hex(0x71DAFF);diamond.contentMode=UIViewContentModeScaleAspectFit;
     [diamond.widthAnchor constraintEqualToConstant:13].active=YES;[diamond.heightAnchor constraintEqualToConstant:13].active=YES;
-    [left.heightAnchor constraintEqualToConstant:1].active=YES;[right.heightAnchor constraintEqualToConstant:1].active=YES;[left.widthAnchor constraintEqualToAnchor:right.widthAnchor].active=YES;
-    UIStackView *row=rs_stack(@[left,diamond,right],NO,9);row.alignment=UIStackViewAlignmentCenter;return row;
+    [left.heightAnchor constraintEqualToConstant:1].active=YES;[right.heightAnchor constraintEqualToConstant:1].active=YES;
+    UIStackView *row=rs_stack(@[left,diamond,right],NO,9);row.alignment=UIStackViewAlignmentCenter;
+    // Both dividers must share the stack as an ancestor before activating this constraint.
+    [left.widthAnchor constraintEqualToAnchor:right.widthAnchor].active=YES;
+    return row;
 }
 static UILabel *rs_imperial_expiry_label(void){
     UILabel *l=rs_multiline(@"",12,rs_hex(0xABD5EC));return l;
