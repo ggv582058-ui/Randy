@@ -181,9 +181,12 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UIButton *online=rs_card(rs_tr(@"Biblioteca online",@"Online library"),rs_tr(@"Publicaciones de Royal Studio",@"Royal Studio publications"),@"icloud.and.arrow.down",tone,NO,^{typeof(self) me=weakSelf;if(me)[me.navigationController pushViewController:[[RSRoyalRemoteCatalog alloc]initWithProfile:[me->_edition isEqual:@"FREE FIRE MAX"]?@"max":@"normal"] animated:YES];});
     [online.heightAnchor constraintEqualToConstant:47].active=YES;
     UIView *panel=rs_panel(@[head,button,online],tone);
-    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),211)];
-    panel.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:panel];
-    [NSLayoutConstraint activateConstraints:@[[panel.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],[panel.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],[panel.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],[panel.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-7]]];
+    UIButton *notice=rs_notice_button(self);
+    [notice.heightAnchor constraintEqualToConstant:64].active=YES;
+    UIStackView *column=rs_stack(@[notice,panel],YES,9);
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),286)];
+    column.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:column];
+    [NSLayoutConstraint activateConstraints:@[[column.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],[column.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],[column.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],[column.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-7]]];
     self.tableView.tableHeaderView=header;
     [self reloadPatches];
 }
