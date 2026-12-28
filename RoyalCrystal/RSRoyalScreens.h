@@ -308,7 +308,9 @@ static UIView *rs_reference_header(NSString *title) {
     header.layer.borderColor = rs_gold().CGColor;
     UIImageView *art = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
     art.contentMode = UIViewContentModeScaleAspectFill;
-    art.layer.contentsRect = CGRectMake(0,0,1,.52);
+    art.clipsToBounds = YES;
+    art.backgroundColor = rs_hex(0x04182D);
+    // Show the entire drawable image rather than forcing a second 52% crop.
     art.translatesAutoresizingMaskIntoConstraints = NO;
     [header addSubview:art];
     UILabel *label = rs_label(title,19,UIFontWeightHeavy);
@@ -318,7 +320,7 @@ static UIView *rs_reference_header(NSString *title) {
     label.translatesAutoresizingMaskIntoConstraints = NO;
     [header addSubview:label];
     [NSLayoutConstraint activateConstraints:@[
-        [header.heightAnchor constraintEqualToAnchor:header.widthAnchor multiplier:.42],
+        [header.heightAnchor constraintEqualToAnchor:header.widthAnchor multiplier:.61],
         [art.topAnchor constraintEqualToAnchor:header.topAnchor],
         [art.bottomAnchor constraintEqualToAnchor:header.bottomAnchor],
         [art.leadingAnchor constraintEqualToAnchor:header.leadingAnchor],
