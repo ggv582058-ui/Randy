@@ -103,17 +103,15 @@
     CGSize size=[stack systemLayoutSizeFittingSize:CGSizeMake(width-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
     header.frame=CGRectMake(0,0,width,ceil(size.height)+13);
     _rsHeaderSignature=[[self rs_homeSignature] copy];
-    __weak UIView *weakHeader=header;__weak UIStackView *weakStack=stack;__weak UIButton *weakAnnouncement=announcement;
+    __weak UIView *weakHeader=header;__weak UIButton *weakAnnouncement=announcement;
     rs_cloud_json(@"/v1/royal-announcement?summary=1",NO,^(NSDictionary *r){
-        typeof(self) me=weakSelf;UIView *h=weakHeader;UIStackView *st=weakStack;UIButton *button=weakAnnouncement;
+        typeof(self) me=weakSelf;UIView *h=weakHeader;UIButton *button=weakAnnouncement;
+        if(!h||!button||me.tableView.tableHeaderView!=h)return;
         NSDictionary *notice=[r[@"announcement"] isKindOfClass:NSDictionary.class]?r[@"announcement"]:nil;
-        if(!h||!st||!button||me.tableView.tableHeaderView!=h)return;
         NSString *headline=[notice[@"title"] isKindOfClass:NSString.class]?notice[@"title"]:nil;
+        if(!headline.length)return;
         UIButtonConfiguration *cfg=button.configuration;
-        cfg.subtitle=headline.length?headline:(r?rs_tr(@"Sin comunicados publicados",@"No announcements published"):rs_tr(@"No se pudieron cargar los anuncios",@"Unable to load announcements"));
-        button.configuration=cfg;
-        CGFloat w=CGRectGetWidth(h.bounds);CGSize fit=[st systemLayoutSizeFittingSize:CGSizeMake(w-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
-        h.frame=CGRectMake(0,0,w,ceil(fit.height)+13);me.tableView.tableHeaderView=h;
+        cfg.subtitle=headline;button.configuration=cfg;
     });
     return header;
 }
