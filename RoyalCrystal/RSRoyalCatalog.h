@@ -361,6 +361,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         NSArray *items=[response[@"items"] isKindOfClass:NSArray.class]?response[@"items"]:@[];
         NSMutableDictionary *byName=[NSMutableDictionary new];
         NSMutableDictionary *byID=[NSMutableDictionary new];
+        NSMutableArray *filtered=[NSMutableArray new];
         for(NSDictionary *item in items){
             if(![item isKindOfClass:NSDictionary.class])continue;
             if(![item[@"profile"] isEqualToString:profile])continue;
@@ -371,6 +372,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             NSString *remoteID=[item[@"id"] isKindOfClass:NSString.class]?item[@"id"]:nil;
             if(remoteID.length){
                 byID[remoteID]=item;
+                [filtered addObject:item];
                 if(name.length)byName[name.lowercaseString]=item;
             }
         }
@@ -387,7 +389,6 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             }else if(!items.count){
                 [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Aún no hay parches publicados para esta edición.",@"No patches published for this edition yet."),13,rs_hex(0xC0DBEB))];
             }else{
-                NSArray *filtered=[byID allValues];
                 NSUInteger displayCount=MIN(filtered.count,25);
                 for(NSUInteger i=0;i<displayCount;i++){
                     id entry=filtered[i];
