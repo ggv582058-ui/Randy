@@ -171,6 +171,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSTimeInterval _rsCloudFetchedAt;
     NSString *_photoItemID;
     UIView *_catalogBar;
+    NSDictionary<NSString *,NSNumber *> *_rsAppliedSnapshot;
     UIEdgeInsets _oldCatalogInset;
     UIEdgeInsets _oldCatalogIndicatorInset;
 }
@@ -275,8 +276,8 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSString *switchText=installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Importa para activar",@"Import before activating");
     UILabel *switchTitle=rs_multiline(switchText,12,installed&&installed.isApplied?rs_hex(0x54D4FF):rs_hex(0xB9E9FF));
     switchTitle.tag=0x52535336;switchTitle.accessibilityIdentifier=identifier;
-    switchTitle.font=[UIFont systemFontOfSize:12 weight:UIFontWeightBold];
-    UIStackView *switchRow=rs_stack(@[switchTitle,toggle],NO,8);
+    switchTitle.font=[UIFont systemFontOfSize:13 weight:UIFontWeightHeavy];
+    UIStackView *switchRow=rs_stack(@[switchTitle,toggle],NO,8);switchRow.layoutMarginsRelativeArrangement=YES;switchRow.layoutMargins=UIEdgeInsetsMake(10,9,10,9);switchRow.backgroundColor=[rs_hex(0x36BCD9)colorWithAlphaComponent:.08];switchRow.layer.cornerRadius=11;switchRow.layer.borderWidth=.8;switchRow.layer.borderColor=[rs_hex(0x65DDF5)colorWithAlphaComponent:.4].CGColor;
     switchRow.alignment=UIStackViewAlignmentCenter;
     __weak UILabel *weakStatus=switchTitle;
     UIButton *save=rs_action(installed?rs_tr(@"Volver a importar",@"Import again"):rs_tr(@"Descargar e importar",@"Download and import"),
@@ -491,7 +492,10 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSString *state=active?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED");
     _summary.text=[NSString stringWithFormat:@"%@\n%lu %@ · %lu %@",state,(unsigned long)visible.count,rs_tr(@"locales",@"local"),(unsigned long)unassigned,rs_tr(@"sin asignar",@"unassigned")];
     _summary.textColor=active?rs_hex(0x60F4BD):rs_hex(0xB9D8EC);
-    self.navigationItem.prompt=state;
+    self.navigationItem.prompt=nil;
+    NSMutableDictionary *snapshot=[NSMutableDictionary new];
+    for(WQPatchItem *item in visible){NSString *key=rs_collection_id(item);if(!key.length)continue;snapshot[key]=@(item.isApplied);NSNumber *previous=_rsAppliedSnapshot[key];if(previous&&previous.boolValue!=item.isApplied)rs37_show_activation(self.navigationController.view,item.isApplied,item.name);}
+    _rsAppliedSnapshot=[snapshot copy];
     [self rs_syncServerStatus:_rsServerPatches patches:all];
     [self.tableView reloadData];
 }

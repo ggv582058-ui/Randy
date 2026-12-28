@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+QA_APP="$RUNNER_TEMP/RoyalVisualQA.app"
+mkdir -p "$QA_APP" ../visual-qa
+SDK_QA=$(xcrun --sdk iphonesimulator --show-sdk-path)
+xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -Wall -Wextra -Werror -target x86_64-apple-ios17.0-simulator -isysroot "$SDK_QA" -framework UIKit -framework Foundation -framework QuartzCore RSRoyalPreview37.m -o "$QA_APP/RoyalVisualQA"
+cp RSRoyalHero.jpg "$QA_APP/"
+python3 - "$QA_APP/Info.plist" <<'PY'
+import plistlib,sys
+with open(sys.argv[1],'wb') as f:plistlib.dump(dict(CFBundleIdentifier='com.randy.RoyalVisualQA',CFBundleExecutable='RoyalVisualQA',CFBundleName='RoyalVisualQA',CFBundleVersion='1',CFBundleShortVersionString='1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['iPhoneSimulator'],LSRequiresIPhoneOS=True,UIDeviceFamily=[1],UILaunchScreen={},UIUserInterfaceStyle='Dark',UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait']),f)
+PY
+codesign --force --sign - "$QA_APP"
+xcrun simctl list devices available -j > ../visual-qa/devices.json
+python3 - ../visual-qa/devices.json > ../visual-qa/selected.txt <<'PY'
+import json,sys
+devices=[d for values in json.load(open(sys.argv[1]))['devices'].values() for d in values if d.get('isAvailable') and 'iPhone' in d['name']]
+assert devices,'No available iPhone simulator'
+large=next((d for d in devices if 'Pro Max' in d['name']),devices[0])
+small=next((d for d in devices if 'SE' in d['name']),next((d for d in devices if 'Pro Max' not in d['name'] and 'Plus' not in d['name']),devices[-1]))
+print(large['udid']);print(small['udid'])
+PY
+QA_LARGE=$(sed -n '1p' ../visual-qa/selected.txt)
+QA_SMALL=$(sed -n '2p' ../visual-qa/selected.txt)
+for QA_SIZE in large compact; do
+  if [ "$QA_SIZE" = large ]; then QA_DEVICE="$QA_LARGE"; else QA_DEVICE="$QA_SMALL"; fi
+  xcrun simctl boot "$QA_DEVICE" || true
+  xcrun simctl bootstatus "$QA_DEVICE" -b
+  xcrun simctl status_bar "$QA_DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
+  xcrun simctl install "$QA_DEVICE" "$QA_APP"
+  for QA_MODE in profile catalog ios toast-on toast-off; do
+    xcrun simctl launch "$QA_DEVICE" com.randy.RoyalVisualQA "$QA_MODE"
+    sleep 3
+    xcrun simctl io "$QA_DEVICE" screenshot "../visual-qa/R37_${QA_SIZE}_${QA_MODE}.png"
+    QA_DATA=$(xcrun simctl get_app_container "$QA_DEVICE" com.randy.RoyalVisualQA data)
+    cp "$QA_DATA/Documents/layout-QA.json" "../visual-qa/R37_${QA_SIZE}_${QA_MODE}.json"
+    python3 - "../visual-qa/R37_${QA_SIZE}_${QA_MODE}.json" <<'PY'
+import json,sys
+data=json.load(open(sys.argv[1]));assert data['labels']>10,data
+assert not data['invalidLabels'],data
+print('PASS shared UIKit layout',data['mode'],data['width'],data['labels'])
+PY
+    xcrun simctl terminate "$QA_DEVICE" com.randy.RoyalVisualQA
+  done
+  xcrun simctl shutdown "$QA_DEVICE"
+done
+printf '%s\n' 'Native UIKit previews of shared R37 components using fixed sample data. These screenshots do not execute the complete WQFiles app, verify licensing or activate real patches.' > ../visual-qa/README.txt

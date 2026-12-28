@@ -167,32 +167,30 @@
     },^{[weakSelf rs_openLicense];},^{[weakSelf.navigationController pushViewController:[RSRoyalOrganizer new] animated:YES];});
     [self.navigationController pushViewController:s animated:YES];
 }
-- (void)rs_openProfile
-{
+- (void)rs_openProfile {
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
-    RSRoyalScreen *profile=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
+    RSRoyalScreen *profile=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     [profile.body addArrangedSubview:rs_reference_header(rs_tr(@"Perfil",@"Profile"))];
-    UILabel *heading=rs_imperial_title(@"RANDY MOD RS",24);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
-    UIImageView *profileLogo=rs_logo_view(54);rs_cloud_art(@"brand",profileLogo,nil);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
+    UIImageView *logo=rs_logo_view(59);rs_cloud_art(@"brand",logo,nil);
+    UILabel *name=rs_imperial_title(@"RANDY MOD RS",21);
+    UIStackView *identity=rs_stack(@[logo,rs_stack(@[name,rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),12,rs_hex(0xB6D9E8))],YES,5)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
     [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_owner_badge()])];
-    UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x91D8FF));
-    UILabel *days=rs_imperial_title(rs_license_days(),52);days.textColor=rs_gold();
-    UILabel *status=rs_multiline(rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary(),14,rs_hex(0x7AE9CA));
-    UILabel *expiry=rs_imperial_expiry_label();expiry.text=rs_expiry_text();UILabel *renewal=rs_multiline(rs_next_login(),12,rs_hex(0x69E4FF));
-    UIImageView *shield=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"checkmark.shield.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:52 weight:UIImageSymbolWeightLight]]];shield.tintColor=rs_gold();shield.contentMode=UIViewContentModeScaleAspectFit;[shield.widthAnchor constraintEqualToConstant:76].active=YES;
-    UIStackView *licenseHeader=rs_stack(@[rs_stack(@[caption,days,status,expiry,renewal],YES,3),shield],NO,12);
+    UILabel *days=rs_imperial_title([rs_license_days() stringByAppendingString:rs_tr(@" Días",@" Days")],40);
+    UILabel *status=rs_multiline(rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary(),13,rs_hex(0x63F4B5));
+    UILabel *expiry=rs_imperial_expiry_label();expiry.text=rs_expiry_text();UILabel *renewal=rs_multiline(rs_next_login(),12,rs_hex(0x9DDCF5));
+    [profile.body addArrangedSubview:rs37_license_panel(days,status,expiry,renewal,rs_tr(@"ESTADO DE LICENCIA",@"LICENSE STATUS"))];
+    if(rs_license_active())[profile.body addArrangedSubview:rs_clock_panel(YES)];
+    [profile.body addArrangedSubview:rs37_section(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),@"cpu")];
+    NSString *model=[[wq_device_line() componentsSeparatedByString:@" ("]firstObject]?:UIDevice.currentDevice.model;
+    NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
+    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R37")];
     UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",accent,^{[weakSelf rs_openLicense];});
-    [profile.body addArrangedSubview:rs_login_glass(@[licenseHeader,rs_imperial_divider(),details])];
-    if (rs_license_active()) [profile.body addArrangedSubview:rs_clock_panel(YES)];
-    [profile.body addArrangedSubview:rs_panel(@[
-        rs_multiline(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),13,rs_gold()),
-        rs_multiline(wq_device_line(),14,UIColor.whiteColor)
-    ],accent)];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"ticket.fill",accent,^{[weakSelf rs_openLicense];})];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
+    UIButton *redeem=rs_action(rs_tr(@"Canjear key",@"Redeem key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"qrcode",accent,^{[weakSelf rs_openLicense];});
+    UIStackView *actions=rs_stack(@[details,redeem],NO,9);actions.distribution=UIStackViewDistributionFillEqually;[profile.body addArrangedSubview:actions];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas / Languages",@"Languages / Idiomas"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Información iOS",@"iOS information"),[@"iOS " stringByAppendingString:UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
+    profile.onAppear=^{days.text=[rs_license_days() stringByAppendingString:rs_tr(@" Días",@" Days")];status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
     [self.navigationController pushViewController:profile animated:YES];
 }
 - (void)rs_installChrome
@@ -214,12 +212,12 @@
         [nav.topAnchor constraintEqualToAnchor:bar.topAnchor constant:4],[nav.bottomAnchor constraintEqualToAnchor:bar.bottomAnchor constant:-4],
         [nav.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:5],[nav.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-5]
     ]];
-    // Mask scrolling content from the system status-bar area without intercepting touches.
-    UIView *cover=[[UIVisualEffectView alloc]initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];
-    cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
+    // Match the status safe area to the same quiet viewport color. No blurred
+    // wallpaper crop is placed across the top of the screen.
+    UIView *cover=[UIView new];cover.backgroundColor=rs37_rgb(0x020D1B);cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
-    UINavigationBarAppearance *appearance=[UINavigationBarAppearance new];[appearance configureWithTransparentBackground];appearance.backgroundColor=[rs_hex(0x04182D) colorWithAlphaComponent:.65];appearance.shadowColor=UIColor.clearColor;
-    self.navigationController.navigationBar.standardAppearance=appearance;self.navigationController.navigationBar.scrollEdgeAppearance=appearance;
+    UINavigationBarAppearance *appearance=[UINavigationBarAppearance new];[appearance configureWithTransparentBackground];appearance.backgroundColor=UIColor.clearColor;appearance.backgroundEffect=nil;appearance.shadowColor=UIColor.clearColor;
+    self.navigationController.navigationBar.standardAppearance=appearance;self.navigationController.navigationBar.scrollEdgeAppearance=appearance;self.navigationController.navigationBar.tintColor=rs_gold();
     rs_attach_atmosphere(host);
     UIEdgeInsets inset=self.tableView.contentInset;inset.bottom=83;self.tableView.contentInset=inset;
     UIEdgeInsets indicator=self.tableView.verticalScrollIndicatorInsets;indicator.bottom=83;self.tableView.verticalScrollIndicatorInsets=indicator;
