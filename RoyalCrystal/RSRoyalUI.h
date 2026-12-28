@@ -67,7 +67,9 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
         CGContextRef c=ctx.CGContext; CGFloat w=size.width,h=size.height;
         CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
         UIColor *ice=rs_hex(0x90EFFF);UIColor *gold=rs_gold();
-        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.70:.32).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.15:.04).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.08:.03).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.72:.34).CGColor];
+        // Keep wide panels sapphire blue while making interactive controls
+        // respond vividly to the selected accent (including red or gold).
+        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.84:.14).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.19:.03).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.08:.02).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.85:.16).CGColor];
         CGFloat stops[]={0,.18,.69,1};CGGradientRef grad=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,stops);
         CGContextDrawLinearGradient(c,grad,CGPointZero,CGPointMake(0,h),0);CGGradientRelease(grad);
         UIImage *photo=[UIImage imageNamed:@"RSRoyalGlass.jpg"];
