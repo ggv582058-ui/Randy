@@ -5,24 +5,20 @@ static NSString *rs_collection_id(WQPatchItem *item){
     return item.packageID.length?item.packageID:nil;
 }
 static NSString *rs_collection_for(WQPatchItem *item){
-    NSString *key=rs_collection_id(item);
-    NSDictionary *map=[NSUserDefaults.standardUserDefaults dictionaryForKey:rs_collection_pref];
-    id value=key?map[key]:nil;
-    if ([value isEqual:@"FREE FIRE"] || [value isEqual:@"FREE FIRE MAX"]) {
-        return value;
-    }
-
-    // Infer the display section from recognized identifiers when local
-    // collection metadata is missing. Ambiguous files stay unassigned.
-    BOOL standard = NO;
-    BOOL max = NO;
+    // The package's declared target is authoritative; a stale saved choice
+    // must never put a recognized MAX file in the Normal section (or vice versa).
+    BOOL standard = NO, max = NO;
     for (NSString *identifier in item.bundleIdentifiers) {
-        NSString *normalized = identifier.lowercaseString;
-        standard |= [normalized isEqualToString:@"com.dts.freefireth"];
-        max |= [normalized isEqualToString:@"com.dts.freefiremax"];
+        NSString *target = identifier.lowercaseString;
+        standard |= [target isEqualToString:@"com.dts.freefireth"];
+        max |= [target isEqualToString:@"com.dts.freefiremax"];
     }
-    if (standard == max) return @"";
-    return standard ? @"FREE FIRE" : @"FREE FIRE MAX";
+    if (standard && max) return @"";
+    if (standard) return @"FREE FIRE";
+    if (max) return @"FREE FIRE MAX";
+    NSString *key=rs_collection_id(item);
+    id value=key?[NSUserDefaults.standardUserDefaults dictionaryForKey:rs_collection_pref][key]:nil;
+    return ([value isEqual:@"FREE FIRE"]||[value isEqual:@"FREE FIRE MAX"])?value:@"";
 }
 static void rs_collection_set(WQPatchItem *item, NSString *edition){
     NSString *key=rs_collection_id(item);if(!key.length)return;
@@ -168,8 +164,11 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSSet<NSString *> *_importBaseline;
     NSTimeInterval _importDeadline;
     UILabel *_summary;
-    UIStackView *_published;
+    UIStackView *_rsServerPatches;
     UIStackView *_column;
+    NSDictionary<NSString *,NSDictionary *> *_rsCloudByName;
+    NSDictionary<NSString *,NSDictionary *> *_rsCloudByID;
+    NSTimeInterval _rsCloudFetchedAt;
     NSString *_photoItemID;
     UIView *_catalogBar;
     UIEdgeInsets _oldCatalogInset;
@@ -180,30 +179,39 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     return self;
 }
 - (void)viewDidLoad {
-    [super viewDidLoad];self.title=_edition;
+    [super viewDidLoad];
+    self.title=_edition;
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
-    self.navigationItem.rightBarButtonItems = nil;
+    // Controls marked by the owner stay hidden. Cloud downloads are exposed
+    // through the patch cards, without re-enabling the old toolbar actions.
+    self.navigationItem.rightBarButtonItems=nil;
     UIColor *tone=[_edition isEqualToString:@"FREE FIRE MAX"]?rs_gold():dm_accent_color();
-    UIImageView *logo=rs_logo_view(60);logo.layer.borderColor=tone.CGColor;rs_cloud_art([_edition isEqual:@"FREE FIRE MAX"]?@"max":@"normal",logo,nil);
-    UILabel *heading=rs_label(_edition,21,UIFontWeightHeavy);heading.textColor=UIColor.whiteColor;
+    UIImageView *logo=rs_logo_view(60);
+    logo.layer.borderColor=tone.CGColor;
+    rs_cloud_art([_edition isEqualToString:@"FREE FIRE MAX"]?@"max":@"normal",logo,nil);
+    UILabel *heading=rs_label(_edition,21,UIFontWeightHeavy);
+    heading.textColor=UIColor.whiteColor;
     _summary=rs_multiline(@"",12,rs_hex(0xC2E6F5));
-    UIStackView *head=rs_stack(@[logo,rs_stack(@[heading,_summary],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
-    UIView *panel = rs_panel(@[head],tone);
-    _published = rs_stack(@[],YES,8);
-    UIButton *notice = rs_notice_button(self);
-    [notice.heightAnchor constraintEqualToConstant:60].active = YES;
-    _column = rs_stack(@[notice,panel,_published],YES,9);
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),180)];
-    _column.translatesAutoresizingMaskIntoConstraints = NO;
+    UIStackView *head=rs_stack(@[logo,rs_stack(@[heading,_summary],YES,5)],NO,12);
+    head.alignment=UIStackViewAlignmentCenter;
+    UIView *panel=rs_panel(@[head],tone);
+    _rsServerPatches=rs_stack(@[rs_multiline(rs_tr(@"Sincronizando parches…",@"Syncing patches…"),13,rs_hex(0xA7DFFF))],YES,10);
+    UILabel *cloudTitle=rs_label(rs_tr(@"PARCHES DEL SERVIDOR",@"SERVER PATCHES"),15,UIFontWeightHeavy);
+    cloudTitle.textColor=rs_gold();
+    UIButton *notice=rs_notice_button(self);
+    [notice.heightAnchor constraintEqualToConstant:60].active=YES;
+    _column=rs_stack(@[notice,panel,cloudTitle,_rsServerPatches],YES,11);
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),250)];
+    _column.translatesAutoresizingMaskIntoConstraints=NO;
     [header addSubview:_column];
     [NSLayoutConstraint activateConstraints:@[
         [_column.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],
         [_column.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],
         [_column.topAnchor constraintEqualToAnchor:header.topAnchor constant:8]
     ]];
-    self.tableView.tableHeaderView = header;
+    self.tableView.tableHeaderView=header;
     [self reloadPatches];
-    [self rs_refreshPublished];
+    [self rs_refreshCloudMetadata];
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
@@ -217,27 +225,182 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     header.frame = CGRectMake(0,0,width,height);
     self.tableView.tableHeaderView = header;
 }
-- (void)rs_refreshPublished {
-    for (UIView *row in _published.arrangedSubviews.copy) [row removeFromSuperview];
-    UILabel *status = rs_multiline(rs_tr(@"Consultando publicaciones…",@"Checking publications…"),14,rs_gold());
-    [_published addArrangedSubview:status];
-    __weak typeof(self) weakSelf = self;
-    rs_published_names(_edition, ^(NSArray<NSString *> *names) {
-        typeof(self) owner = weakSelf;
-        if (!owner || status.superview != owner->_published) return;
-        if (names) {
-            status.text = [NSString stringWithFormat:rs_tr(@"PUBLICADOS  ·  %lu",@"PUBLISHED  ·  %lu"),(unsigned long)names.count];
-            for (NSString *name in names) {
-                UILabel *title = rs_multiline(name,16,UIColor.whiteColor);
-                [owner->_published addArrangedSubview:rs_panel(@[title],dm_accent_color())];
+- (UIView *)rs_serverPatchCard:(NSDictionary *)item {
+    NSString *name=[item[@"name"] isKindOfClass:NSString.class]?item[@"name"]:@"RS";
+    NSString *description=[item[@"description"] isKindOfClass:NSString.class]?item[@"description"]:@"";
+    NSString *category=[item[@"category"] isKindOfClass:NSString.class]?item[@"category"]:@"";
+    NSString *identifier=[item[@"id"] isKindOfClass:NSString.class]?item[@"id"]:@"";
+    UIImageView *art=rs_logo_view(56);
+    if([[NSUUID alloc]initWithUUIDString:identifier])rs_cloud_art(identifier,art,nil);
+    UILabel *label=rs_multiline(name,16,UIColor.whiteColor);
+    label.font=[UIFont systemFontOfSize:16 weight:UIFontWeightBold];
+    UILabel *meta=rs_multiline(category,11,rs_hex(0x79D8FF));
+    UILabel *details=rs_multiline(description.length?description:rs_tr(@"Publicado por RS",@"Published by RS"),12,rs_hex(0xC3DEED));
+    details.numberOfLines=3;
+    UIStackView *copy=rs_stack(@[label,meta,details],YES,4);
+    UIStackView *heading=rs_stack(@[art,copy],NO,10);
+    heading.alignment=UIStackViewAlignmentCenter;
+    UILabel *message=rs_multiline(@"",12,rs_hex(0x97E1FF));message.hidden=YES;
+    NSDictionary *known=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};
+    NSString *packageID=[known[identifier] isKindOfClass:NSString.class]?known[identifier]:nil;
+    WQPatchItem *installed=nil;
+    for(WQPatchItem *candidate in [[WQPatchManager sharedManager] allPatches]){
+        if(packageID.length&&[candidate.packageID isEqualToString:packageID]){installed=candidate;break;}
+    }
+    UISwitch *toggle=[[UISwitch alloc]init];
+    toggle.onTintColor=rs_hex(0x33C5FF);
+    toggle.on=installed.isApplied;
+    toggle.enabled=installed!=nil;
+    toggle.accessibilityLabel=rs_tr(@"Activar o restaurar parche del servidor",@"Activate or restore server patch");
+    __weak typeof(self) weakSelf=self;
+    __weak UISwitch *weakToggle=toggle;
+    [toggle addAction:[UIAction actionWithHandler:^(UIAction *action){
+        (void)action;
+        typeof(self) me=weakSelf;UISwitch *switchView=weakToggle;
+        if(!me||!switchView)return;
+        NSDictionary *mapping=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"];
+        NSString *currentID=[mapping[identifier] isKindOfClass:NSString.class]?mapping[identifier]:nil;
+        WQPatchItem *patch=nil;
+        for(WQPatchItem *entry in [[WQPatchManager sharedManager] allPatches])
+            if(currentID.length&&[entry.packageID isEqualToString:currentID]){patch=entry;break;}
+        if(!patch){switchView.on=NO;switchView.enabled=NO;return;}
+        if(switchView.isOn&&patch.isPasswordProtected&&!patch.isUnlocked){
+            [me promptPassword:^(NSString *pwd){
+                if(pwd.length)[me applyToggle:YES patch:patch password:pwd sender:switchView];
+                else [switchView setOn:NO animated:YES];
+            }];
+        }else [me applyToggle:switchView.isOn patch:patch password:nil sender:switchView];
+    }] forControlEvents:UIControlEventValueChanged];
+    NSString *switchText=installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Importa para activar",@"Import before activating");
+    UILabel *switchTitle=rs_multiline(switchText,12,installed&&installed.isApplied?rs_hex(0x54D4FF):rs_hex(0xB9E9FF));
+    switchTitle.font=[UIFont systemFontOfSize:12 weight:UIFontWeightBold];
+    UIStackView *switchRow=rs_stack(@[switchTitle,toggle],NO,8);
+    switchRow.alignment=UIStackViewAlignmentCenter;
+    __weak UILabel *weakStatus=switchTitle;
+    UIButton *save=rs_action(installed?rs_tr(@"Volver a importar",@"Import again"):rs_tr(@"Descargar e importar",@"Download and import"),
+        [NSString stringWithFormat:@"%.2f MB",[item[@"byte_size"] doubleValue]/1048576],
+        @"arrow.down.circle.fill",rs_hex(0x49C5FF),^{[weakSelf rs_downloadServerPatch:item message:message toggle:weakToggle status:weakStatus];});
+    return rs_login_glass(@[heading,save,switchRow,message]);
+}
+- (void)rs_downloadServerPatch:(NSDictionary *)item message:(UILabel *)message toggle:(UISwitch *)toggle status:(UILabel *)status {
+    NSString *token=rs_secure_get(@"session"),*identifier=item[@"id"],*sha=item[@"sha256"];
+    if(!rs_license_active()||!token.length||![[NSUUID alloc]initWithUUIDString:identifier]||![sha isKindOfClass:NSString.class]||sha.length!=64)return;
+    if([message.text isEqualToString:rs_tr(@"Descargando…",@"Downloading…")])return;
+    message.text=rs_tr(@"Descargando…",@"Downloading…");message.hidden=NO;
+    NSURL *url=[NSURL URLWithString:[NSString stringWithFormat:@"%@/v1/catalog/%@/download",rs_cloud_origin,identifier]];
+    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:60];
+    [req setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
+    __weak typeof(self) weakSelf=self;
+    [[NSURLSession.sharedSession downloadTaskWithRequest:req completionHandler:^(NSURL *file,NSURLResponse *response,NSError *error){
+        NSURL *saved=nil;
+        if(!error&&[(NSHTTPURLResponse *)response statusCode]==200&&file){
+            NSNumber *size=nil;[file getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+            if(size.unsignedLongLongValue>0&&size.unsignedLongLongValue<=32*1024*1024){
+                NSData *data=[NSData dataWithContentsOfURL:file options:NSDataReadingMappedIfSafe error:nil];
+                if(data.length){
+                    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+                    CC_SHA256(data.bytes,(CC_LONG)data.length,digest);
+                    NSMutableString *hex=[NSMutableString new];
+                    for(int i=0;i<CC_SHA256_DIGEST_LENGTH;i++)[hex appendFormat:@"%02x",digest[i]];
+                    if([hex isEqualToString:sha]){
+                        NSURL *folder=[[[NSFileManager defaultManager] URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask] firstObject];
+                        folder=[folder URLByAppendingPathComponent:@"RSRemoteFiles" isDirectory:YES];
+                        [[NSFileManager defaultManager] createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:nil];
+                        NSURL *dest=[folder URLByAppendingPathComponent:[identifier stringByAppendingPathExtension:@"3105"]];
+                        if([data writeToURL:dest options:NSDataWritingAtomic error:nil])saved=dest;
+                    }
+                }
             }
-        } else {
-            status.text = rs_tr(@"No se pudieron consultar las publicaciones.",@"Cannot load publications.");
-            UIButton *retry = rs_action(rs_tr(@"Reintentar",@"Retry"),nil,@"arrow.clockwise",dm_accent_color(),^{ [weakSelf rs_refreshPublished]; });
-            [owner->_published addArrangedSubview:retry];
         }
-        [owner->_published addArrangedSubview:rs_multiline(rs_tr(@"EN ESTE IPHONE",@"ON THIS IPHONE"),14,rs_gold())];
-        [owner.view setNeedsLayout];
+        dispatch_async(dispatch_get_main_queue(),^{
+            typeof(self) me=weakSelf;
+            if(!saved){
+                message.text=rs_tr(@"Error de descarga o verificación.",@"Download or verification failed.");
+                return;
+            }
+            if(!me||!me.isViewLoaded)return;
+            // Import the verified .3105 into the native patch manager instead
+            // of opening iOS Share Sheet, which leaves the file outside the app.
+            NSError *importError=nil;
+            WQPatchItem *imported=[[WQPatchManager sharedManager] importPatchFromURL:saved password:nil error:&importError];
+            if(!imported){
+                message.text=[NSString stringWithFormat:rs_tr(@"Error al importar: %@",@"Import failed: %@"),
+                    importError.localizedDescription?:rs_tr(@"Paquete inválido",@"Invalid patch package")];
+                return;
+            }
+            NSString *edition=[me->_edition isEqualToString:@"FREE FIRE MAX"]?@"FREE FIRE MAX":@"FREE FIRE";
+            NSString *declared=rs_collection_for(imported);
+            if(declared.length && ![declared isEqualToString:edition]){
+                message.text=rs_tr(@"El paquete pertenece a otra edición. No se activó.",@"This package belongs to the other edition. It was not activated.");
+                message.hidden=NO;
+                return;
+            }
+            rs_collection_set(imported,edition);
+            NSMutableDictionary *mapping=[[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"] mutableCopy]?:[NSMutableDictionary new];
+            mapping[identifier]=imported.packageID;
+            [NSUserDefaults.standardUserDefaults setObject:mapping forKey:@"RSRemotePatchMapV1"];
+            // Keep the visible server card and its switch in-place, rather
+            // than requiring scrolling beyond the server section.
+            toggle.enabled=YES;
+            toggle.on=imported.isApplied;
+            status.text=imported.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED");
+            status.textColor=imported.isApplied?rs_hex(0x54D4FF):rs_hex(0xB9E9FF);
+            [me reloadPatches];
+            message.text=rs_tr(@"✓ Importado. Usa el interruptor de esta misma tarjeta.",@"✓ Imported. Use the switch on this card.");
+            message.hidden=NO;
+        });
+    }] resume];
+}
+- (void)rs_refreshCloudMetadata {
+    if(NSDate.date.timeIntervalSince1970-_rsCloudFetchedAt<120)return;
+    _rsCloudFetchedAt=NSDate.date.timeIntervalSince1970;
+    NSString *profile=[_edition isEqualToString:@"FREE FIRE MAX"]?@"max":@"normal";
+    __weak typeof(self) weakSelf=self;
+    rs_cloud_json([@"/v1/catalog?profile=" stringByAppendingString:profile],YES,^(NSDictionary *response){
+        typeof(self) me=weakSelf;if(!me)return;
+        NSArray *items=[response[@"items"] isKindOfClass:NSArray.class]?response[@"items"]:@[];
+        NSMutableDictionary *byName=[NSMutableDictionary new];
+        NSMutableDictionary *byID=[NSMutableDictionary new];
+        NSMutableArray *filtered=[NSMutableArray new];
+        for(NSDictionary *item in items){
+            if(![item isKindOfClass:NSDictionary.class])continue;
+            if(![item[@"profile"] isEqualToString:profile])continue;
+            NSString *target=[item[@"target_path"] isKindOfClass:NSString.class]?[item[@"target_path"] lowercaseString]:@"";
+            if([target containsString:@"com.dts.freefiremax"] && ![profile isEqualToString:@"max"])continue;
+            if([target containsString:@"com.dts.freefireth"] && ![profile isEqualToString:@"normal"])continue;
+            NSString *name=[item[@"name"] isKindOfClass:NSString.class]?item[@"name"]:nil;
+            NSString *remoteID=[item[@"id"] isKindOfClass:NSString.class]?item[@"id"]:nil;
+            if(remoteID.length){
+                byID[remoteID]=item;
+                [filtered addObject:item];
+                if(name.length)byName[name.lowercaseString]=item;
+            }
+        }
+        me->_rsCloudByName=[byName copy];
+        me->_rsCloudByID=[byID copy];
+        if(me->_rsServerPatches){
+            for(UIView *view in [me->_rsServerPatches.arrangedSubviews copy]){
+                [me->_rsServerPatches removeArrangedSubview:view];[view removeFromSuperview];
+            }
+            if(!response){
+                UILabel *offline=rs_multiline(rs_tr(@"Patch Studio no respondió. Puedes seguir usando tus parches locales y reabrir el catálogo para reintentar.",@"Patch Studio did not respond. Local patches remain available; reopen the catalog to retry."),13,rs_hex(0xFFC688));
+                [me->_rsServerPatches addArrangedSubview:rs_login_glass(@[offline])];
+                me->_rsCloudFetchedAt=0;
+            }else if(!items.count){
+                [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Aún no hay parches publicados para esta edición.",@"No patches published for this edition yet."),13,rs_hex(0xC0DBEB))];
+            }else{
+                NSUInteger displayCount=MIN(filtered.count,25);
+                for(NSUInteger i=0;i<displayCount;i++){
+                    id entry=filtered[i];
+                    if([entry isKindOfClass:NSDictionary.class])[me->_rsServerPatches addArrangedSubview:[me rs_serverPatchCard:(NSDictionary *)entry]];
+                }
+                if(items.count>displayCount){
+                    [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Hay más parches publicados. Consulta la web para ver el resto.",@"More patches are available on the website."),12,rs_hex(0x99DFFF))];
+                }
+            }
+            [me.view setNeedsLayout];
+        }
+        if(me.isViewLoaded&&me.view.window)[me.tableView reloadData];
     });
 }
 - (void)viewDidAppear:(BOOL)animated{
@@ -253,6 +416,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     _oldCatalogInset=self.tableView.contentInset;_oldCatalogIndicatorInset=self.tableView.verticalScrollIndicatorInsets;
     UIEdgeInsets inset=_oldCatalogInset;inset.bottom+=73;self.tableView.contentInset=inset;inset=_oldCatalogIndicatorInset;inset.bottom+=73;self.tableView.verticalScrollIndicatorInsets=inset;
     rs_attach_atmosphere(host);
+    [self rs_refreshCloudMetadata];
 }
 - (void)viewWillDisappear:(BOOL)animated{
     [super viewWillDisappear:animated];
