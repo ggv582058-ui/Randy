@@ -8,6 +8,12 @@ static UIColor *rs_hex(unsigned int rgb) {
     return [UIColor colorWithRed:((rgb>>16)&255)/255.0 green:((rgb>>8)&255)/255.0 blue:(rgb&255)/255.0 alpha:1];
 }
 static UIColor *rs_gold(void) { return rs_hex(0xF7CE89); }
+static UIColor *rs_blend(UIColor *base, UIColor *accent, CGFloat amount) {
+    CGFloat br=0,bg=0,bb=0,ba=0,ar=0,ag=0,ab=0,aa=0;
+    if(![base getRed:&br green:&bg blue:&bb alpha:&ba]||![accent getRed:&ar green:&ag blue:&ab alpha:&aa])return base;
+    CGFloat t=MAX(0,MIN(1,amount));
+    return [UIColor colorWithRed:br*(1-t)+ar*t green:bg*(1-t)+ag*t blue:bb*(1-t)+ab*t alpha:1];
+}
 static BOOL rs_enabled(NSString *key, BOOL defaultValue) {
     id v = [NSUserDefaults.standardUserDefaults objectForKey:key];
     return v ? [v boolValue] : defaultValue;
@@ -61,13 +67,13 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
         CGContextRef c=ctx.CGContext; CGFloat w=size.width,h=size.height;
         CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
         UIColor *ice=rs_hex(0x90EFFF);UIColor *gold=rs_gold();
-        NSArray *colors=@[(id)rs_hex(0x154C76).CGColor,(id)rs_hex(0x092B4B).CGColor,(id)rs_hex(0x061A31).CGColor,(id)rs_hex(0x124A72).CGColor];
+        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,.48).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,.34).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,.17).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,.42).CGColor];
         CGFloat stops[]={0,.18,.69,1};CGGradientRef grad=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,stops);
         CGContextDrawLinearGradient(c,grad,CGPointZero,CGPointMake(0,h),0);CGGradientRelease(grad);
         UIImage *photo=[UIImage imageNamed:@"RSRoyalGlass.jpg"];
         [photo drawInRect:(CGRect){CGPointZero,size} blendMode:kCGBlendModeScreen alpha:swatch?.88:.41];
-        rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,featured?.92:.62);
-        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,featured?.96:.72);
+        rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,featured?.94:.79);
+        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,featured?.96:.84);
         rs_glow(c,space,CGPointMake(w*.50,h*.98),w*.29,ice,bevel?.75:.34);
         rs_glow(c,space,CGPointMake(w*.04,h*.63),w*.33,ice,swatch?.36:.24);
         rs_glow(c,space,CGPointMake(w*.97,h*.25),w*.32,ice,swatch?.39:.26);
@@ -130,7 +136,7 @@ static UILabel *rs_label(NSString *text, CGFloat size, UIFontWeight weight) {
     return label;
 }
 static void rs_glass(UIView *view, UIColor *accent, CGFloat radius) {
-    view.backgroundColor = [[rs_hex(0x0A1A30) colorWithAlphaComponent:0.97] resolvedColorWithTraitCollection:view.traitCollection];
+    view.backgroundColor = rs_blend(rs_hex(0x0A1A30),accent,.24);
     view.layer.cornerRadius = radius;
     view.layer.cornerCurve = kCACornerCurveContinuous;
     view.layer.borderWidth = 1.25;
