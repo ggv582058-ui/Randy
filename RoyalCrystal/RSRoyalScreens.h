@@ -20,9 +20,6 @@ static UILabel *rs_multiline(NSString *text, CGFloat size, UIColor *color){
 static UIView *rs_spacer(CGFloat height){
     UIView *v=[UIView new];[v.heightAnchor constraintEqualToConstant:height].active=YES;return v;
 }
-static UILabel *rs_heading(NSString *text){
-    return rs_multiline(text,19,rs_gold());
-}
 static UIButton *rs_action(NSString *title,NSString *subtitle,NSString *symbol,UIColor *color,void(^action)(void)){
     UIButton *b=rs_card(title,subtitle,symbol,color,NO,action);[b.heightAnchor constraintEqualToConstant:65].active=YES;return b;
 }
