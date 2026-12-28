@@ -19,9 +19,9 @@
     UIView *hero=rs_hero(wq_device_line(),accent,^{
         [weakSelf rs_openProfile];
     },^{rs_open_news(weakSelf);});
+    UIButton *announcement=rs_card(rs_tr(@"Novedades RS",@"RS News"),rs_tr(@"Abre Novedades",@"Open News"),@"megaphone.fill",accent,YES,^{rs_open_news(weakSelf);});
+    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;[items addObject:announcement];
     [items addObject:hero];
-    UIButton *announcement=rs_card(rs_tr(@"Comunicado RS",@"RS announcement"),@"",@"megaphone.fill",rs_gold(),NO,^{rs_open_news(weakSelf);});
-    NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;announcement.hidden=YES;[items addObject:announcement];
     if(rs_is_owner())[items addObject:rs_owner_badge()];
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
@@ -107,8 +107,11 @@
     rs_cloud_json(@"/v1/royal-announcement?summary=1",NO,^(NSDictionary *r){
         typeof(self) me=weakSelf;UIView *h=weakHeader;UIStackView *st=weakStack;UIButton *button=weakAnnouncement;
         NSDictionary *notice=[r[@"announcement"] isKindOfClass:NSDictionary.class]?r[@"announcement"]:nil;
-        if(!notice||!h||!st||!button||me.tableView.tableHeaderView!=h)return;
-        UIButtonConfiguration *cfg=button.configuration;cfg.subtitle=notice[@"title"];button.configuration=cfg;button.hidden=NO;
+        if(!h||!st||!button||me.tableView.tableHeaderView!=h)return;
+        NSString *headline=[notice[@"title"] isKindOfClass:NSString.class]?notice[@"title"]:nil;
+        UIButtonConfiguration *cfg=button.configuration;
+        cfg.subtitle=headline.length?headline:(r?rs_tr(@"Sin comunicados publicados",@"No announcements published"):rs_tr(@"No se pudieron cargar los anuncios",@"Unable to load announcements"));
+        button.configuration=cfg;
         CGFloat w=CGRectGetWidth(h.bounds);CGSize fit=[st systemLayoutSizeFittingSize:CGSizeMake(w-28,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
         h.frame=CGRectMake(0,0,w,ceil(fit.height)+13);me.tableView.tableHeaderView=h;
     });
@@ -212,9 +215,12 @@
         [nav.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:5],[nav.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-5]
     ]];
     // Mask scrolling content from the system status-bar area without intercepting touches.
-    UIView *cover=[UIView new];cover.backgroundColor=[rs_hex(0x031322) colorWithAlphaComponent:.84];
+    UIView *cover=[UIView new];cover.backgroundColor=rs_hex(0x031322);cover.clipsToBounds=YES;
+    UIImageView *coverArt=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];coverArt.frame=CGRectMake(0,0,MAX(host.bounds.size.width,320),MAX(host.safeAreaInsets.top,60));coverArt.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;coverArt.contentMode=UIViewContentModeScaleAspectFill;coverArt.alpha=.77;[cover addSubview:coverArt];
     cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
+    UINavigationBarAppearance *appearance=[UINavigationBarAppearance new];[appearance configureWithOpaqueBackground];appearance.backgroundColor=rs_hex(0x061D34);appearance.shadowColor=UIColor.clearColor;
+    self.navigationController.navigationBar.standardAppearance=appearance;self.navigationController.navigationBar.scrollEdgeAppearance=appearance;
     rs_attach_atmosphere(host);
     UIEdgeInsets inset=self.tableView.contentInset;inset.bottom=83;self.tableView.contentInset=inset;
     UIEdgeInsets indicator=self.tableView.verticalScrollIndicatorInsets;indicator.bottom=83;self.tableView.verticalScrollIndicatorInsets=indicator;
