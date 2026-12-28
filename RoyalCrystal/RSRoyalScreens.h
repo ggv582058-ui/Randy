@@ -39,6 +39,8 @@ static UIImageView *rs_logo_view(CGFloat size){
 }
 @end
 
+static UIButton *rs_notice_button(UIViewController *host);
+
 @interface RSRoyalScreen : UIViewController
 @property(nonatomic,strong) UIStackView *body;
 @property(nonatomic,copy) void (^onAppear)(void);
@@ -67,6 +69,11 @@ static UIImageView *rs_logo_view(CGFloat size){
         [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],[stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],
         [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]
     ]];
+    if(![self.title isEqualToString:rs_tr(@"Novedades RS",@"RS News")]){
+        UIButton *notice=rs_notice_button(self);
+        [notice.heightAnchor constraintEqualToConstant:68].active=YES;
+        [stack addArrangedSubview:notice];
+    }
 }
 - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated];if(self.onAppear)self.onAppear(); }
 @end
@@ -326,6 +333,21 @@ static void rs_open_news(UIViewController *host){
     screen.onAppear=refresh;
     if(host.navigationController&&![host isKindOfClass:NSClassFromString(@"RSRoyalLoginController")]){[host.navigationController pushViewController:screen animated:YES];}
     else{UINavigationController *nav=[[UINavigationController alloc]initWithRootViewController:screen];UIButton *close=[UIButton buttonWithConfiguration:[UIButtonConfiguration plainButtonConfiguration] primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;[weakScreen dismissViewControllerAnimated:YES completion:nil];}]];[close setTitle:rs_tr(@"Cerrar",@"Close") forState:UIControlStateNormal];screen.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithCustomView:close];[host presentViewController:nav animated:YES completion:nil];}
+}
+static UIButton *rs_notice_button(UIViewController *host){
+    __weak UIViewController *weakHost=host;
+    UIButton *button=rs_card(rs_tr(@"Novedades RS",@"RS News"),rs_tr(@"Cargando avisos…",@"Loading notices…"),@"megaphone.fill",dm_accent_color(),YES,^{rs_open_news(weakHost);});
+    __weak UIButton *weakButton=button;
+    rs_cloud_json(@"/v1/royal-announcement?summary=1",NO,^(NSDictionary *result){
+        UIButton *target=weakButton;if(!target)return;
+        NSDictionary *notice=[result[@"announcement"] isKindOfClass:NSDictionary.class]?result[@"announcement"]:nil;
+        NSString *title=[notice[@"title"] isKindOfClass:NSString.class]?notice[@"title"]:nil;
+        UIButtonConfiguration *cfg=target.configuration;
+        cfg.subtitle=title.length?[title substringToIndex:MIN((NSUInteger)56,title.length)]:
+            (result?rs_tr(@"Sin comunicados publicados",@"No announcements published"):rs_tr(@"No se pudo consultar el servidor",@"Unable to reach the server"));
+        target.configuration=cfg;
+    });
+    return button;
 }
 @interface RSRoyalRemoteCatalog : RSRoyalScreen
 - (instancetype)initWithProfile:(NSString *)profile;

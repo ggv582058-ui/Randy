@@ -69,11 +69,11 @@
             __weak UIView *weakTile=tile;
             [toggle addAction:[UIAction actionWithHandler:^(UIAction *sender){
                 BOOL enabled=((UISwitch *)sender.sender).on;rs_set_effect(key,enabled);
-                weakTile.layer.borderColor=[rs_ice_edge(enabled?accent:rs_hex(0x526174)) colorWithAlphaComponent:.78].CGColor;
+                weakTile.layer.borderColor=[rs_gold() colorWithAlphaComponent:enabled?.98:.58].CGColor;
                 rs_attach_atmosphere(weakSelf.navigationController.view);
             }] forControlEvents:UIControlEventValueChanged];
             UILabel *label=rs_label(choice[0],11,UIFontWeightSemibold);
-            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0xC48AFF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54F8E9):rs_hex(0xA3EFFF));symbol.contentMode=UIViewContentModeScaleAspectFit;
+            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0x41C9FF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54D9FF):rs_hex(0xA3EFFF));symbol.contentMode=UIViewContentModeScaleAspectFit;
             UIStackView *heading=rs_stack(@[symbol,label],NO,4);heading.alignment=UIStackViewAlignmentCenter;[symbol.widthAnchor constraintEqualToConstant:14].active=YES;[symbol.heightAnchor constraintEqualToConstant:15].active=YES;
             UIStackView *inner=rs_stack(@[heading,toggle],YES,0);inner.alignment=UIStackViewAlignmentCenter;inner.translatesAutoresizingMaskIntoConstraints=NO;[tile addSubview:inner];
             [NSLayoutConstraint activateConstraints:@[[inner.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],[inner.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor]]];[effects addObject:tile];
