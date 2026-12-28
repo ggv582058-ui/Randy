@@ -27,7 +27,7 @@
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
     [patch.heightAnchor constraintEqualToConstant:70].active=YES; [items addObject:patch];
 
-    UIButton *license=rs_card(rs_tr(@"Mi licencia",@"My license"),rs_license_active()?rs_license_summary():rs_tr(@"Ver estado",@"View status"),@"key.fill",rs_gold(),NO,^{[weakSelf rs_openLicense];});
+    UIButton *license=rs_card(rs_tr(@"Mi licencia",@"My license"),rs_license_active()?rs_license_summary():rs_tr(@"Ver estado",@"View status"),@"key.fill",accent,NO,^{[weakSelf rs_openLicense];});
     UIButton *versions=rs_card(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,NO,^{[weakSelf rs_openDevice];});
     UIStackView *info=rs_stack(@[license,versions],NO,8); info.distribution=UIStackViewDistributionFillEqually; [info.heightAnchor constraintEqualToConstant:64].active=YES; [items addObject:info];
 
@@ -69,11 +69,11 @@
             __weak UIView *weakTile=tile;
             [toggle addAction:[UIAction actionWithHandler:^(UIAction *sender){
                 BOOL enabled=((UISwitch *)sender.sender).on;rs_set_effect(key,enabled);
-                weakTile.layer.borderColor=[rs_ice_edge(enabled?accent:rs_hex(0x526174)) colorWithAlphaComponent:.78].CGColor;
+                weakTile.layer.borderColor=[rs_gold() colorWithAlphaComponent:enabled?.98:.58].CGColor;
                 rs_attach_atmosphere(weakSelf.navigationController.view);
             }] forControlEvents:UIControlEventValueChanged];
             UILabel *label=rs_label(choice[0],11,UIFontWeightSemibold);
-            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0xC48AFF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54F8E9):rs_hex(0xA3EFFF));symbol.contentMode=UIViewContentModeScaleAspectFit;
+            UIImageView *symbol=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:choice[1]]];symbol.tintColor=[key isEqualToString:@"RSRoyalLightning"]?rs_hex(0x41C9FF):([key isEqualToString:@"RSRoyalRain"]?rs_hex(0x54D9FF):rs_hex(0xA3EFFF));symbol.contentMode=UIViewContentModeScaleAspectFit;
             UIStackView *heading=rs_stack(@[symbol,label],NO,4);heading.alignment=UIStackViewAlignmentCenter;[symbol.widthAnchor constraintEqualToConstant:14].active=YES;[symbol.heightAnchor constraintEqualToConstant:15].active=YES;
             UIStackView *inner=rs_stack(@[heading,toggle],YES,0);inner.alignment=UIStackViewAlignmentCenter;inner.translatesAutoresizingMaskIntoConstraints=NO;[tile addSubview:inner];
             [NSLayoutConstraint activateConstraints:@[[inner.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],[inner.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor]]];[effects addObject:tile];
@@ -169,6 +169,7 @@
 {
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
     RSRoyalScreen *profile=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
+    [profile.body addArrangedSubview:rs_reference_header(rs_tr(@"Perfil",@"Profile"))];
     UILabel *heading=rs_imperial_title(@"RANDY MOD RS",24);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
     UIImageView *profileLogo=rs_logo_view(71);rs_cloud_art(@"brand",profileLogo,nil);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
     [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_imperial_divider(),rs_owner_badge()])];
@@ -178,9 +179,9 @@
     UILabel *expiry=rs_imperial_expiry_label();expiry.text=rs_expiry_text();UILabel *renewal=rs_multiline(rs_next_login(),12,rs_hex(0x69E4FF));
     UIImageView *shield=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"checkmark.shield.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:52 weight:UIImageSymbolWeightLight]]];shield.tintColor=rs_gold();shield.contentMode=UIViewContentModeScaleAspectFit;[shield.widthAnchor constraintEqualToConstant:76].active=YES;
     UIStackView *licenseHeader=rs_stack(@[rs_stack(@[caption,days,status,expiry,renewal],YES,3),shield],NO,12);
-    UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",rs_gold(),^{[weakSelf rs_openLicense];});
+    UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",accent,^{[weakSelf rs_openLicense];});
     [profile.body addArrangedSubview:rs_login_glass(@[licenseHeader,rs_imperial_divider(),details])];
-    [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"ticket.fill",rs_gold(),^{[weakSelf rs_openLicense];})];
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"ticket.fill",accent,^{[weakSelf rs_openLicense];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
