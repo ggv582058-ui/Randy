@@ -13,6 +13,7 @@
         dm_style_table(me.tableView);
         me.tableView.tableHeaderView=[me homeHeader];
         [me.tableView reloadData];
+        [me rs_installChrome];
         rs_attach_atmosphere(me.navigationController.view);
     };
 
@@ -181,13 +182,18 @@
     UIStackView *licenseHeader=rs_stack(@[rs_stack(@[caption,days,status,expiry,renewal],YES,3),shield],NO,12);
     UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",accent,^{[weakSelf rs_openLicense];});
     [profile.body addArrangedSubview:rs_login_glass(@[licenseHeader,rs_imperial_divider(),details])];
+    if (rs_license_active()) [profile.body addArrangedSubview:rs_clock_panel(YES)];
+    [profile.body addArrangedSubview:rs_panel(@[
+        rs_multiline(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),13,rs_gold()),
+        rs_multiline(wq_device_line(),14,UIColor.whiteColor)
+    ],accent)];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Canjear código o key",@"Redeem code or key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"ticket.fill",accent,^{[weakSelf rs_openLicense];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
     UIButtonConfiguration *about=[UIButtonConfiguration plainButtonConfiguration];about.title=rs_tr(@"Información y créditos",@"Information and credits");about.image=[UIImage systemImageNamed:@"info.circle"];about.imagePadding=5;about.baseForegroundColor=rs_hex(0xA4CDE5);
     UIButton *info=[UIButton buttonWithConfiguration:about primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;RSRoyalScreen *screen=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Información",@"Information")];(void)screen.view;
-        UILabel *title=rs_imperial_title(@"Royal Crystal · R11",22);UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",13,rs_hex(0xAEC9DA));
+        UILabel *title=rs_imperial_title(@"Royal Crystal · R34",22);UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",13,rs_hex(0xAEC9DA));
         [screen.body addArrangedSubview:rs_login_glass(@[title,credit])];
         [screen.body addArrangedSubview:rs_action(@"WQFiles",@"GPL-3.0-or-later",@"link",rs_gold(),^{rs_open_public_link(@"https://github.com/kolbicz/WQFiles");})];
         [screen.body addArrangedSubview:rs_action(@"RANDY MOD RS",rs_tr(@"Código fuente",@"Source code"),@"link",accent,^{rs_open_public_link(@"https://github.com/ggv582058-ui/Randy");})];
