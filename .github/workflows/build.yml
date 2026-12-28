@@ -33,15 +33,6 @@ jobs:
           sips -z 1024 1024 -s format png RoyalCrystal/RSRoyalIconSource.jpg --out RoyalCrystal/AppIcon1024.png
           python3 RoyalCrystal/apply_royal.py upstream
           git -C upstream diff --exit-code -- WQPatch3105.m WQPatch3105.h WQAccess.m WQAccess.h WQHotdog.m WQHotdog.h WQCore.m WQCore.h
-      - name: Render shared UIKit components and check layout on two iPhones
-        run: bash RoyalCrystal/visual_qa37.sh
-      - name: Upload shared component previews
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: R37_Shared_UIKit_Visual_QA
-          path: visual-qa/
-          if-no-files-found: warn
       - name: Compile and validate IPA
         working-directory: upstream
         shell: bash
@@ -60,3 +51,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+
+  visual-components:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render shared UIKit components and check layout on two iPhones
+        run: bash RoyalCrystal/visual_qa37.sh
+      - name: Upload shared component previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: R37_Shared_UIKit_Visual_QA
+          path: visual-qa/
+          if-no-files-found: warn
