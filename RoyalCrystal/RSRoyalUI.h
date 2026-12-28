@@ -7,7 +7,7 @@
 static UIColor *rs_hex(unsigned int rgb) {
     return [UIColor colorWithRed:((rgb>>16)&255)/255.0 green:((rgb>>8)&255)/255.0 blue:(rgb&255)/255.0 alpha:1];
 }
-static UIColor *rs_gold(void) { return rs_hex(0xF7CE89); }
+static UIColor *rs_gold(void) { return rs_hex(0xFFD270); }
 static UIColor *rs_blend(UIColor *base, UIColor *accent, CGFloat amount) {
     CGFloat br=0,bg=0,bb=0,ba=0,ar=0,ag=0,ab=0,aa=0;
     if(![base getRed:&br green:&bg blue:&bb alpha:&ba]||![accent getRed:&ar green:&ag blue:&ab alpha:&aa])return base;
@@ -67,13 +67,13 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
         CGContextRef c=ctx.CGContext; CGFloat w=size.width,h=size.height;
         CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
         UIColor *ice=rs_hex(0x90EFFF);UIColor *gold=rs_gold();
-        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.44:.19).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.24:.10).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.22:.05).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.49:.19).CGColor];
+        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.70:.32).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.15:.04).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.08:.03).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.72:.34).CGColor];
         CGFloat stops[]={0,.18,.69,1};CGGradientRef grad=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,stops);
         CGContextDrawLinearGradient(c,grad,CGPointZero,CGPointMake(0,h),0);CGGradientRelease(grad);
         UIImage *photo=[UIImage imageNamed:@"RSRoyalGlass.jpg"];
-        [photo drawInRect:(CGRect){CGPointZero,size} blendMode:kCGBlendModeScreen alpha:swatch?.88:(button?.29:.44)];
-        rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,button?.88:.31);
-        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,button?.91:.34);
+        [photo drawInRect:(CGRect){CGPointZero,size} blendMode:kCGBlendModeScreen alpha:swatch?.72:(button?.10:.12)];
+        rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,button?.98:.47);
+        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,button?.98:.48);
         rs_glow(c,space,CGPointMake(w*.50,h*.98),w*.29,ice,bevel?.75:.34);
         if (!swatch) {
             rs_glow(c,space,CGPointMake(w*.06,h*.03),w*.22,gold,.38);
@@ -96,13 +96,29 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
                 rs_neon_path(c,bolt,accent,j==0?2.2:1.35,j==0?.93:.47);CGPathRelease(bolt);
             }
         }
-        for(NSInteger i=0;i<(swatch?8:18);i++){
+        for(NSInteger i=0;i<(swatch?3:0);i++){
             CGFloat x=8+rs_hash(i*47+variant*51)*(w-16), y=7+rs_hash(i*81+variant*17)*(h-14);
             CGFloat r=.85+pow(rs_hash(i*31+5),3)*3.5;
             CGContextSaveGState(c);CGContextSetShadowWithColor(c,CGSizeMake(0,1.5),2,[UIColor.blackColor colorWithAlphaComponent:.85].CGColor);
             CGContextSetFillColorWithColor(c,[rs_hex(0x02131F) colorWithAlphaComponent:.61].CGColor);CGContextFillEllipseInRect(c,CGRectMake(x-r,y-r,r*2,r*2.15));
             CGContextSetShadowWithColor(c,CGSizeZero,0,NULL);CGContextSetStrokeColorWithColor(c,[ice colorWithAlphaComponent:.45].CGColor);CGContextSetLineWidth(c,.55);CGContextStrokeEllipseInRect(c,CGRectMake(x-r,y-r,r*2,r*2.15));
             CGContextSetFillColorWithColor(c,[UIColor.whiteColor colorWithAlphaComponent:.83].CGColor);CGContextFillEllipseInRect(c,CGRectMake(x-r*.58,y-r*.74,MAX(1,r*.65),MAX(.7,r*.40)));CGContextRestoreGState(c);
+        }
+        if (!swatch) {
+            for (int corner = 0; corner < 4; corner++) {
+                CGContextSaveGState(c);
+                CGContextTranslateCTM(c, (corner & 1) ? w : 0, (corner & 2) ? h : 0);
+                CGContextScaleCTM(c, (corner & 1) ? -1 : 1, (corner & 2) ? -1 : 1);
+                CGMutablePathRef trim = CGPathCreateMutable();
+                CGPathMoveToPoint(trim,NULL,4,48);
+                CGPathAddLineToPoint(trim,NULL,4,30);
+                CGPathAddLineToPoint(trim,NULL,31,4);
+                CGPathAddLineToPoint(trim,NULL,92,4);
+                rs_neon_path(c,trim,gold,3.2,1);
+                CGPathRelease(trim);
+                rs_glow(c,space,CGPointMake(86,4),26,ice,.92);
+                CGContextRestoreGState(c);
+            }
         }
         // Top silver bevel, bottom sapphire reflection.
         NSArray *shine=@[(id)[UIColor.whiteColor colorWithAlphaComponent:.33].CGColor,(id)[ice colorWithAlphaComponent:.055].CGColor,(id)[UIColor.whiteColor colorWithAlphaComponent:0].CGColor];
@@ -185,7 +201,7 @@ static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, 
             (void)ctx;UIBezierPath *box=[UIBezierPath bezierPathWithRoundedRect:CGRectMake(1,1,30,30) cornerRadius:7];[rs_hex(0x061A2A) setFill];[box fill];[accent setStroke];box.lineWidth=1.15;[box stroke];
             [@"iOS" drawInRect:CGRectMake(2,7,28,19) withAttributes:@{NSFontAttributeName:[UIFont systemFontOfSize:13 weight:UIFontWeightBold],NSForegroundColorAttributeName:UIColor.whiteColor,NSParagraphStyleAttributeName:({NSMutableParagraphStyle *p=[NSMutableParagraphStyle new];p.alignment=NSTextAlignmentCenter;p;})}];
         }] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
-    }else cfg.image=[symbolImage imageWithTintColor:featured?UIColor.whiteColor:accent renderingMode:UIImageRenderingModeAlwaysOriginal];
+    }else cfg.image=[symbolImage imageWithTintColor:featured?UIColor.whiteColor:rs_gold() renderingMode:UIImageRenderingModeAlwaysOriginal];
     cfg.imagePadding = featured?15:7;
     cfg.contentInsets = NSDirectionalEdgeInsetsMake(9, 13, 9, featured?38:10);
     cfg.baseForegroundColor = UIColor.whiteColor;
