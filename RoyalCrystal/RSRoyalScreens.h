@@ -631,7 +631,7 @@ static UIButton *rs_notice_button(UIViewController *host){
 
 static RSRoyalScreen *rs_device_screen(NSString *device){
     RSRoyalScreen *screen=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Versiones iOS",@"iOS information")];
-    (void)screen.view;UIColor *accent=dm_accent_color();
+    (void)screen.view;
     [screen.body addArrangedSubview:rs_reference_header(rs_tr(@"Información del iOS",@"iOS information"))];
     NSString *version=UIDevice.currentDevice.systemVersion;
     NSString *name=[[device componentsSeparatedByString:@" ("] firstObject]?:UIDevice.currentDevice.model;
