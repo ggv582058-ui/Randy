@@ -1,6 +1,7 @@
 /* Royal Crystal interface kit for the authorized WQFiles source revision.
    Visual changes only. Original project and copyright notices remain intact. */
 #import <UIKit/UIKit.h>
+#import "RSRoyalLayout37.h"
 #import <QuartzCore/QuartzCore.h>
 #include <math.h>
 
@@ -69,13 +70,13 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
         UIColor *ice=rs_hex(0x90EFFF);UIColor *gold=rs_gold();
         // Keep wide panels sapphire blue while making interactive controls
         // respond vividly to the selected accent (including red or gold).
-        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.84:.14).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.19:.03).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.08:.02).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.85:.16).CGColor];
+        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.28:.14).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.19:.03).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.08:.02).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.28:.16).CGColor];
         CGFloat stops[]={0,.18,.69,1};CGGradientRef grad=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,stops);
         CGContextDrawLinearGradient(c,grad,CGPointZero,CGPointMake(0,h),0);CGGradientRelease(grad);
         UIImage *photo=[UIImage imageNamed:@"RSRoyalGlass.jpg"];
         [photo drawInRect:(CGRect){CGPointZero,size} blendMode:kCGBlendModeScreen alpha:swatch?.72:(button?.10:.12)];
-        rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,button?.98:.47);
-        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,button?.98:.48);
+        rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,button?.48:.47);
+        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,button?.48:.48);
         rs_glow(c,space,CGPointMake(w*.50,h*.98),w*.29,ice,bevel?.75:.34);
         if (!swatch) {
             rs_glow(c,space,CGPointMake(w*.06,h*.03),w*.22,gold,.38);
@@ -164,10 +165,7 @@ static void rs_glass(UIView *view, UIColor *accent, CGFloat radius) {
     view.layer.borderWidth = 1.55;
     view.layer.borderColor = [rs_gold() colorWithAlphaComponent:0.94].CGColor;
     view.clipsToBounds = YES;
-    UIImageView *texture=[[UIImageView alloc] initWithImage:rs_crystal_surface(accent,NO,2)];
-    texture.contentMode=UIViewContentModeScaleToFill;texture.frame=view.bounds;
-    texture.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    texture.alpha=1;texture.userInteractionEnabled=NO;[view insertSubview:texture atIndex:0];
+    RSRoyalPanel37 *texture=[[RSRoyalPanel37 alloc]initWithFrame:view.bounds];texture.edgeTone=rs37_rgb(0x56CFF3);texture.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;texture.userInteractionEnabled=NO;[view insertSubview:texture atIndex:0];
 }
 static UIStackView *rs_stack(NSArray<UIView *> *views, BOOL vertical, CGFloat spacing) {
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:views];
@@ -177,18 +175,7 @@ static UIStackView *rs_stack(NSArray<UIView *> *views, BOOL vertical, CGFloat sp
     return stack;
 }
 static UIView *rs_panel(NSArray<UIView *> *views, UIColor *accent) {
-    UIStackView *stack = rs_stack(views, YES, 9);
-    UIView *panel = [UIView new];
-    rs_glass(panel, accent, 20);
-    stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [panel addSubview:stack];
-    [NSLayoutConstraint activateConstraints:@[
-        [stack.topAnchor constraintEqualToAnchor:panel.topAnchor constant:12],
-        [stack.bottomAnchor constraintEqualToAnchor:panel.bottomAnchor constant:-12],
-        [stack.leadingAnchor constraintEqualToAnchor:panel.leadingAnchor constant:12],
-        [stack.trailingAnchor constraintEqualToAnchor:panel.trailingAnchor constant:-12]
-    ]];
-    return panel;
+    return rs37_panel(views,rs_blend(rs37_rgb(0x52D2F8),accent,.18));
 }
 
 static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, UIColor *accent, BOOL featured, void (^action)(void)) {
@@ -441,39 +428,12 @@ static void rs_attach_atmosphere(UIView *host) {
 @end
 @implementation RSRoyalHeroArt
 @end
-static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void), void (^news)(void)) {
-    UIView *hero=[UIView new];hero.backgroundColor=rs_hex(0x04182D);hero.clipsToBounds=YES;hero.layer.cornerRadius=22;hero.layer.borderWidth=1.5;hero.layer.borderColor=rs_gold().CGColor;
-    UIImageView *image=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
-    image.contentMode = UIViewContentModeScaleAspectFit;
-    image.translatesAutoresizingMaskIntoConstraints = NO;
-    [hero addSubview:image];
-    CGSize artwork = image.image.size;
-    CGFloat artRatio = artwork.width > 0 ? artwork.height / artwork.width : 1;
-    UILabel *title=rs_label(@"RANDY MOD RS",29,UIFontWeightHeavy);title.textAlignment=NSTextAlignmentCenter;
-    title.font=[UIFont fontWithName:@"Georgia-Bold" size:30]?:[UIFont systemFontOfSize:29 weight:UIFontWeightHeavy];
-    UIGraphicsImageRenderer *metal=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(1,36)];
-    UIImage *goldSilver=[metal imageWithActions:^(UIGraphicsImageRendererContext *ctx){
-        CGContextRef c=ctx.CGContext;CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
-        NSArray *colors=@[(id)rs_hex(0xFFFFFF).CGColor,(id)rs_hex(0xD0E7F7).CGColor,(id)rs_hex(0xFFFFFF).CGColor,(id)rs_gold().CGColor];CGFloat st[]={0,.38,.62,1};
-        CGGradientRef g=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,st);CGContextDrawLinearGradient(c,g,CGPointZero,CGPointMake(0,36),0);CGGradientRelease(g);CGColorSpaceRelease(space);
-    }];
-    title.textColor=[UIColor colorWithPatternImage:goldSilver];title.layer.shadowColor=UIColor.blackColor.CGColor;title.layer.shadowRadius=3;title.layer.shadowOpacity=1;title.layer.shadowOffset=CGSizeMake(0,2);
-    NSString *name=[[device componentsSeparatedByString:@" ("] firstObject]?:UIDevice.currentDevice.model;
-    NSString *shortDevice=[NSString stringWithFormat:@"%@  ·  iOS %@",name,UIDevice.currentDevice.systemVersion];
-    UILabel *desc=rs_label(shortDevice,14,UIFontWeightMedium);desc.textAlignment=NSTextAlignmentCenter;desc.textColor=rs_hex(0xE0F4FF);
-    UIStackView *captions=rs_stack(@[title,desc],YES,3);captions.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:captions];
-    UIButton *newsButton=rs_card(@"Novedades",@"",@"bell",accent,NO,news);
-    UIButton *gear=rs_card(@"",@"",@"gearshape",accent,NO,settings);
-    UIStackView *top=rs_stack(@[newsButton,gear],NO,6);top.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:top];gear.accessibilityLabel=@"Ajustes";
-    [NSLayoutConstraint activateConstraints:@[
-        [image.topAnchor constraintEqualToAnchor:hero.topAnchor constant:48],
-        [image.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:1.5],[image.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-1.5],
-        [image.heightAnchor constraintEqualToAnchor:image.widthAnchor multiplier:artRatio],
-        [captions.topAnchor constraintEqualToAnchor:image.bottomAnchor constant:8],
-        [captions.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-14],[captions.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:2],[captions.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-2],
-        [top.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-10],[top.topAnchor constraintEqualToAnchor:hero.topAnchor constant:8],
-        [gear.widthAnchor constraintEqualToConstant:40],[top.heightAnchor constraintEqualToConstant:36]
-    ]];return hero;
+static UIView *rs_hero(NSString *device,UIColor *accent,void (^settings)(void),void (^news)(void)) {
+    NSString *model=[[device componentsSeparatedByString:@" ("]firstObject]?:UIDevice.currentDevice.model;
+    UIView *banner=rs37_banner(@"RANDY MOD RS",[NSString stringWithFormat:@"%@ · iOS %@",model,UIDevice.currentDevice.systemVersion]);
+    UIButton *updates=rs_card(@"Novedades",nil,@"bell",accent,NO,news),*gear=rs_card(@"Ajustes",nil,@"gearshape",accent,NO,settings);
+    UIStackView *actions=rs_stack(@[updates,gear],NO,8);actions.distribution=UIStackViewDistributionFillEqually;[actions.heightAnchor constraintEqualToConstant:42].active=YES;
+    return rs_stack(@[banner,actions],YES,9);
 }
 
 @interface RSRoyalToolsController : UITableViewController

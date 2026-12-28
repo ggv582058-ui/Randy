@@ -60,19 +60,17 @@ static UIButton *rs_notice_button(UIViewController *host);
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor=rs_hex(0x040E1B);
-    UIImageView *bg=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];
-    bg.frame=self.view.bounds;bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;bg.contentMode=UIViewContentModeScaleAspectFill;bg.alpha=.85;[self.view addSubview:bg];
-    RSRoyalEdgeAura *aura=[[RSRoyalEdgeAura alloc]initWithFrame:self.view.bounds];aura.backgroundColor=UIColor.clearColor;aura.opaque=NO;aura.userInteractionEnabled=NO;aura.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:aura];
-    UINavigationBarAppearance *navAppearance=[UINavigationBarAppearance new];[navAppearance configureWithTransparentBackground];navAppearance.backgroundColor=[rs_hex(0x04182D) colorWithAlphaComponent:.65];navAppearance.shadowColor=UIColor.clearColor;
-    self.navigationItem.standardAppearance=navAppearance;self.navigationItem.scrollEdgeAppearance=navAppearance;
-    UIScrollView *scroll=[UIScrollView new];scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.alwaysBounceVertical=YES;scroll.contentInset=UIEdgeInsetsMake(0,0,20,0);scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;[self.view addSubview:scroll];
+    self.view.backgroundColor=rs37_rgb(0x020D1B);
+    RSRoyalBackdrop37 *bg=[[RSRoyalBackdrop37 alloc]initWithFrame:self.view.bounds];bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:bg];
+    UINavigationBarAppearance *navAppearance=[UINavigationBarAppearance new];[navAppearance configureWithTransparentBackground];navAppearance.backgroundColor=UIColor.clearColor;navAppearance.backgroundEffect=nil;navAppearance.shadowColor=UIColor.clearColor;navAppearance.titleTextAttributes=@{NSForegroundColorAttributeName:rs37_rgb(0xFFE0A0),NSFontAttributeName:[UIFont systemFontOfSize:16 weight:UIFontWeightBold]};
+    self.navigationItem.standardAppearance=navAppearance;self.navigationItem.scrollEdgeAppearance=navAppearance;self.navigationController.navigationBar.tintColor=rs_gold();
+    UIScrollView *scroll=[UIScrollView new];scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.alwaysBounceVertical=YES;scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;scroll.contentInset=UIEdgeInsetsMake(0,0,48,0);scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;[self.view addSubview:scroll];
     UIStackView *stack=rs_stack(@[],YES,14);stack.translatesAutoresizingMaskIntoConstraints=NO;[scroll addSubview:stack];self.body=stack;
     UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],[scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],[scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
         [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
-        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:18],[stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:6],[stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
         [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],[stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],
         [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]
     ]];
@@ -232,25 +230,11 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
     CAGradientLayer *sides=[CAGradientLayer layer];sides.frame=self.bounds;sides.startPoint=CGPointMake(0,.5);sides.endPoint=CGPointMake(1,.5);sides.colors=@[(id)UIColor.clearColor.CGColor,(id)UIColor.blackColor.CGColor,(id)UIColor.blackColor.CGColor,(id)UIColor.clearColor.CGColor];sides.locations=@[@0,@.075,@.925,@1];fade.mask=sides;self.layer.mask=fade;
 }
 @end
-@interface RSRoyalLoginGlass : UIView
+@interface RSRoyalLoginGlass : RSRoyalPanel37
 @end
-@implementation RSRoyalLoginGlass {
-    CAGradientLayer *_finish;
-}
-- (instancetype)initWithFrame:(CGRect)frame {
-    if((self=[super initWithFrame:frame])){
-        self.backgroundColor=rs_hex(0x071A2A);self.layer.cornerRadius=24;self.layer.cornerCurve=kCACornerCurveContinuous;self.clipsToBounds=YES;self.layer.borderWidth=1;self.layer.borderColor=rs_gold().CGColor;self.layer.borderWidth=1.6;
-        UIImageView *glass=[[UIImageView alloc]initWithImage:rs_crystal_surface(dm_accent_color(),NO,2)];glass.frame=self.bounds;glass.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;glass.contentMode=UIViewContentModeScaleToFill;glass.alpha=.95;glass.userInteractionEnabled=NO;[self insertSubview:glass atIndex:0];
-        _finish=[CAGradientLayer layer];_finish.colors=@[(id)rs_hex(0x183B57).CGColor,(id)rs_hex(0x071E32).CGColor,(id)rs_hex(0x061421).CGColor];_finish.locations=@[@0,@.36,@1];_finish.startPoint=CGPointMake(0,0);_finish.endPoint=CGPointMake(1,1);[self.layer insertSublayer:_finish atIndex:0];
-    }return self;
-}
-- (void)layoutSubviews{[super layoutSubviews];_finish.frame=self.bounds;}
+@implementation RSRoyalLoginGlass
 @end
-static UIView *rs_login_glass(NSArray<UIView *> *views){
-    RSRoyalLoginGlass *panel=[RSRoyalLoginGlass new];
-    UIStackView *stack=rs_stack(views,YES,10);stack.translatesAutoresizingMaskIntoConstraints=NO;[panel addSubview:stack];
-    [NSLayoutConstraint activateConstraints:@[[stack.topAnchor constraintEqualToAnchor:panel.topAnchor constant:14],[stack.bottomAnchor constraintEqualToAnchor:panel.bottomAnchor constant:-14],[stack.leadingAnchor constraintEqualToAnchor:panel.leadingAnchor constant:18],[stack.trailingAnchor constraintEqualToAnchor:panel.trailingAnchor constant:-18]]];return panel;
-}
+static UIView *rs_login_glass(NSArray<UIView *> *views){return rs37_panel(views,rs_hex(0x55CFFF));}
 @interface RSRoyalClock : UIStackView
 @property(nonatomic,strong) NSTimer *ticker;
 @property(nonatomic) BOOL sessionClock;
@@ -286,38 +270,28 @@ static UIView *rs_clock_panel(BOOL session) {
     clock.spacing = 7;
     NSArray *units = @[rs_tr(@"Días",@"Days"),rs_tr(@"Horas",@"Hours"),@"Min",@"Seg"];
     for (int index = 0; index < 4; index++) {
-        UILabel *digit = rs_label(@"00",24,UIFontWeightHeavy);
-        digit.font = [UIFont monospacedDigitSystemFontOfSize:24 weight:UIFontWeightBold];
+        UILabel *digit = rs_label(@"00",27,UIFontWeightHeavy);
+        digit.font = [UIFont monospacedDigitSystemFontOfSize:27 weight:UIFontWeightBold];
         digit.tag = 900+index;
         digit.textAlignment = NSTextAlignmentCenter;
         digit.backgroundColor = rs_hex(0x031A39);
         digit.layer.cornerRadius = 9;
         digit.clipsToBounds = YES;
         digit.layer.borderColor = rs_hex(0x43CAFF).CGColor;
-        digit.layer.borderWidth = 1.4;
+        digit.layer.borderWidth = 1.4;digit.layer.shadowColor=rs_hex(0x39CBFF).CGColor;digit.layer.shadowOpacity=.7;digit.layer.shadowRadius=4;digit.layer.shadowOffset=CGSizeZero;
         digit.textColor = rs_hex(0xBEF7FF);
-        [digit.heightAnchor constraintEqualToConstant:38].active = YES;
+        [digit.heightAnchor constraintEqualToConstant:44].active = YES;
         UILabel *unit = rs_label(units[index],11,UIFontWeightSemibold);
         unit.textAlignment = NSTextAlignmentCenter;
         [clock addArrangedSubview:rs_stack(@[digit,unit],YES,3)];
     }
-    UILabel *heading = rs_label(session ? rs_tr(@"PRÓXIMO INGRESO DE KEY",@"NEXT SIGN-IN") : rs_tr(@"VENCE EN",@"EXPIRES IN"),14,UIFontWeightBold);
+    UILabel *heading = rs_label(session ? rs_tr(@"PRÓXIMA RENOVACIÓN DE KEY",@"NEXT KEY SIGN-IN") : rs_tr(@"VENCE EN",@"EXPIRES IN"),14,UIFontWeightBold);
     heading.textAlignment = NSTextAlignmentCenter;
     heading.textColor = rs_gold();
     return rs_panel(@[heading,clock],dm_accent_color());
 }
 
-static UIView *rs_reference_header(NSString *title) {
-    UIView *header=[UIView new];header.backgroundColor=rs_hex(0x04182D);header.clipsToBounds=YES;header.layer.cornerRadius=20;header.layer.borderWidth=1.5;header.layer.borderColor=rs_gold().CGColor;
-    UIImageView *art=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];art.contentMode=UIViewContentModeScaleAspectFit;art.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:art];
-    CGFloat ratio=art.image.size.width>0?art.image.size.height/art.image.size.width:1;
-    UILabel *label=rs_label(title,17,UIFontWeightHeavy);label.textAlignment=NSTextAlignmentCenter;label.textColor=rs_gold();label.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:label];
-    [NSLayoutConstraint activateConstraints:@[
-        [art.topAnchor constraintEqualToAnchor:header.topAnchor constant:2],[art.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:2],[art.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-2],
-        [art.heightAnchor constraintEqualToAnchor:art.widthAnchor multiplier:ratio],
-        [label.topAnchor constraintEqualToAnchor:art.bottomAnchor constant:4],[label.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:12],[label.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-12],[label.heightAnchor constraintEqualToConstant:30],[label.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8]
-    ]];return header;
-}
+static UIView *rs_reference_header(NSString *title){return rs37_banner(title,@"RANDY MOD RS · ROYAL CRYSTAL");}
 
 static UIButton *rs_imperial_gem(NSString *title,NSString *icon,void (^action)(void)){
     UIButton *b=rs_card(title,@"",icon,rs_hex(0x168DFF),YES,action);
@@ -610,13 +584,14 @@ static UIButton *rs_notice_button(UIViewController *host){
 - (instancetype)init{return [super initWithTitle:rs_tr(@"Mi licencia",@"My license")];}
 - (void)viewDidLoad {
     [super viewDidLoad];UIColor *accent=dm_accent_color();__weak typeof(self) weakSelf=self;
-    UILabel *heading=rs_imperial_title(rs_tr(@"Tu licencia RS",@"Your RS license"),27);
+    UIView *heading=rs_reference_header(rs_tr(@"Mi licencia",@"My license"));
     [self.body addArrangedSubview:heading];
     UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x93D8FF));
     _days=rs_label(@"—",48,UIFontWeightHeavy);_days.textColor=rs_gold();
     _status=rs_multiline(@"",15,UIColor.whiteColor);_expiration=rs_multiline(@"",13,rs_hex(0xADC8DD));
-    _renewal=rs_multiline(@"",13,rs_hex(0x6EE5FF));_ownerBadge=rs_owner_badge();UIView *card=rs_login_glass(@[caption,_days,rs_imperial_divider(),_status,_expiration,_renewal,_ownerBadge]);[self.body addArrangedSubview:card];
-    UILabel *redeem=rs_heading(rs_tr(@"Canjear key",@"Redeem key"));[self.body addArrangedSubview:redeem];
+    _renewal=rs_multiline(@"",13,rs_hex(0x6EE5FF));_ownerBadge=rs_owner_badge();UIView *card=rs_login_glass(@[rs37_section(rs_tr(@"ESTADO DE LICENCIA",@"LICENSE STATUS"),@"checkmark.shield"),caption,_days,_status,_expiration,_renewal,_ownerBadge]);[self.body addArrangedSubview:card];
+    if(rs_license_active())[self.body addArrangedSubview:rs_clock_panel(YES)];
+    UIView *redeem=rs37_section(rs_tr(@"CANJEAR CÓDIGO O KEY",@"REDEEM CODE OR KEY"),@"qrcode");[self.body addArrangedSubview:redeem];
     _field=[UITextField new];_field.placeholder=rs_tr(@"Introduce tu código de licencia",@"Enter your license code");_field.secureTextEntry=YES;_field.autocapitalizationType=UITextAutocapitalizationTypeNone;_field.autocorrectionType=UITextAutocorrectionTypeNo;_field.textColor=UIColor.whiteColor;_field.backgroundColor=rs_hex(0x061929);_field.layer.cornerRadius=12;_field.layer.borderColor=accent.CGColor;_field.layer.borderWidth=.7;
     UIView *pad=[[UIView alloc] initWithFrame:CGRectMake(0,0,12,1)];_field.leftView=pad;_field.leftViewMode=UITextFieldViewModeAlways;[_field.heightAnchor constraintEqualToConstant:52].active=YES;
     _submit=rs_action(rs_tr(@"Sumar días",@"Add days"),rs_tr(@"Conserva tu licencia actual",@"Keep your current license"),@"key.fill",dm_accent_color(),^{[weakSelf rs_redeem];});
@@ -665,13 +640,11 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     UILabel *model=rs_multiline(name,19,rs_gold());UIImageView *phone=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"iphone.gen3" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:55 weight:UIImageSymbolWeightLight]]];phone.tintColor=rs_hex(0x6BE8FF);phone.contentMode=UIViewContentModeScaleAspectFit;[phone.widthAnchor constraintEqualToConstant:68].active=YES;
     UIStackView *info=rs_stack(@[top,big,model],YES,5);
     [screen.body addArrangedSubview:rs_login_glass(@[rs_stack(@[info,phone],NO,16)])];
-    [screen.body addArrangedSubview:rs_heading(rs_tr(@"Información del dispositivo",@"Device information"))];
+    [screen.body addArrangedSubview:rs37_section(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),@"cpu")];
     NSString *min=NSBundle.mainBundle.infoDictionary[@"MinimumOSVersion"]?:@"—";
-    UILabel *hardware=rs_multiline(device,15,UIColor.whiteColor);
-    UILabel *minimum=rs_multiline([NSString stringWithFormat:rs_tr(@"Versión mínima de instalación: iOS %@",@"Minimum installation version: iOS %@"),min],15,UIColor.whiteColor);
-    UILabel *build=rs_multiline(rs_tr(@"La versión mínima indica instalación, no garantiza compatibilidad de todas las funciones.",@"Minimum version describes installation, not guaranteed compatibility of every feature."),13,rs_hex(0xA7BBCF));
-    [screen.body addArrangedSubview:rs_panel(@[hardware,minimum,build],accent)];
-    [screen.body addArrangedSubview:rs_heading(rs_tr(@"Compatibilidad iOS",@"iOS compatibility"))];
+    NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
+    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R37")];
+    [screen.body addArrangedSubview:rs37_section(rs_tr(@"COMPATIBILIDAD iOS",@"iOS COMPATIBILITY"),@"shippingbox")];
     UILabel *range=rs_multiline([NSString stringWithFormat:rs_tr(@"Requisito declarado: iOS %@ o posterior",@"Declared requirement: iOS %@ or later"),min],15,rs_gold());
     NSMutableArray <UIView *> *rows=[NSMutableArray arrayWithObject:range];
     NSArray *versions=@[rs_tr(@"Anterior a iOS 15",@"Earlier than iOS 15"),@"iOS 15 – 18",@"iOS 26",@"iOS 27",rs_tr(@"Versiones posteriores",@"Later versions")];
@@ -741,12 +714,12 @@ static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symb
     UILabel *desc=rs_multiline(subtitle,13,tone);desc.tag=max?662:661;
     UILabel *status=rs_label(chosen?rs_tr(@"Último catálogo abierto",@"Last opened catalog"):rs_tr(@"Biblioteca independiente",@"Independent library"),11,UIFontWeightSemibold);status.textColor=rs_hex(0xB1CFE3);status.numberOfLines=2;
     UILabel *custom=rs_multiline(@"",12,rs_hex(0xCEEFFF));custom.hidden=YES;rs_cloud_art(max?@"max":@"normal",photo,custom);
-    UIStackView *head=rs_stack(@[rs_stack(@[label,desc,status,custom],YES,6),art],NO,12);head.alignment=UIStackViewAlignmentCenter;
+    UIStackView *head=rs_stack(@[rs_stack(@[label,desc,status,custom],YES,5),art],NO,12);head.alignment=UIStackViewAlignmentCenter;
     [art setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     
     UIButton *action=rs_card(rs_tr(@"Abrir catálogo",@"Open catalog"),nil,@"square.stack.3d.up",accent,YES,open);
     [action.heightAnchor constraintEqualToConstant:54].active=YES;
-    UIView *panel=rs_login_glass(@[head,rs_imperial_divider(),action]);panel.layer.borderColor=rs_gold().CGColor;panel.layer.borderWidth=1.6;
+    UIView *panel=rs_login_glass(@[head,action]);panel.layer.borderColor=rs_gold().CGColor;panel.layer.borderWidth=1.6;
     return panel;
 }
 static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void),void(^organize)(void)){
@@ -758,7 +731,7 @@ static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^li
     UIStackView *head=rs_stack(@[logo,rs_stack(@[title,status],YES,6)],NO,14);head.alignment=UIStackViewAlignmentCenter;
     [s.body addArrangedSubview:rs_login_glass(@[head,rs_owner_badge()])];UIButton *licenseButton=rs_action(rs_tr(@"Mi licencia",@"My license"),rs_license_summary(),@"key.fill",accent,license);[s.body addArrangedSubview:licenseButton];
     if (rs_license_active() && rs_license_expiry < 4102444800.0) [s.body addArrangedSubview:rs_clock_panel(NO)];
-    [s.body addArrangedSubview:rs_spacer(5)];[s.body addArrangedSubview:rs_imperial_title(rs_tr(@"Elige tu edición",@"Choose your edition"),26)];
+    [s.body addArrangedSubview:rs_spacer(5)];[s.body addArrangedSubview:rs37_section(rs_tr(@"ELIGE TU EDICIÓN",@"CHOOSE YOUR EDITION"),@"square.stack.3d.up")];
     NSString *current=[NSUserDefaults.standardUserDefaults stringForKey:@"RSRoyalEdition"]?:@"";
     [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE",rs_tr(@"Edición estándar",@"Standard edition"),@"flame.fill",accent,[current isEqualToString:@"FREE FIRE"],^{if(open)open(@"FREE FIRE");})];
     [s.body addArrangedSubview:rs_edition_card(@"FREE FIRE MAX",rs_tr(@"Edición MAX",@"MAX edition"),@"flame.circle.fill",accent,[current isEqualToString:@"FREE FIRE MAX"],^{if(open)open(@"FREE FIRE MAX");})];

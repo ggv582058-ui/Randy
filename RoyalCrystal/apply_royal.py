@@ -10,7 +10,7 @@ def sub_once(s, a, b):
     return s.replace(a,b,1)
 m=main.read_text()
 assert '@implementation WQRootViewController {' in m
-m=sub_once(m,'#import "DMStyle.m"','#import "DMStyle.m"\n#import "RSRoyalUI.h"\n#import "RSRoyalScreens.h"')
+m=sub_once(m,'#import "DMStyle.m"','#import "RSRoyalLayout37.h"\n#import "DMStyle.m"\n#import "RSRoyalUI.h"\n#import "RSRoyalScreens.h"')
 m=sub_once(m,'@interface WQRootViewController : UITableViewController\n@end','@interface WQRootViewController : UITableViewController\n- (NSString *)rs_homeSignature;\n- (void)rs_installChrome;\n- (void)rs_removeChrome;\n- (void)rs_openProfile;\n- (void)rs_openLicense;\n- (void)rs_openDevice;\n- (void)rs_openEditions;\n- (void)rs_showLoginIfRequired;\n- (void)rs_startSessionWatch;\n@end')
 m=sub_once(m,'@implementation WQRootViewController {','@implementation WQRootViewController {\n    UIView *_rsBottomNav;\n    UIView *_rsStatusCover;\n    UIView *_rsAtmosphere;\n    NSString *_rsHeaderSignature;\n    NSTimer *_rsSessionTimer;')
 start=m.index('- (UIView *)homeHeader', m.index('@implementation WQRootViewController'))
@@ -92,7 +92,13 @@ info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='148'
+p['CFBundleVersion']='149'
+# Apply the common procedural backdrop instead of repeating the dragon wallpaper.
+d=d.replace('UIImageView *_rsBackdrop;', 'RSRoyalBackdrop37 *_rsBackdrop;')
+d=d.replace('_rsBackdrop=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];','_rsBackdrop=[[RSRoyalBackdrop37 alloc] initWithFrame:self.bounds];')
+d=d.replace('_rsBackdrop.alpha=self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight?.10:.66;', '_rsBackdrop.alpha=1;')
+d=d.replace('bg.image=[UIImage imageNamed:@"RSRoyalSubBG.jpg"];','bg.image=nil;')
+shutil.copy2(kit/'RSRoyalLayout37.h',root/'RSRoyalLayout37.h')
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')
