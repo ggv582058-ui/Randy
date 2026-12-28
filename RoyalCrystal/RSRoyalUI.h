@@ -7,7 +7,13 @@
 static UIColor *rs_hex(unsigned int rgb) {
     return [UIColor colorWithRed:((rgb>>16)&255)/255.0 green:((rgb>>8)&255)/255.0 blue:(rgb&255)/255.0 alpha:1];
 }
-static UIColor *rs_gold(void) { return rs_hex(0xF7CE89); }
+static UIColor *rs_gold(void) { return rs_hex(0xFFD270); }
+static UIColor *rs_blend(UIColor *base, UIColor *accent, CGFloat amount) {
+    CGFloat br=0,bg=0,bb=0,ba=0,ar=0,ag=0,ab=0,aa=0;
+    if(![base getRed:&br green:&bg blue:&bb alpha:&ba]||![accent getRed:&ar green:&ag blue:&ab alpha:&aa])return base;
+    CGFloat t=MAX(0,MIN(1,amount));
+    return [UIColor colorWithRed:br*(1-t)+ar*t green:bg*(1-t)+ag*t blue:bb*(1-t)+ab*t alpha:1];
+}
 static BOOL rs_enabled(NSString *key, BOOL defaultValue) {
     id v = [NSUserDefaults.standardUserDefaults objectForKey:key];
     return v ? [v boolValue] : defaultValue;
@@ -53,7 +59,7 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
     CGFloat red=0,green=0,blue=0,alpha=0;[accent getRed:&red green:&green blue:&blue alpha:&alpha];
     NSString *key=[NSString stringWithFormat:@"%.3f/%.3f/%.3f/%d/%ld",red,green,blue,featured,(long)variant];
     UIImage *cached=[cache objectForKey:key];if(cached)return cached;
-    BOOL swatch=variant>=5;BOOL bevel=featured&&!swatch;
+    BOOL swatch=variant>=5;BOOL bevel=featured&&!swatch;BOOL button=featured||variant==1||variant==4;
     CGSize size=swatch?CGSizeMake(180,150):CGSizeMake(480,featured?150:180);
     UIGraphicsImageRendererFormat *format=[UIGraphicsImageRendererFormat defaultFormat];format.scale=1;
     UIGraphicsImageRenderer *renderer=[[UIGraphicsImageRenderer alloc] initWithSize:size format:format];
@@ -61,14 +67,18 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
         CGContextRef c=ctx.CGContext; CGFloat w=size.width,h=size.height;
         CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
         UIColor *ice=rs_hex(0x90EFFF);UIColor *gold=rs_gold();
-        NSArray *colors=@[(id)rs_hex(0x154C76).CGColor,(id)rs_hex(0x092B4B).CGColor,(id)rs_hex(0x061A31).CGColor,(id)rs_hex(0x124A72).CGColor];
+        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.70:.32).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.15:.04).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.08:.03).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.72:.34).CGColor];
         CGFloat stops[]={0,.18,.69,1};CGGradientRef grad=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,stops);
         CGContextDrawLinearGradient(c,grad,CGPointZero,CGPointMake(0,h),0);CGGradientRelease(grad);
         UIImage *photo=[UIImage imageNamed:@"RSRoyalGlass.jpg"];
-        [photo drawInRect:(CGRect){CGPointZero,size} blendMode:kCGBlendModeScreen alpha:swatch?.88:.41];
-        rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,featured?.92:.62);
-        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,featured?.96:.72);
+        [photo drawInRect:(CGRect){CGPointZero,size} blendMode:kCGBlendModeScreen alpha:swatch?.72:(button?.10:.12)];
+        rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,button?.98:.47);
+        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,button?.98:.48);
         rs_glow(c,space,CGPointMake(w*.50,h*.98),w*.29,ice,bevel?.75:.34);
+        if (!swatch) {
+            rs_glow(c,space,CGPointMake(w*.06,h*.03),w*.22,gold,.38);
+            rs_glow(c,space,CGPointMake(w*.94,h*.98),w*.20,gold,.49);
+        }
         rs_glow(c,space,CGPointMake(w*.04,h*.63),w*.33,ice,swatch?.36:.24);
         rs_glow(c,space,CGPointMake(w*.97,h*.25),w*.32,ice,swatch?.39:.26);
         // Fine facets and realistic condensation, with bright reflective edges.
@@ -86,13 +96,29 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
                 rs_neon_path(c,bolt,accent,j==0?2.2:1.35,j==0?.93:.47);CGPathRelease(bolt);
             }
         }
-        for(NSInteger i=0;i<(swatch?8:18);i++){
+        for(NSInteger i=0;i<(swatch?3:0);i++){
             CGFloat x=8+rs_hash(i*47+variant*51)*(w-16), y=7+rs_hash(i*81+variant*17)*(h-14);
             CGFloat r=.85+pow(rs_hash(i*31+5),3)*3.5;
             CGContextSaveGState(c);CGContextSetShadowWithColor(c,CGSizeMake(0,1.5),2,[UIColor.blackColor colorWithAlphaComponent:.85].CGColor);
             CGContextSetFillColorWithColor(c,[rs_hex(0x02131F) colorWithAlphaComponent:.61].CGColor);CGContextFillEllipseInRect(c,CGRectMake(x-r,y-r,r*2,r*2.15));
             CGContextSetShadowWithColor(c,CGSizeZero,0,NULL);CGContextSetStrokeColorWithColor(c,[ice colorWithAlphaComponent:.45].CGColor);CGContextSetLineWidth(c,.55);CGContextStrokeEllipseInRect(c,CGRectMake(x-r,y-r,r*2,r*2.15));
             CGContextSetFillColorWithColor(c,[UIColor.whiteColor colorWithAlphaComponent:.83].CGColor);CGContextFillEllipseInRect(c,CGRectMake(x-r*.58,y-r*.74,MAX(1,r*.65),MAX(.7,r*.40)));CGContextRestoreGState(c);
+        }
+        if (!swatch) {
+            for (int corner = 0; corner < 4; corner++) {
+                CGContextSaveGState(c);
+                CGContextTranslateCTM(c, (corner & 1) ? w : 0, (corner & 2) ? h : 0);
+                CGContextScaleCTM(c, (corner & 1) ? -1 : 1, (corner & 2) ? -1 : 1);
+                CGMutablePathRef trim = CGPathCreateMutable();
+                CGPathMoveToPoint(trim,NULL,4,48);
+                CGPathAddLineToPoint(trim,NULL,4,30);
+                CGPathAddLineToPoint(trim,NULL,31,4);
+                CGPathAddLineToPoint(trim,NULL,92,4);
+                rs_neon_path(c,trim,gold,3.2,1);
+                CGPathRelease(trim);
+                rs_glow(c,space,CGPointMake(86,4),26,ice,.92);
+                CGContextRestoreGState(c);
+            }
         }
         // Top silver bevel, bottom sapphire reflection.
         NSArray *shine=@[(id)[UIColor.whiteColor colorWithAlphaComponent:.33].CGColor,(id)[ice colorWithAlphaComponent:.055].CGColor,(id)[UIColor.whiteColor colorWithAlphaComponent:0].CGColor];
@@ -130,11 +156,11 @@ static UILabel *rs_label(NSString *text, CGFloat size, UIFontWeight weight) {
     return label;
 }
 static void rs_glass(UIView *view, UIColor *accent, CGFloat radius) {
-    view.backgroundColor = [[rs_hex(0x0A1A30) colorWithAlphaComponent:0.97] resolvedColorWithTraitCollection:view.traitCollection];
+    view.backgroundColor = rs_blend(rs_hex(0x0A1A30),accent,.09);
     view.layer.cornerRadius = radius;
     view.layer.cornerCurve = kCACornerCurveContinuous;
-    view.layer.borderWidth = 1.25;
-    view.layer.borderColor = [rs_ice_edge(accent) colorWithAlphaComponent:0.93].CGColor;
+    view.layer.borderWidth = 1.55;
+    view.layer.borderColor = [rs_gold() colorWithAlphaComponent:0.94].CGColor;
     view.clipsToBounds = YES;
     UIImageView *texture=[[UIImageView alloc] initWithImage:rs_crystal_surface(accent,NO,2)];
     texture.contentMode=UIViewContentModeScaleToFill;texture.frame=view.bounds;
@@ -175,7 +201,7 @@ static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, 
             (void)ctx;UIBezierPath *box=[UIBezierPath bezierPathWithRoundedRect:CGRectMake(1,1,30,30) cornerRadius:7];[rs_hex(0x061A2A) setFill];[box fill];[accent setStroke];box.lineWidth=1.15;[box stroke];
             [@"iOS" drawInRect:CGRectMake(2,7,28,19) withAttributes:@{NSFontAttributeName:[UIFont systemFontOfSize:13 weight:UIFontWeightBold],NSForegroundColorAttributeName:UIColor.whiteColor,NSParagraphStyleAttributeName:({NSMutableParagraphStyle *p=[NSMutableParagraphStyle new];p.alignment=NSTextAlignmentCenter;p;})}];
         }] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
-    }else cfg.image=[symbolImage imageWithTintColor:featured?UIColor.whiteColor:accent renderingMode:UIImageRenderingModeAlwaysOriginal];
+    }else cfg.image=[symbolImage imageWithTintColor:featured?UIColor.whiteColor:rs_gold() renderingMode:UIImageRenderingModeAlwaysOriginal];
     cfg.imagePadding = featured?15:7;
     cfg.contentInsets = NSDirectionalEdgeInsetsMake(9, 13, 9, featured?38:10);
     cfg.baseForegroundColor = UIColor.whiteColor;
@@ -189,8 +215,8 @@ static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, 
     background.backgroundColor = [rs_hex(0x0B3154) colorWithAlphaComponent:0.97];
     background.image=rs_crystal_surface(accent,featured,featured?3:1);
     background.imageContentMode=UIViewContentModeScaleToFill;
-    background.strokeColor = featured?rs_gold():[rs_ice_edge(accent) colorWithAlphaComponent:.97];
-    background.strokeWidth = featured?1.6:1.05;
+    background.strokeColor = [rs_gold() colorWithAlphaComponent:.98];
+    background.strokeWidth = featured ? 2.1 : 1.6;
     background.cornerRadius = 19;
     cfg.background = background;
     UIButton *b = [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a) { if (action) action(); }]];
@@ -289,17 +315,17 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
     UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){
         CGContextRef c=ctx.CGContext;CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
         CGContextSaveGState(c);if(side){CGContextTranslateCTM(c,116,0);CGContextScaleCTM(c,-1,1);}
-        UIColor *tint=rs_ice_edge(accent);rs_glow(c,space,CGPointMake(21,77),60,tint,.15);
+        UIColor *tint=rs_hex(0x41C9FF);rs_glow(c,space,CGPointMake(21,77),60,tint,.24);
         // Thin branching filaments with uneven segments and soft blue-white cores.
         CGPoint nodes[]={CGPointMake(12,-5),CGPointMake(32,47),CGPointMake(17,87),CGPointMake(53,128),CGPointMake(34,184),CGPointMake(64,221),CGPointMake(39,263),CGPointMake(59,321),CGPointMake(48,361)};
         CGMutablePathRef trunk=CGPathCreateMutable();
         for(int i=0;i<8;i++)rs_bolt_path(trunk,nodes[i],nodes[i+1],319+side*23+i*17,8+(i%3)*4,6);
-        rs_neon_path(c,trunk,tint,1.60,.95);CGPathRelease(trunk);
+        rs_neon_path(c,trunk,tint,2.05,1);CGPathRelease(trunk);
         for(int i=1;i<8;i++){
             CGPoint origin=nodes[i],end=CGPointMake(i%2?96:5,origin.y+28+(i%3)*8);CGMutablePathRef twig=CGPathCreateMutable();
             rs_bolt_path(twig,origin,end,80+side*9+i*12,11,8);
             if(i%2){CGPoint branch=CGPointMake((origin.x+end.x)*.5,(origin.y+end.y)*.5);rs_bolt_path(twig,branch,CGPointMake(109,end.y-8),121+i,8,5);}
-            rs_neon_path(c,twig,tint,.55,.64);CGPathRelease(twig);
+            rs_neon_path(c,twig,tint,.82,.75);CGPathRelease(twig);
         }
         CGContextRestoreGState(c);CGColorSpaceRelease(space);
     }];[images setObject:im forKey:key cost:(NSUInteger)(im.size.width*im.size.height*im.scale*im.scale*4)];return im;
@@ -330,13 +356,13 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
 - (void)didMoveToWindow {[super didMoveToWindow];if(!self.window){_weatherSignature=nil;for(CALayer *l in [self.layer.sublayers copy])[l removeFromSuperlayer];}else [self rs_sync];}
 - (void)layoutSubviews {[super layoutSubviews];[self rs_sync];}
 - (void)rs_particle:(UIImage *)image index:(NSInteger)i snow:(BOOL)snow reduced:(BOOL)reduced width:(CGFloat)w height:(CGFloat)h{
-    CGFloat size=snow?(10+pow(rs_hash(i*19+43),1.4)*17):(4+rs_hash(i*9+43)*4);
+    CGFloat size=snow?(9+pow(rs_hash(i*19+43),1.4)*14):(7+rs_hash(i*9+43)*4);
     CGFloat x=rs_hash(i*37+(snow?71:13))*w;
     CGFloat phase=rs_hash(i*11+(snow?15:79));
-    CFTimeInterval duration=snow?17+rs_hash(i*7+21)*16:1.9+rs_hash(i*7+71)*2.8;
+    CFTimeInterval duration=snow?17+rs_hash(i*7+21)*16:1.25+rs_hash(i*7+71)*1.85;
     CGFloat drift=snow?(13+rs_hash(i*7)*16):24;
     CALayer *layer=[CALayer layer];layer.contents=(__bridge id)image.CGImage;layer.contentsScale=image.scale;
-    layer.bounds=CGRectMake(0,0,size,snow?size*42/34:22+rs_hash(i*31)*22);layer.opacity=snow?(.42+rs_hash(i*23+4)*.36):(.35+rs_hash(i*13)*.4);
+    layer.bounds=CGRectMake(0,0,size,snow?size*42/34:22+rs_hash(i*31)*22);layer.opacity=snow?(.35+rs_hash(i*23+4)*.30):(.53+rs_hash(i*13)*.34);
     CGPoint from=CGPointMake(x-drift,-24),to=CGPointMake(x+drift,h+24);
     layer.position=CGPointMake(x-drift+drift*2*phase,-24+(h+48)*phase);
     [self.layer addSublayer:layer];
@@ -365,12 +391,12 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
         for(NSInteger i=0;i<2;i++){
             UIImage *im=rs_weather_lightning(i,accent);CALayer *layer=[CALayer layer];layer.contents=(__bridge id)im.CGImage;layer.contentsScale=im.scale;
             CGFloat lw=MIN(w*.29,120),lh=MIN(h*.60,470);
-            layer.frame=CGRectMake(i?w-lw:0,i?h*.40:0,lw,lh);layer.opacity=reduced?.28:.10;[self.layer addSublayer:layer];
-            if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.08,@.08,@.92,@.20,@.08,@.08];pulse.keyTimes=@[@0,@.18,@.34,@.58,@.72,@1];pulse.duration=(low?12:7.8)+i*3.1;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RSGlow"];}
+            layer.frame=CGRectMake(i?w-lw:0,i?h*.40:0,lw,lh);layer.opacity=reduced?.27:.22;[self.layer addSublayer:layer];
+            if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.14,@.18,@.88,@.42,@.20,@.14];pulse.keyTimes=@[@0,@.18,@.34,@.58,@.72,@1];pulse.duration=(low?10:6.3)+i*2.4;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RSGlow"];}
         }
     }
-    if(rain)for(NSInteger i=0;i<(low?12:30);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
-    if(snow)for(NSInteger i=0;i<(low?12:29);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
+    if(rain)for(NSInteger i=0;i<(low?18:42);i++)[self rs_particle:rs_weather_sprite(i%3==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
+    if(snow)for(NSInteger i=0;i<(low?10:22);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
     [CATransaction commit];
 }
 @end
@@ -393,7 +419,7 @@ static void rs_attach_atmosphere(UIView *host) {
 - (void)layoutSubviews {
     [super layoutSubviews];
     if(self.window&&!UIAccessibilityIsReduceMotionEnabled()&&![self.layer animationForKey:@"RSDragonBreath"]){
-        CABasicAnimation *motion=[CABasicAnimation animationWithKeyPath:@"transform.scale"];motion.fromValue=@1;motion.toValue=@1.035;motion.duration=5.8;motion.autoreverses=YES;motion.repeatCount=HUGE_VALF;motion.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[self.layer addAnimation:motion forKey:@"RSDragonBreath"];
+        CABasicAnimation *motion=[CABasicAnimation animationWithKeyPath:@"transform.scale"];motion.fromValue=@.985;motion.toValue=@1;motion.duration=5.8;motion.autoreverses=YES;motion.repeatCount=HUGE_VALF;motion.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[self.layer addAnimation:motion forKey:@"RSDragonBreath"];
     }else if(UIAccessibilityIsReduceMotionEnabled())[self.layer removeAnimationForKey:@"RSDragonBreath"];
     CAGradientLayer *mask=(CAGradientLayer *)self.layer.mask;if(mask&&CGRectEqualToRect(mask.frame,self.bounds))return;
     mask=[CAGradientLayer layer];mask.frame=self.bounds;
@@ -404,7 +430,11 @@ static void rs_attach_atmosphere(UIView *host) {
 static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void), void (^news)(void)) {
     UIView *hero=[UIView new];hero.backgroundColor=UIColor.clearColor;hero.clipsToBounds=NO;
     UIImageView *image=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
-    image.contentMode=UIViewContentModeScaleAspectFit;image.clipsToBounds=YES;image.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:image];
+    image.contentMode = UIViewContentModeScaleAspectFit;
+    image.translatesAutoresizingMaskIntoConstraints = NO;
+    [hero addSubview:image];
+    CGSize artwork = image.image.size;
+    CGFloat artRatio = artwork.width > 0 ? artwork.height / artwork.width : 1;
     UILabel *title=rs_label(@"RANDY MOD RS",29,UIFontWeightHeavy);title.textAlignment=NSTextAlignmentCenter;
     title.font=[UIFont fontWithName:@"Georgia-Bold" size:30]?:[UIFont systemFontOfSize:29 weight:UIFontWeightHeavy];
     UIGraphicsImageRenderer *metal=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(1,36)];
@@ -418,14 +448,14 @@ static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void)
     NSString *shortDevice=[NSString stringWithFormat:@"%@  ·  iOS %@",name,UIDevice.currentDevice.systemVersion];
     UILabel *desc=rs_label(shortDevice,14,UIFontWeightMedium);desc.textAlignment=NSTextAlignmentCenter;desc.textColor=rs_hex(0xE0F4FF);
     UIStackView *captions=rs_stack(@[title,desc],YES,3);captions.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:captions];
-    UIButton *newsButton=rs_card(@"Novedades",@"",@"bell",rs_gold(),NO,news);
+    UIButton *newsButton=rs_card(@"Novedades",@"",@"bell",accent,NO,news);
     UIButton *gear=rs_card(@"",@"",@"gearshape",accent,NO,settings);
     UIStackView *top=rs_stack(@[newsButton,gear],NO,6);top.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:top];gear.accessibilityLabel=@"Ajustes";
     [NSLayoutConstraint activateConstraints:@[
-        [image.topAnchor constraintEqualToAnchor:hero.topAnchor constant:-5],
+        [image.topAnchor constraintEqualToAnchor:hero.topAnchor],
         [image.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:-14],[image.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:14],
-        [image.heightAnchor constraintEqualToAnchor:image.widthAnchor multiplier:(760.0/900.0)],
-        [image.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:12],
+        [image.heightAnchor constraintEqualToAnchor:image.widthAnchor multiplier:artRatio],
+        [captions.topAnchor constraintEqualToAnchor:image.bottomAnchor constant:-3],
         [captions.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-2],[captions.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:2],[captions.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-2],
         [top.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-2],[top.topAnchor constraintEqualToAnchor:hero.topAnchor constant:5],
         [gear.widthAnchor constraintEqualToConstant:40],[top.heightAnchor constraintEqualToConstant:36]
@@ -471,6 +501,6 @@ static UIButton *rs_tab(NSString *title,NSString *symbol,UIColor *accent,BOOL ac
     cfg.imagePlacement=NSDirectionalRectEdgeTop;cfg.imagePadding=3;
     cfg.baseForegroundColor=UIColor.whiteColor;cfg.contentInsets=NSDirectionalEdgeInsetsMake(4,2,4,2);
     cfg.titleTextAttributesTransformer=^NSDictionary *(NSDictionary *incoming){NSMutableDictionary *a=[incoming mutableCopy];a[NSFontAttributeName]=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];return a;};
-    if(active){UIBackgroundConfiguration *bg=[UIBackgroundConfiguration clearConfiguration];bg.cornerRadius=25;bg.image=rs_crystal_surface(accent,NO,4);bg.imageContentMode=UIViewContentModeScaleToFill;bg.strokeColor=rs_gold();bg.strokeWidth=1;cfg.background=bg;}
+    if(active){UIBackgroundConfiguration *bg=[UIBackgroundConfiguration clearConfiguration];bg.cornerRadius=25;bg.image=rs_crystal_surface(accent,NO,4);bg.imageContentMode=UIViewContentModeScaleToFill;bg.strokeColor=rs_gold();bg.strokeWidth=1.65;cfg.background=bg;}
     return [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a){if(action)action();}]];
 }
