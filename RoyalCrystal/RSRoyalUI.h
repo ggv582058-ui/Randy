@@ -67,7 +67,7 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
         CGContextRef c=ctx.CGContext; CGFloat w=size.width,h=size.height;
         CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
         UIColor *ice=rs_hex(0x90EFFF);UIColor *gold=rs_gold();
-        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.57:.13).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.45:.09).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.22:.05).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.56:.12).CGColor];
+        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.44:.19).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.24:.10).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.22:.05).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.49:.19).CGColor];
         CGFloat stops[]={0,.18,.69,1};CGGradientRef grad=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,stops);
         CGContextDrawLinearGradient(c,grad,CGPointZero,CGPointMake(0,h),0);CGGradientRelease(grad);
         UIImage *photo=[UIImage imageNamed:@"RSRoyalGlass.jpg"];
@@ -75,6 +75,10 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
         rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,button?.88:.31);
         rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,button?.91:.34);
         rs_glow(c,space,CGPointMake(w*.50,h*.98),w*.29,ice,bevel?.75:.34);
+        if (!swatch) {
+            rs_glow(c,space,CGPointMake(w*.06,h*.03),w*.22,gold,.38);
+            rs_glow(c,space,CGPointMake(w*.94,h*.98),w*.20,gold,.49);
+        }
         rs_glow(c,space,CGPointMake(w*.04,h*.63),w*.33,ice,swatch?.36:.24);
         rs_glow(c,space,CGPointMake(w*.97,h*.25),w*.32,ice,swatch?.39:.26);
         // Fine facets and realistic condensation, with bright reflective edges.
@@ -196,7 +200,7 @@ static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, 
     background.image=rs_crystal_surface(accent,featured,featured?3:1);
     background.imageContentMode=UIViewContentModeScaleToFill;
     background.strokeColor = [rs_gold() colorWithAlphaComponent:.98];
-    background.strokeWidth = featured?2.0:1.6;
+    background.strokeWidth = featured ? 2.1 : 1.6;
     background.cornerRadius = 19;
     cfg.background = background;
     UIButton *b = [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a) { if (action) action(); }]];
@@ -399,7 +403,7 @@ static void rs_attach_atmosphere(UIView *host) {
 - (void)layoutSubviews {
     [super layoutSubviews];
     if(self.window&&!UIAccessibilityIsReduceMotionEnabled()&&![self.layer animationForKey:@"RSDragonBreath"]){
-        CABasicAnimation *motion=[CABasicAnimation animationWithKeyPath:@"transform.scale"];motion.fromValue=@1;motion.toValue=@1.035;motion.duration=5.8;motion.autoreverses=YES;motion.repeatCount=HUGE_VALF;motion.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[self.layer addAnimation:motion forKey:@"RSDragonBreath"];
+        CABasicAnimation *motion=[CABasicAnimation animationWithKeyPath:@"transform.scale"];motion.fromValue=@.985;motion.toValue=@1;motion.duration=5.8;motion.autoreverses=YES;motion.repeatCount=HUGE_VALF;motion.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[self.layer addAnimation:motion forKey:@"RSDragonBreath"];
     }else if(UIAccessibilityIsReduceMotionEnabled())[self.layer removeAnimationForKey:@"RSDragonBreath"];
     CAGradientLayer *mask=(CAGradientLayer *)self.layer.mask;if(mask&&CGRectEqualToRect(mask.frame,self.bounds))return;
     mask=[CAGradientLayer layer];mask.frame=self.bounds;
@@ -410,7 +414,11 @@ static void rs_attach_atmosphere(UIView *host) {
 static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void), void (^news)(void)) {
     UIView *hero=[UIView new];hero.backgroundColor=UIColor.clearColor;hero.clipsToBounds=NO;
     UIImageView *image=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
-    image.contentMode=UIViewContentModeScaleAspectFit;image.clipsToBounds=YES;image.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:image];
+    image.contentMode = UIViewContentModeScaleAspectFit;
+    image.translatesAutoresizingMaskIntoConstraints = NO;
+    [hero addSubview:image];
+    CGSize artwork = image.image.size;
+    CGFloat artRatio = artwork.width > 0 ? artwork.height / artwork.width : 1;
     UILabel *title=rs_label(@"RANDY MOD RS",29,UIFontWeightHeavy);title.textAlignment=NSTextAlignmentCenter;
     title.font=[UIFont fontWithName:@"Georgia-Bold" size:30]?:[UIFont systemFontOfSize:29 weight:UIFontWeightHeavy];
     UIGraphicsImageRenderer *metal=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(1,36)];
@@ -424,14 +432,14 @@ static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void)
     NSString *shortDevice=[NSString stringWithFormat:@"%@  ·  iOS %@",name,UIDevice.currentDevice.systemVersion];
     UILabel *desc=rs_label(shortDevice,14,UIFontWeightMedium);desc.textAlignment=NSTextAlignmentCenter;desc.textColor=rs_hex(0xE0F4FF);
     UIStackView *captions=rs_stack(@[title,desc],YES,3);captions.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:captions];
-    UIButton *newsButton=rs_card(@"Novedades",@"",@"bell",rs_gold(),NO,news);
+    UIButton *newsButton=rs_card(@"Novedades",@"",@"bell",accent,NO,news);
     UIButton *gear=rs_card(@"",@"",@"gearshape",accent,NO,settings);
     UIStackView *top=rs_stack(@[newsButton,gear],NO,6);top.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:top];gear.accessibilityLabel=@"Ajustes";
     [NSLayoutConstraint activateConstraints:@[
-        [image.topAnchor constraintEqualToAnchor:hero.topAnchor constant:-5],
+        [image.topAnchor constraintEqualToAnchor:hero.topAnchor],
         [image.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:-14],[image.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:14],
-        [image.heightAnchor constraintEqualToAnchor:image.widthAnchor multiplier:(760.0/900.0)],
-        [image.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:12],
+        [image.heightAnchor constraintEqualToAnchor:image.widthAnchor multiplier:artRatio],
+        [captions.topAnchor constraintEqualToAnchor:image.bottomAnchor constant:-3],
         [captions.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-2],[captions.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:2],[captions.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-2],
         [top.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-2],[top.topAnchor constraintEqualToAnchor:hero.topAnchor constant:5],
         [gear.widthAnchor constraintEqualToConstant:40],[top.heightAnchor constraintEqualToConstant:36]
