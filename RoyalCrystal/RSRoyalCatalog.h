@@ -252,6 +252,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     toggle.on=installed.isApplied;
     toggle.enabled=installed!=nil;
     toggle.accessibilityLabel=rs_tr(@"Activar o restaurar parche del servidor",@"Activate or restore server patch");
+    toggle.tag=0x52535436;toggle.accessibilityIdentifier=identifier;
     __weak typeof(self) weakSelf=self;
     __weak UISwitch *weakToggle=toggle;
     [toggle addAction:[UIAction actionWithHandler:^(UIAction *action){
@@ -273,6 +274,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     }] forControlEvents:UIControlEventValueChanged];
     NSString *switchText=installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Importa para activar",@"Import before activating");
     UILabel *switchTitle=rs_multiline(switchText,12,installed&&installed.isApplied?rs_hex(0x54D4FF):rs_hex(0xB9E9FF));
+    switchTitle.tag=0x52535336;switchTitle.accessibilityIdentifier=identifier;
     switchTitle.font=[UIFont systemFontOfSize:12 weight:UIFontWeightBold];
     UIStackView *switchRow=rs_stack(@[switchTitle,toggle],NO,8);
     switchRow.alignment=UIStackViewAlignmentCenter;
@@ -485,8 +487,27 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         if(!group.length)unassigned++;
     }
     self.patches=visible;
-    _summary.text=[NSString stringWithFormat:rs_tr(@"%lu locales · %lu sin asignar",@"%lu local · %lu unassigned"),(unsigned long)visible.count,(unsigned long)unassigned];
+    NSUInteger active=0;for(WQPatchItem *item in visible)if(item.isApplied)active++;
+    NSString *state=active?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED");
+    _summary.text=[NSString stringWithFormat:@"%@\n%lu %@ · %lu %@",state,(unsigned long)visible.count,rs_tr(@"locales",@"local"),(unsigned long)unassigned,rs_tr(@"sin asignar",@"unassigned")];
+    _summary.textColor=active?rs_hex(0x60F4BD):rs_hex(0xB9D8EC);
+    self.navigationItem.prompt=state;
+    [self rs_syncServerStatus:_rsServerPatches patches:all];
     [self.tableView reloadData];
+}
+- (void)rs_syncServerStatus:(UIView *)view patches:(NSArray<WQPatchItem *> *)patches {
+    if(!view)return;
+    if(view.tag==0x52535336||view.tag==0x52535436){
+        NSDictionary *map=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};
+        NSString *packageID=map[view.accessibilityIdentifier];WQPatchItem *installed=nil;
+        for(WQPatchItem *item in patches)if([item.packageID isEqualToString:packageID]){installed=item;break;}
+        if([view isKindOfClass:UILabel.class]){
+            UILabel *label=(UILabel *)view;
+            label.text=installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Importa para activar",@"Import before activating");
+            label.textColor=installed.isApplied?rs_hex(0x60F4BD):rs_hex(0xB9E9FF);
+        }else if([view isKindOfClass:UISwitch.class]){UISwitch *toggle=(UISwitch *)view;toggle.on=installed.isApplied;toggle.enabled=installed!=nil;}
+    }
+    for(UIView *child in view.subviews)[self rs_syncServerStatus:child patches:patches];
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls{
     NSMutableSet *before=[NSMutableSet new];for(WQPatchItem *item in [[WQPatchManager sharedManager] allPatches]){NSString *key=rs_collection_id(item);if(key.length)[before addObject:key];}
@@ -560,3 +581,4 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     return cell;
 }
 @end
+

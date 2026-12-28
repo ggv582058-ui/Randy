@@ -1,5 +1,5 @@
 - (NSString *)rs_homeSignature {
-    return [NSString stringWithFormat:@"%@/%lu/%ld/%d/%d/%d/%d/%@/%@/%@",wq_chosen_language()?:@"",(unsigned long)dm_accent_index(),(long)dm_theme(),dm_glass_enabled(),dm_colored_icons(),rs_enabled(@"RSRoyalAppearanceExpanded",YES),rs_enabled(@"RSRoyalExtraColors",NO),rs_license_summary(),_availableVersion?:@"",UIDevice.currentDevice.systemVersion];
+    return [NSString stringWithFormat:@"%@/%lu/%ld/%d/%d/%d/%d/%@/%@/%@",wq_chosen_language()?:@"",(unsigned long)dm_accent_index(),(long)dm_theme(),dm_glass_enabled(),dm_colored_icons(),rs_enabled(@"RSRoyalAppearanceExpanded",YES),rs_enabled(@"RSRoyalExtraColors",NO),[rs_license_summary() stringByAppendingString:rs_mod_state()],_availableVersion?:@"",UIDevice.currentDevice.systemVersion];
 }
 - (UIView *)homeHeader
 {
@@ -24,6 +24,7 @@
     NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;[items addObject:announcement];
     [items addObject:hero];
     if(rs_is_owner())[items addObject:rs_owner_badge()];
+    UILabel *modState=rs_label(rs_mod_state(),13,UIFontWeightHeavy);modState.textAlignment=NSTextAlignmentCenter;modState.textColor=rs_mod_active()?rs_hex(0x60F4BD):rs_hex(0xA4CDE5);[items addObject:rs_panel(@[modState],accent)];
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
     [patch.heightAnchor constraintEqualToConstant:70].active=YES; [items addObject:patch];
@@ -172,8 +173,8 @@
     RSRoyalScreen *profile=[[RSRoyalScreen alloc] initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     [profile.body addArrangedSubview:rs_reference_header(rs_tr(@"Perfil",@"Profile"))];
     UILabel *heading=rs_imperial_title(@"RANDY MOD RS",24);UILabel *subtitle=rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),13,rs_hex(0xA4CDE5));
-    UIImageView *profileLogo=rs_logo_view(71);rs_cloud_art(@"brand",profileLogo,nil);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
-    [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_imperial_divider(),rs_owner_badge()])];
+    UIImageView *profileLogo=rs_logo_view(54);rs_cloud_art(@"brand",profileLogo,nil);UIStackView *identity=rs_stack(@[profileLogo,rs_stack(@[heading,subtitle],YES,6)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
+    [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_owner_badge()])];
     UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x91D8FF));
     UILabel *days=rs_imperial_title(rs_license_days(),52);days.textColor=rs_gold();
     UILabel *status=rs_multiline(rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary(),14,rs_hex(0x7AE9CA));
@@ -191,14 +192,6 @@
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas",@"Languages"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    UIButtonConfiguration *about=[UIButtonConfiguration plainButtonConfiguration];about.title=rs_tr(@"Información y créditos",@"Information and credits");about.image=[UIImage systemImageNamed:@"info.circle"];about.imagePadding=5;about.baseForegroundColor=rs_hex(0xA4CDE5);
-    UIButton *info=[UIButton buttonWithConfiguration:about primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;RSRoyalScreen *screen=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Información",@"Information")];(void)screen.view;
-        UILabel *title=rs_imperial_title(@"Royal Crystal · R34",22);UILabel *credit=rs_multiline(@"Basado en WQ Files 0.9.72 de kolbicz y colaboradores DMFILES · GPL-3.0-or-later. Créditos: forcequitOS, lost_fnr y Simple Icons (CC0).",13,rs_hex(0xAEC9DA));
-        [screen.body addArrangedSubview:rs_login_glass(@[title,credit])];
-        [screen.body addArrangedSubview:rs_action(@"WQFiles",@"GPL-3.0-or-later",@"link",rs_gold(),^{rs_open_public_link(@"https://github.com/kolbicz/WQFiles");})];
-        [screen.body addArrangedSubview:rs_action(@"RANDY MOD RS",rs_tr(@"Código fuente",@"Source code"),@"link",accent,^{rs_open_public_link(@"https://github.com/ggv582058-ui/Randy");})];
-        [weakSelf.navigationController pushViewController:screen animated:YES];
-    }]];UIButton *creditsButton=[UIButton buttonWithType:UIButtonTypeSystem];[creditsButton setImage:[UIImage systemImageNamed:@"info.circle"] forState:UIControlStateNormal];creditsButton.accessibilityLabel=rs_tr(@"Información y créditos",@"Information and credits");[creditsButton addAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;[info sendActionsForControlEvents:UIControlEventTouchUpInside];}] forControlEvents:UIControlEventTouchUpInside];profile.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithCustomView:creditsButton];
     profile.onAppear=^{days.text=rs_license_days();status.text=rs_license_active()?rs_tr(@"Licencia activa",@"Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
     [self.navigationController pushViewController:profile animated:YES];
 }
@@ -222,13 +215,13 @@
         [nav.leadingAnchor constraintEqualToAnchor:bar.leadingAnchor constant:5],[nav.trailingAnchor constraintEqualToAnchor:bar.trailingAnchor constant:-5]
     ]];
     // Mask scrolling content from the system status-bar area without intercepting touches.
-    UIView *cover=[UIView new];cover.backgroundColor=rs_hex(0x031322);cover.clipsToBounds=YES;
-    UIImageView *coverArt=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];coverArt.frame=CGRectMake(0,0,MAX(host.bounds.size.width,320),MAX(host.safeAreaInsets.top,60));coverArt.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;coverArt.contentMode=UIViewContentModeScaleAspectFill;coverArt.alpha=.77;[cover addSubview:coverArt];
+    UIView *cover=[[UIVisualEffectView alloc]initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];
     cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;cover.accessibilityElementsHidden=YES;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
-    UINavigationBarAppearance *appearance=[UINavigationBarAppearance new];[appearance configureWithOpaqueBackground];appearance.backgroundColor=rs_hex(0x061D34);appearance.shadowColor=UIColor.clearColor;
+    UINavigationBarAppearance *appearance=[UINavigationBarAppearance new];[appearance configureWithTransparentBackground];appearance.backgroundColor=[rs_hex(0x04182D) colorWithAlphaComponent:.65];appearance.shadowColor=UIColor.clearColor;
     self.navigationController.navigationBar.standardAppearance=appearance;self.navigationController.navigationBar.scrollEdgeAppearance=appearance;
     rs_attach_atmosphere(host);
     UIEdgeInsets inset=self.tableView.contentInset;inset.bottom=83;self.tableView.contentInset=inset;
     UIEdgeInsets indicator=self.tableView.verticalScrollIndicatorInsets;indicator.bottom=83;self.tableView.verticalScrollIndicatorInsets=indicator;
 }
+

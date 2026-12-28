@@ -403,8 +403,31 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
 }
 @end
 
+// Fixed viewport ornament; never intercepts touches or scrolls with content.
+@interface RSRoyalViewportFrame : UIView
+@end
+@implementation RSRoyalViewportFrame
+- (void)drawRect:(CGRect)rect {
+    CGContextRef c=UIGraphicsGetCurrentContext();if(!c)return;
+    CGRect edge=CGRectInset(self.bounds,4,4);
+    UIBezierPath *outline=[UIBezierPath bezierPathWithRoundedRect:edge cornerRadius:27];
+    [[rs_gold() colorWithAlphaComponent:.65] setStroke];outline.lineWidth=1;[outline stroke];
+    CGFloat w=CGRectGetWidth(self.bounds),h=CGRectGetHeight(self.bounds);
+    for(int i=0;i<4;i++){
+        CGContextSaveGState(c);CGContextTranslateCTM(c,(i&1)?w:0,(i&2)?h:0);CGContextScaleCTM(c,(i&1)?-1:1,(i&2)?-1:1);
+        UIBezierPath *corner=[UIBezierPath bezierPath];[corner moveToPoint:CGPointMake(7,55)];[corner addLineToPoint:CGPointMake(7,28)];[corner addQuadCurveToPoint:CGPointMake(28,7) controlPoint:CGPointMake(7,7)];[corner addLineToPoint:CGPointMake(55,7)];
+        CGContextSetShadowWithColor(c,CGSizeZero,5,[rs_gold() colorWithAlphaComponent:.65].CGColor);[rs_gold() setStroke];corner.lineWidth=2.4;[corner stroke];CGContextRestoreGState(c);
+    }
+}
+@end
+static void rs_attach_viewport_frame(UIView *host) {
+    if(!host||[host viewWithTag:0x52534636])return;
+    RSRoyalViewportFrame *frame=[[RSRoyalViewportFrame alloc]initWithFrame:host.bounds];frame.tag=0x52534636;frame.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;frame.contentMode=UIViewContentModeRedraw;frame.backgroundColor=UIColor.clearColor;frame.opaque=NO;frame.userInteractionEnabled=NO;frame.accessibilityElementsHidden=YES;frame.layer.zPosition=1001;[host addSubview:frame];
+}
+
 static void rs_attach_atmosphere(UIView *host) {
     if(!host)return;
+    rs_attach_viewport_frame(host);
     RSRoyalAtmosphere *fx=(RSRoyalAtmosphere *)[host viewWithTag:0x52535758];
     if(![fx isKindOfClass:RSRoyalAtmosphere.class]){
         fx=[RSRoyalAtmosphere new];fx.tag=0x52535758;fx.translatesAutoresizingMaskIntoConstraints=NO;
@@ -417,20 +440,9 @@ static void rs_attach_atmosphere(UIView *host) {
 @interface RSRoyalHeroArt : UIImageView
 @end
 @implementation RSRoyalHeroArt
-- (void)didMoveToWindow{[super didMoveToWindow];if(!self.window)[self.layer removeAnimationForKey:@"RSDragonBreath"];else [self setNeedsLayout];}
-- (void)layoutSubviews {
-    [super layoutSubviews];
-    if(self.window&&!UIAccessibilityIsReduceMotionEnabled()&&![self.layer animationForKey:@"RSDragonBreath"]){
-        CABasicAnimation *motion=[CABasicAnimation animationWithKeyPath:@"transform.scale"];motion.fromValue=@.985;motion.toValue=@1;motion.duration=5.8;motion.autoreverses=YES;motion.repeatCount=HUGE_VALF;motion.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[self.layer addAnimation:motion forKey:@"RSDragonBreath"];
-    }else if(UIAccessibilityIsReduceMotionEnabled())[self.layer removeAnimationForKey:@"RSDragonBreath"];
-    CAGradientLayer *mask=(CAGradientLayer *)self.layer.mask;if(mask&&CGRectEqualToRect(mask.frame,self.bounds))return;
-    mask=[CAGradientLayer layer];mask.frame=self.bounds;
-    mask.colors=@[(id)UIColor.blackColor.CGColor,(id)UIColor.blackColor.CGColor,(id)[UIColor.blackColor colorWithAlphaComponent:.80].CGColor,(id)UIColor.clearColor.CGColor];
-    mask.locations=@[@0,@.90,@.96,@1];self.layer.mask=mask;
-}
 @end
 static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void), void (^news)(void)) {
-    UIView *hero=[UIView new];hero.backgroundColor=UIColor.clearColor;hero.clipsToBounds=NO;
+    UIView *hero=[UIView new];hero.backgroundColor=rs_hex(0x04182D);hero.clipsToBounds=YES;hero.layer.cornerRadius=22;hero.layer.borderWidth=1.5;hero.layer.borderColor=rs_gold().CGColor;
     UIImageView *image=[[RSRoyalHeroArt alloc] initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];
     image.contentMode = UIViewContentModeScaleAspectFit;
     image.translatesAutoresizingMaskIntoConstraints = NO;
@@ -454,12 +466,12 @@ static UIView *rs_hero(NSString *device, UIColor *accent, void (^settings)(void)
     UIButton *gear=rs_card(@"",@"",@"gearshape",accent,NO,settings);
     UIStackView *top=rs_stack(@[newsButton,gear],NO,6);top.translatesAutoresizingMaskIntoConstraints=NO;[hero addSubview:top];gear.accessibilityLabel=@"Ajustes";
     [NSLayoutConstraint activateConstraints:@[
-        [image.topAnchor constraintEqualToAnchor:hero.topAnchor],
-        [image.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:-14],[image.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:14],
+        [image.topAnchor constraintEqualToAnchor:hero.topAnchor constant:48],
+        [image.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:1.5],[image.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-1.5],
         [image.heightAnchor constraintEqualToAnchor:image.widthAnchor multiplier:artRatio],
-        [captions.topAnchor constraintEqualToAnchor:image.bottomAnchor constant:-3],
-        [captions.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-2],[captions.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:2],[captions.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-2],
-        [top.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-2],[top.topAnchor constraintEqualToAnchor:hero.topAnchor constant:5],
+        [captions.topAnchor constraintEqualToAnchor:image.bottomAnchor constant:8],
+        [captions.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-14],[captions.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:2],[captions.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-2],
+        [top.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-10],[top.topAnchor constraintEqualToAnchor:hero.topAnchor constant:8],
         [gear.widthAnchor constraintEqualToConstant:40],[top.heightAnchor constraintEqualToConstant:36]
     ]];return hero;
 }
@@ -506,3 +518,4 @@ static UIButton *rs_tab(NSString *title,NSString *symbol,UIColor *accent,BOOL ac
     if(active){UIBackgroundConfiguration *bg=[UIBackgroundConfiguration clearConfiguration];bg.cornerRadius=25;bg.image=rs_crystal_surface(accent,NO,4);bg.imageContentMode=UIViewContentModeScaleToFill;bg.strokeColor=rs_gold();bg.strokeWidth=1.65;cfg.background=bg;}
     return [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a){if(action)action();}]];
 }
+
