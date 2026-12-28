@@ -1,6 +1,10 @@
 name: Royal Crystal IPA
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/build.yml'
+      - 'RoyalCrystal/**'
   push:
     branches: [main]
     paths:

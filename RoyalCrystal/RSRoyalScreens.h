@@ -25,6 +25,20 @@ static UIImageView *rs_logo_view(CGFloat size){
     [v.widthAnchor constraintEqualToConstant:size].active=YES;[v.heightAnchor constraintEqualToConstant:size].active=YES;return v;
 }
 
+@interface RSRoyalEdgeAura : UIView
+@end
+@implementation RSRoyalEdgeAura
+- (void)drawRect:(CGRect)rect {
+    CGContextRef c=UIGraphicsGetCurrentContext();if(!c)return;
+    CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();CGFloat w=CGRectGetWidth(rect),h=CGRectGetHeight(rect);
+    UIColor *ice=rs_hex(0x38CFFF);UIColor *accent=dm_accent_color();
+    rs_glow(c,space,CGPointMake(0,h*.19),w*.82,ice,.24);
+    rs_glow(c,space,CGPointMake(w,h*.68),w*.94,accent,.22);
+    rs_glow(c,space,CGPointMake(w*.08,h*.85),w*.55,ice,.11);
+    CGColorSpaceRelease(space);
+}
+@end
+
 @interface RSRoyalScreen : UIViewController
 @property(nonatomic,strong) UIStackView *body;
 @property(nonatomic,copy) void (^onAppear)(void);
@@ -40,6 +54,9 @@ static UIImageView *rs_logo_view(CGFloat size){
     self.view.backgroundColor=rs_hex(0x040E1B);
     UIImageView *bg=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];
     bg.frame=self.view.bounds;bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;bg.contentMode=UIViewContentModeScaleAspectFill;bg.alpha=.85;[self.view addSubview:bg];
+    RSRoyalEdgeAura *aura=[[RSRoyalEdgeAura alloc]initWithFrame:self.view.bounds];aura.backgroundColor=UIColor.clearColor;aura.opaque=NO;aura.userInteractionEnabled=NO;aura.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:aura];
+    UINavigationBarAppearance *navAppearance=[UINavigationBarAppearance new];[navAppearance configureWithOpaqueBackground];navAppearance.backgroundColor=rs_hex(0x061D34);navAppearance.shadowColor=UIColor.clearColor;
+    self.navigationItem.standardAppearance=navAppearance;self.navigationItem.scrollEdgeAppearance=navAppearance;
     UIScrollView *scroll=[UIScrollView new];scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.alwaysBounceVertical=YES;scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;[self.view addSubview:scroll];
     UIStackView *stack=rs_stack(@[],YES,13);stack.translatesAutoresizingMaskIntoConstraints=NO;[scroll addSubview:stack];self.body=stack;
     UILayoutGuide *safe=self.view.safeAreaLayoutGuide;
