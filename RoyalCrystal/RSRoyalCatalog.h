@@ -485,7 +485,11 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         if(!group.length)unassigned++;
     }
     self.patches=visible;
-    _summary.text=[NSString stringWithFormat:rs_tr(@"%lu locales · %lu sin asignar",@"%lu local · %lu unassigned"),(unsigned long)visible.count,(unsigned long)unassigned];
+    NSUInteger active=0;for(WQPatchItem *item in visible)if(item.isApplied)active++;
+    NSString *state=active?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED");
+    _summary.text=[NSString stringWithFormat:@"%@\n%lu %@ · %lu %@",state,(unsigned long)visible.count,rs_tr(@"locales",@"local"),(unsigned long)unassigned,rs_tr(@"sin asignar",@"unassigned")];
+    _summary.textColor=active?rs_hex(0x60F4BD):rs_hex(0xB9D8EC);
+    self.navigationItem.prompt=state;
     [self.tableView reloadData];
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls{
@@ -560,3 +564,4 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     return cell;
 }
 @end
+
