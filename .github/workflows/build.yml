@@ -26,8 +26,15 @@ jobs:
           ref: d2546bba6e904cc7adc353f39daccdc4eff18033
           path: upstream
           persist-credentials: false
-      - name: Prepare and validate all 45 offline language catalogs
+      - name: Prepare and validate all 44 offline language catalogs
         run: python3 RoyalCrystal/localize40.py
+      - name: Preserve offline language catalogs and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: R40_Offline_Languages
+          path: RoyalCrystal/locales40/
+          if-no-files-found: warn
       - name: Apply UI-only changes
         shell: bash
         run: |

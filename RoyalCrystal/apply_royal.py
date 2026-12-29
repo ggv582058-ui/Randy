@@ -50,7 +50,9 @@ lang=sub_once(lang, '- (NSInteger)numberOfSectionsInTableView:', """- (void)view
     UIView *panel=rs_panel(@[rs_multiline(rs_tr(@"Elige tu idioma",@"Choose your language"),24,UIColor.whiteColor),rs_multiline(rs_tr(@"Toda la interfaz usa el idioma elegido al reiniciar. Los nombres de usuario, keys y publicaciones conservan su contenido original.",@"The entire interface uses your chosen language after restart. Usernames, keys and publications keep their original content."),13,rs_hex(0xA9D2ED))],dm_accent_color());
     panel.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:panel];
     [NSLayoutConstraint activateConstraints:@[[panel.topAnchor constraintEqualToAnchor:header.topAnchor constant:9],[panel.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8],[panel.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:18],[panel.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-18]]];
-    self.tableView.tableHeaderView=header;self.tableView.rowHeight=66;
+    CGSize fitted=[panel systemLayoutSizeFittingSize:CGSizeMake(header.frame.size.width-36,UILayoutFittingCompressedSize.height) withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
+    CGRect hf=header.frame;hf.size.height=MAX(120,ceil(fitted.height+17));header.frame=hf;
+    self.tableView.tableHeaderView=header;self.tableView.rowHeight=UITableViewAutomaticDimension;self.tableView.estimatedRowHeight=66;
 }
 - (NSString *)tableView:(UITableView *__unused)tableView titleForHeaderInSection:(NSInteger)section
 {

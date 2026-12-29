@@ -92,7 +92,7 @@ RS37_FN UIView *rs39_system_card(NSString *model,NSString *os){
     RSRoyalPhoneArt39 *phone=[RSRoyalPhoneArt39 new];[phone.widthAnchor constraintEqualToConstant:86].active=YES;[phone.heightAnchor constraintEqualToConstant:132].active=YES;
     UILabel *version=rs37_text([@"iOS " stringByAppendingString:os],34,UIColor.whiteColor);version.font=[UIFont systemFontOfSize:34 weight:UIFontWeightHeavy];version.adjustsFontSizeToFitWidth=YES;version.minimumScaleFactor=.65;
     UIStackView *copy=rs37_stack(@[rs37_text(@"SISTEMA DETECTADO",10,rs37_rgb(0x96DFFF)),version,rs37_text(model,15,rs37_rgb(0xFFE0A0)),rs37_badge(@"Dispositivo actual",@"checkmark.circle.fill",rs37_rgb(0x62F3B6))],YES,7);
-    UIStackView *row=rs37_stack(@[copy,phone],NO,10);row.alignment=UIStackViewAlignmentCenter;return rs37_panel(@[row,rs37_stack(@[rs37_badge(@"SYSTEM",@"cpu",rs37_rgb(0x7CDFFF)),rs37_badge(@"RS CRYSTAL",@"sparkle",rs37_rgb(0xFFD270))],NO,8)],rs38_accent());
+    UIStackView *row=rs37_stack(@[copy,phone],NO,10);row.alignment=UIStackViewAlignmentCenter;return rs37_panel(@[row,rs37_stack(@[rs37_badge(@"Sistema",@"cpu",rs37_rgb(0x7CDFFF)),rs37_badge(@"RS CRYSTAL",@"sparkle",rs37_rgb(0xFFD270))],NO,8)],rs38_accent());
 }
 RS37_FN UIView *rs37_device_panel(NSString *model,NSString *os,NSString *identifier,NSString *app){
     return rs37_panel(@[rs37_section(@"DATOS DEL DISPOSITIVO",@"cpu"),rs37_row(@"Modelo",model,@"iphone"),rs37_row(@"Sistema",os,@"gearshape"),rs37_row(@"ID privado",identifier,@"lock.shield"),rs37_row(@"IPE / App",app,@"shippingbox")],rs38_accent());

@@ -35,9 +35,9 @@ def fetch_batch(texts,code):
     query=urllib.parse.urlencode({'client':'gtx','sl':'en','tl':{'fil':'tl','nb':'no','pt-BR':'pt','zh-Hans':'zh-CN'}.get(code,code),'dt':'t','q':source})
     request=urllib.request.Request('https://translate.googleapis.com/translate_a/single?'+query,headers={'User-Agent':'Mozilla/5.0'})
     error=None
-    for attempt in range(5):
+    for attempt in range(3):
         try:
-            with urllib.request.urlopen(request,timeout=45) as response:raw=json.load(response)
+            with urllib.request.urlopen(request,timeout=20) as response:raw=json.load(response)
             translated=''.join(part[0] for part in raw[0] if part and part[0])
             matches=list(re.finditer(r'\[\s*(\d{3})\s*\]',translated));values=[]
             if len(matches)!=len(texts) or [int(m[1]) for m in matches]!=list(range(len(texts))):raise ValueError('Translator changed numbered separators')
@@ -47,11 +47,12 @@ def fetch_batch(texts,code):
                     if value.count(marker)!=1:raise ValueError('Translator altered a format placeholder')
                     value=value.replace(marker,original)
                 if not value or sorted(FORMAT.findall(value))!=sorted(FORMAT.findall(texts[i])):raise ValueError('Invalid translated format')
-                values.append(value)
+                leading=re.match(r'^\s*',texts[i]).group();trailing=re.search(r'\s*$',texts[i]).group()
+                values.append(leading+value+trailing)
             return values
         except Exception as exc:
             error=exc;time.sleep(min(3*(attempt+1),12))
-    if len(texts)>1:
+    if isinstance(error,ValueError) and len(texts)>1:
         middle=len(texts)//2;return fetch_batch(texts[:middle],code)+fetch_batch(texts[middle:],code)
     raise RuntimeError(f'{code}: could not translate one UI phrase: {error}')
 
@@ -79,7 +80,15 @@ def main():
         target.write_bytes(plistlib.dumps(values,sort_keys=True));stamp.write_text(digest)
         print(f'PASS {code}: {len(values)} offline UI phrases',flush=True)
         return code
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(language,CODES))
+    pool=concurrent.futures.ThreadPoolExecutor(max_workers=4)
+    futures=[pool.submit(language,code) for code in CODES]
+    try:
+        for future in concurrent.futures.as_completed(futures):future.result()
+    except Exception:
+        for future in futures:future.cancel()
+        pool.shutdown(wait=False,cancel_futures=True)
+        raise
+    else:pool.shutdown()
     report={'languages':CODES,'phrases':len(english),'catalogHash':digest,'coverage':'complete','translation':'machine; linguistic review pending'}
     (cache/'coverage.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)
 if __name__=='__main__':main()
