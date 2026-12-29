@@ -39,7 +39,7 @@ def fetch_batch(texts,code):
         try:
             with urllib.request.urlopen(request,timeout=20) as response:raw=json.load(response)
             translated=''.join(part[0] for part in raw[0] if part and part[0])
-            matches=list(re.finditer(r'\[\s*(\d{3})\s*\]',translated));values=[]
+            matches=list(re.finditer(r'\[\s*(\d{1,3})\s*\]',translated));values=[]
             if len(matches)!=len(texts) or [int(m[1]) for m in matches]!=list(range(len(texts))):raise ValueError('Translator changed numbered separators')
             for i,match in enumerate(matches):
                 value=translated[match.end():matches[i+1].start() if i+1<len(matches) else len(translated)].strip()
@@ -50,6 +50,8 @@ def fetch_batch(texts,code):
                 leading=re.match(r'^\s*',texts[i]).group();trailing=re.search(r'\s*$',texts[i]).group()
                 values.append(leading+value+trailing)
             return values
+        except ValueError as exc:
+            error=exc;break
         except Exception as exc:
             error=exc;time.sleep(min(3*(attempt+1),12))
     if isinstance(error,ValueError) and len(texts)>1:
