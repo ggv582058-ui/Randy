@@ -28,17 +28,18 @@ for QA_SIZE in large compact; do
   xcrun simctl bootstatus "$QA_DEVICE" -b
   xcrun simctl status_bar "$QA_DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
   xcrun simctl install "$QA_DEVICE" "$QA_APP"
-  for QA_MODE in storm-blue storm-gold storm-off; do
+  for QA_MODE in home ios storm-gold storm-off scroll; do
     xcrun simctl launch "$QA_DEVICE" com.randy.RoyalVisualQA "$QA_MODE"
     sleep 3
-    xcrun simctl io "$QA_DEVICE" screenshot "../visual-qa/R38_${QA_SIZE}_${QA_MODE}.png"
+    xcrun simctl io "$QA_DEVICE" screenshot "../visual-qa/R39_${QA_SIZE}_${QA_MODE}.png"
     QA_DATA=$(xcrun simctl get_app_container "$QA_DEVICE" com.randy.RoyalVisualQA data)
-    cp "$QA_DATA/Documents/layout-QA.json" "../visual-qa/R38_${QA_SIZE}_${QA_MODE}.json"
-    python3 - "../visual-qa/R38_${QA_SIZE}_${QA_MODE}.json" <<'PY'
+    cp "$QA_DATA/Documents/layout-QA.json" "../visual-qa/R39_${QA_SIZE}_${QA_MODE}.json"
+    python3 - "../visual-qa/R39_${QA_SIZE}_${QA_MODE}.json" <<'PY'
 import json,sys
 data=json.load(open(sys.argv[1]));assert data['labels']>10,data
 assert not data['invalidLabels'],data
 assert data['weatherCountsOK'],data
+if data['mode']=='scroll':assert data['scrollOffset']>0,data
 assert data['paletteButtonUpdated'],data
 assert data['stableOnRepeatedLayout'],data
 assert data['backgroundClearsLayers'],data

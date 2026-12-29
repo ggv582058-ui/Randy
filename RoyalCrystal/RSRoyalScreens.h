@@ -288,7 +288,7 @@ static UIView *rs_clock_panel(BOOL session) {
     return rs_panel(@[heading,clock],dm_accent_color());
 }
 
-static UIView *rs_reference_header(NSString *title){return rs37_banner(title,@"RANDY MOD RS · ROYAL CRYSTAL");}
+static UIView *rs_reference_header(NSString *title){return rs39_page_heading(title,@"crown.fill");}
 
 static UIButton *rs_imperial_gem(NSString *title,NSString *icon,void (^action)(void)){
     UIButton *b=rs_card(title,@"",icon,rs_hex(0x168DFF),YES,action);
@@ -586,7 +586,7 @@ static UIButton *rs_notice_button(UIViewController *host){
     UILabel *caption=rs_multiline(rs_tr(@"DÍAS RESTANTES",@"DAYS LEFT"),12,rs_hex(0x93D8FF));
     _days=rs_label(@"—",48,UIFontWeightHeavy);_days.textColor=rs_gold();
     _status=rs_multiline(@"",15,UIColor.whiteColor);_expiration=rs_multiline(@"",13,rs_hex(0xADC8DD));
-    _renewal=rs_multiline(@"",13,rs_hex(0x6EE5FF));_ownerBadge=rs_owner_badge();UIView *card=rs_login_glass(@[rs37_section(rs_tr(@"ESTADO DE LICENCIA",@"LICENSE STATUS"),@"checkmark.shield"),caption,_days,_status,_expiration,_renewal,_ownerBadge]);[self.body addArrangedSubview:card];
+    _renewal=rs_multiline(@"",13,rs_hex(0x6EE5FF));_ownerBadge=rs_owner_badge();(void)caption;UIView *card=rs37_license_panel(_days,_status,_expiration,_renewal,rs_tr(@"ESTADO DE LICENCIA",@"LICENSE STATUS"));[self.body addArrangedSubview:card];[self.body addArrangedSubview:_ownerBadge];
     if(rs_license_active())[self.body addArrangedSubview:rs_clock_panel(YES)];
     UIView *redeem=rs37_section(rs_tr(@"CANJEAR CÓDIGO O KEY",@"REDEEM CODE OR KEY"),@"qrcode");[self.body addArrangedSubview:redeem];
     _field=[UITextField new];_field.placeholder=rs_tr(@"Introduce tu código de licencia",@"Enter your license code");_field.secureTextEntry=YES;_field.autocapitalizationType=UITextAutocapitalizationTypeNone;_field.autocorrectionType=UITextAutocorrectionTypeNo;_field.textColor=UIColor.whiteColor;_field.backgroundColor=rs_hex(0x061929);_field.layer.cornerRadius=12;_field.layer.borderColor=accent.CGColor;_field.layer.borderWidth=.7;
@@ -632,15 +632,10 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     [screen.body addArrangedSubview:rs_reference_header(rs_tr(@"Información del iOS",@"iOS information"))];
     NSString *version=UIDevice.currentDevice.systemVersion;
     NSString *name=[[device componentsSeparatedByString:@" ("] firstObject]?:UIDevice.currentDevice.model;
-    UILabel *top=rs_multiline(rs_tr(@"SISTEMA DETECTADO",@"DETECTED SYSTEM"),12,rs_hex(0x94D7FF));
-    UILabel *big=rs_label([@"iOS " stringByAppendingString:version],43,UIFontWeightHeavy);big.textColor=UIColor.whiteColor;
-    UILabel *model=rs_multiline(name,19,rs_gold());UIImageView *phone=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"iphone.gen3" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:55 weight:UIImageSymbolWeightLight]]];phone.tintColor=rs_hex(0x6BE8FF);phone.contentMode=UIViewContentModeScaleAspectFit;[phone.widthAnchor constraintEqualToConstant:68].active=YES;
-    UIStackView *info=rs_stack(@[top,big,model],YES,5);
-    [screen.body addArrangedSubview:rs_login_glass(@[rs_stack(@[info,phone],NO,16)])];
-    [screen.body addArrangedSubview:rs37_section(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),@"cpu")];
+    [screen.body addArrangedSubview:rs39_system_card(name,version)];
     NSString *min=NSBundle.mainBundle.infoDictionary[@"MinimumOSVersion"]?:@"—";
     NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
-    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R38")];
+    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R39")];
     [screen.body addArrangedSubview:rs37_section(rs_tr(@"COMPATIBILIDAD iOS",@"iOS COMPATIBILITY"),@"shippingbox")];
     UILabel *range=rs_multiline([NSString stringWithFormat:rs_tr(@"Requisito declarado: iOS %@ o posterior",@"Declared requirement: iOS %@ or later"),min],15,rs_gold());
     NSMutableArray <UIView *> *rows=[NSMutableArray arrayWithObject:range];

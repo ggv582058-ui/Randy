@@ -39,15 +39,15 @@ jobs:
         run: |
           chmod +x build.sh
           if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
-          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R38_CRYSTAL_MIST_TEST.ipa ./build.sh
-          unzip -tq RANDY_MOD_RS_RoyalCrystal_R38_CRYSTAL_MIST_TEST.ipa
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST.ipa ./build.sh
+          unzip -tq RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST.ipa
           mkdir -p ../compiled
-          cp RANDY_MOD_RS_RoyalCrystal_R38_CRYSTAL_MIST_TEST.ipa ../compiled/
+          cp RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST.ipa ../compiled/
       - name: Upload compiled IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RANDY_MOD_RS_RoyalCrystal_R38_CRYSTAL_MIST_TEST
-          path: compiled/RANDY_MOD_RS_RoyalCrystal_R38_CRYSTAL_MIST_TEST.ipa
+          name: RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST
+          path: compiled/RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST.ipa
           if-no-files-found: error
           retention-days: 7
 
@@ -63,6 +63,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: R38_UIKit_Weather_QA
+          name: R39_UIKit_Weather_QA
           path: visual-qa/
           if-no-files-found: warn
