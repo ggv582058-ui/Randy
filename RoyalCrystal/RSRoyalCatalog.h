@@ -170,7 +170,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSDictionary<NSString *,NSDictionary *> *_rsCloudByID;
     NSTimeInterval _rsCloudFetchedAt;
     NSString *_photoItemID;
-    NSSet<NSString *> *_rsRenderedPackages;
+    NSSet<NSString *> *_rsRenderedRemoteIDs;
     UIView *_catalogBar;
     NSDictionary<NSString *,NSNumber *> *_rsAppliedSnapshot;
     UIEdgeInsets _oldCatalogInset;
@@ -386,9 +386,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         }
         me->_rsCloudByName=[byName copy];
         me->_rsCloudByID=[byID copy];
-        NSMutableSet *represented=[NSMutableSet new];NSDictionary *imports=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};
-        if(response)for(NSUInteger i=0;i<MIN(filtered.count,(NSUInteger)25);i++){NSString *package=imports[filtered[i][@"id"]];if([package isKindOfClass:NSString.class]&&package.length)[represented addObject:package];}
-        me->_rsRenderedPackages=[represented copy];
+        NSMutableSet *represented=[NSMutableSet new];
+        if(response)for(NSUInteger i=0;i<MIN(filtered.count,(NSUInteger)25);i++){NSString *remote=filtered[i][@"id"];if([remote isKindOfClass:NSString.class]&&remote.length)[represented addObject:remote];}
+        me->_rsRenderedRemoteIDs=[represented copy];
         if(me->_rsServerPatches){
             for(UIView *view in [me->_rsServerPatches.arrangedSubviews copy]){
                 [me->_rsServerPatches removeArrangedSubview:view];[view removeFromSuperview];
@@ -505,7 +505,8 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     for(WQPatchItem *item in visible){NSString *key=rs_collection_id(item);if(!key.length)continue;snapshot[key]=@(item.isApplied);NSNumber *previous=_rsAppliedSnapshot[key];if(previous&&previous.boolValue!=item.isApplied)rs37_show_activation(self.navigationController.view,item.isApplied,item.name);}
     _rsAppliedSnapshot=[snapshot copy];
     [self rs_syncServerStatus:_rsServerPatches patches:all];
-    NSMutableArray *standalone=[NSMutableArray new];for(WQPatchItem *item in visible)if(![_rsRenderedPackages containsObject:item.packageID?:@""])[standalone addObject:item];
+    NSDictionary *imports=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};NSMutableSet *packages=[NSMutableSet new];for(NSString *remote in _rsRenderedRemoteIDs){NSString *package=imports[remote];if(package.length)[packages addObject:package];}
+    NSMutableArray *standalone=[NSMutableArray new];for(WQPatchItem *item in visible)if(![packages containsObject:item.packageID?:@""])[standalone addObject:item];
     self.patches=standalone;
     [self.tableView reloadData];
 }

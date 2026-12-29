@@ -171,7 +171,7 @@
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
     RSRoyalScreen *profile=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     [profile.body addArrangedSubview:rs_reference_header(rs_tr(@"Perfil",@"Profile"))];
-    UIImageView *logo=rs_logo_view(78);UIImage *avatar=[UIImage imageWithContentsOfFile:rs41_avatar_path()];if(avatar){logo.image=avatar;logo.contentMode=UIViewContentModeScaleAspectFill;logo.clipsToBounds=YES;}else rs_cloud_art(@"brand",logo,nil);
+    UIImageView *logo=rs_logo_view(78);UIImage *avatar=[UIImage imageWithContentsOfFile:rs41_avatar_path()];if(avatar){logo.image=avatar;logo.contentMode=UIViewContentModeScaleAspectFill;logo.clipsToBounds=YES;}else logo.image=[UIImage imageNamed:@"RSRoyalIconSource.jpg"];
     UILabel *name=rs_imperial_title(rs40_username(),23);
     UIImageView *verified=rs37_icon(@"checkmark.seal.fill",20,rs_hex(0x35CFFF));verified.hidden=!rs_license_active();verified.isAccessibilityElement=YES;verified.accessibilityLabel=rs_tr(@"Licencia verificada por RS",@"License verified by RS");
     UIStackView *nameRow=rs_stack(@[name,verified],NO,7);nameRow.alignment=UIStackViewAlignmentCenter;
