@@ -185,7 +185,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     self.title=_edition;
     self.edgesForExtendedLayout=UIRectEdgeNone;self.extendedLayoutIncludesOpaqueBars=NO;
     self.tableView.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentAutomatic;
-    UINavigationBarAppearance *nav=[UINavigationBarAppearance new];[nav configureWithOpaqueBackground];nav.backgroundColor=rs_hex(0x031421);nav.shadowColor=rs_gold();self.navigationItem.standardAppearance=nav;self.navigationItem.scrollEdgeAppearance=nav;
+    UINavigationBarAppearance *nav=[UINavigationBarAppearance new];[nav configureWithOpaqueBackground];nav.backgroundColor=rs_hex(0x031421);nav.shadowColor=rs_gold();nav.titleTextAttributes=@{NSForegroundColorAttributeName:rs_gold()};self.navigationItem.standardAppearance=nav;self.navigationItem.scrollEdgeAppearance=nav;
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
     // Controls marked by the owner stay hidden. Cloud downloads are exposed
     // through the patch cards, without re-enabling the old toolbar actions.

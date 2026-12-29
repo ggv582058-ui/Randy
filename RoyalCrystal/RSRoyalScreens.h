@@ -7,7 +7,7 @@
 
 static NSString *rs_tr(NSString *es, NSString *en) {return rs40_translate(es,en);}
 static NSString *rs41_content_text(NSString *raw){
-    NSString *text=raw?:@"";NSString *plain=[text precomposedStringWithCompatibilityMapping];
+    NSString *text=[raw isKindOfClass:NSString.class]?raw:@"";NSString *plain=[text precomposedStringWithCompatibilityMapping];
     NSString *standard=@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.";
     NSRange range=[plain rangeOfString:standard options:NSCaseInsensitiveSearch];if(range.location==NSNotFound)return text;
     return [plain stringByReplacingCharactersInRange:range withString:rs_tr(@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.",@"Standard module active. Files are updated and organized to keep your library current.")];
