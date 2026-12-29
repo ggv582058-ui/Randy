@@ -1,10 +1,9 @@
 #pragma once
 #import <Foundation/Foundation.h>
 static NSString *rs40_language(void) {
-    static NSString *applied;static dispatch_once_t once;dispatch_once(&once,^{applied=[[NSUserDefaults.standardUserDefaults stringForKey:@"WQLanguage"] copy];});
-    NSString *code=applied;
-    if(!code.length)code=NSBundle.mainBundle.preferredLocalizations.firstObject?:@"en";
-    return code;
+    static NSString *applied;static dispatch_once_t once;
+    dispatch_once(&once,^{NSString *picked=[NSUserDefaults.standardUserDefaults stringForKey:@"WQLanguage"];applied=[(picked.length?picked:(NSBundle.mainBundle.preferredLocalizations.firstObject?:@"en")) copy];});
+    return applied;
 }
 static NSLocale *rs40_locale(void){return [NSLocale localeWithLocaleIdentifier:rs40_language()];}
 static NSString *rs40_translate(NSString *es,NSString *en) {
