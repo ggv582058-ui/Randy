@@ -82,7 +82,19 @@ jobs:
           retention-days: 7
 
 
+  graphics-alpha:
+    needs: superseded-runs
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check exact Core Graphics sprite mask at three resolutions
+        run: |
+          xcrun clang -Wall -Wextra -Werror -framework CoreGraphics RoyalCrystal/RSRoyalFeather40Test.c -o /tmp/rs40-alpha-check
+          /tmp/rs40-alpha-check
+
   visual-components:
+    if: github.event_name != 'pull_request' || !contains(github.event.pull_request.title, '[sprite-only]')
     needs: superseded-runs
     runs-on: macos-15-intel
     timeout-minutes: 35

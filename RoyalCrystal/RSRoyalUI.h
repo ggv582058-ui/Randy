@@ -1,3 +1,4 @@
+#import "RSRoyalFeather40.h"
 /* Royal Crystal interface kit for the authorized WQFiles source revision.
    Visual changes only. Original project and copyright notices remain intact. */
 #import <UIKit/UIKit.h>
@@ -308,7 +309,7 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
     dispatch_once(&once,^{images=[NSCache new];images.countLimit=24;images.totalCostLimit=10*1024*1024;});
     CGFloat red=0,green=0,blue=0,alpha=0;[accent getRed:&red green:&green blue:&blue alpha:&alpha];
     NSString *key=[NSString stringWithFormat:@"%ld/%.2f/%.2f/%.2f",(long)side,red,green,blue];UIImage *cached=[images objectForKey:key];if(cached)return cached;
-    UIGraphicsImageRendererFormat *format=[UIGraphicsImageRendererFormat defaultFormat];format.scale=2;
+    UIGraphicsImageRendererFormat *format=[UIGraphicsImageRendererFormat defaultFormat];format.scale=2;format.opaque=NO;
     UIGraphicsImageRenderer *r=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(116,360) format:format];
     UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){
         CGContextRef c=ctx.CGContext;CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
@@ -325,7 +326,7 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
             if(i%2){CGPoint branch=CGPointMake((origin.x+end.x)*.5,(origin.y+end.y)*.5);rs_bolt_path(twig,branch,CGPointMake(109,end.y-8),121+i,8,5);}
             rs_neon_path(c,twig,tint,.82,.75);CGPathRelease(twig);
         }
-        CGContextRestoreGState(c);CGColorSpaceRelease(space);
+        CGContextRestoreGState(c);rs40_feather_sprite(c,CGSizeMake(116,360));CGColorSpaceRelease(space);
     }];[images setObject:im forKey:key cost:(NSUInteger)(im.size.width*im.size.height*im.scale*im.scale*4)];return im;
 }
 // Cached translucent cloud puffs. The GPU moves a handful of small sprites;

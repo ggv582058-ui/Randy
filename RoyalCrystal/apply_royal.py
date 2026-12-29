@@ -94,7 +94,7 @@ info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='152'
+p['CFBundleVersion']='153'
 # Apply the common procedural backdrop instead of repeating the dragon wallpaper.
 d=d.replace('UIImageView *_rsBackdrop;', 'RSRoyalBackdrop37 *_rsBackdrop;')
 d=d.replace('_rsBackdrop=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];','_rsBackdrop=[[RSRoyalBackdrop37 alloc] initWithFrame:self.bounds];')
@@ -102,6 +102,7 @@ d=d.replace('_rsBackdrop.alpha=self.traitCollection.userInterfaceStyle==UIUserIn
 d=d.replace('bg.image=[UIImage imageNamed:@"RSRoyalSubBG.jpg"];','bg.image=nil;')
 shutil.copy2(kit/'RSRoyalLayout37.h',root/'RSRoyalLayout37.h')
 shutil.copy2(kit/'RSRoyalLocale40.h',root/'RSRoyalLocale40.h')
+shutil.copy2(kit/'RSRoyalFeather40.h',root/'RSRoyalFeather40.h')
 shutil.copy2(kit/'RSRoyalSource.json',root/'RSRoyalSource.json')
 for locale in (kit/'locales40').glob('*.lproj'):
     shutil.copy2(locale/'RSRoyal.strings',root/locale.name/'RSRoyal.strings')
