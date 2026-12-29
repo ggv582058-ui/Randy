@@ -187,7 +187,7 @@
     NSString *stored=rs_license_active()?rs_secure_get(@"currentKey"):nil;
     NSString *masked=stored.length?[NSString stringWithFormat:@"•••• •••• %@",[stored substringFromIndex:MAX((NSInteger)0,(NSInteger)stored.length-4)]]:rs_tr(@"Disponible al volver a iniciar sesión",@"Available after signing in again");
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Copiar mi key",@"Copy my key"),masked,@"doc.on.doc",accent,^{rs40_copy_key(weakProfile);})];
-    UILabel *days=rs_imperial_title([rs_license_days() stringByAppendingString:rs_tr(@" Días",@" Days")],40);
+    UILabel *days=rs_imperial_title(rs40_days_title(),40);
     UILabel *status=rs_multiline(rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary(),13,rs_hex(0x63F4B5));
     UILabel *expiry=rs_imperial_expiry_label();expiry.text=rs_expiry_text();UILabel *renewal=rs_multiline(rs_next_login(),12,rs_hex(0x9DDCF5));
     [profile.body addArrangedSubview:rs37_license_panel(days,status,expiry,renewal,rs_tr(@"ESTADO DE LICENCIA",@"LICENSE STATUS"))];
@@ -202,7 +202,7 @@
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas / Languages",@"Languages / Idiomas"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Información iOS",@"iOS information"),[@"iOS " stringByAppendingString:UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    profile.onAppear=^{name.text=rs40_username();role.text=rs40_role_title();verified.hidden=!rs_license_active();days.text=[rs_license_days() stringByAppendingString:rs_tr(@" Días",@" Days")];status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
+    profile.onAppear=^{name.text=rs40_username();role.text=rs40_role_title();verified.hidden=!rs_license_active();days.text=rs40_days_title();status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
     [self.navigationController pushViewController:profile animated:YES];
 }
 - (void)rs_installChrome

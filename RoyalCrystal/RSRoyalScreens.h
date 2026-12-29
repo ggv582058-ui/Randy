@@ -127,6 +127,7 @@ static NSString *rs_license_days(void){
     NSInteger days=(NSInteger)ceil((rs_license_expiry-NSDate.date.timeIntervalSince1970)/86400.0);
     return [NSString stringWithFormat:@"%ld",(long)MAX(days,0)];
 }
+static NSString *rs40_days_title(void){return rs_license_active()&&rs_license_expiry>=4102444800.0?rs_license_days():[rs_license_days() stringByAppendingString:rs_tr(@" Días",@" Days")];}
 static NSString *rs_license_summary(void){
     if(rs_license_busy)return rs_tr(@"Verificando…",@"Verifying…");
     if(rs_license_active()){
