@@ -5,7 +5,7 @@
 {
     rs_weather_defaults();
     __weak typeof(self) weakSelf = self;
-    UIColor *accent=dm_accent_color();
+    UIColor *accent=dm_accent_color();rs38_apply_accent(accent);
     NSMutableArray<UIView *> *items=[NSMutableArray new];
     void (^refresh)(void)=^{
         typeof(self) me=weakSelf; if(!me)return;
@@ -63,15 +63,15 @@
         UIButton *expand=[UIButton buttonWithConfiguration:mc primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;rs_set_effect(@"RSRoyalExtraColors",!more);refresh();}]];
         [expand.heightAnchor constraintEqualToConstant:18].active=YES;[appearanceItems addObject:expand];
         NSMutableArray<UIView *> *effects=[NSMutableArray new];
-        NSArray *choices=@[@[rs_tr(@"Nieve",@"Snow"),@"snowflake",@"RSRoyalSnow"],@[rs_tr(@"Rayos",@"Lightning"),@"bolt.fill",@"RSRoyalLightning"],@[rs_tr(@"Lluvia",@"Rain"),@"drop.fill",@"RSRoyalRain"]];
+        NSArray *choices=@[@[rs_tr(@"Nieve",@"Snow"),@"snowflake",@"RSRoyalSnow"],@[rs_tr(@"Rayos",@"Lightning"),@"bolt.fill",@"RSRoyalLightning"],@[rs_tr(@"Lluvia",@"Rain"),@"drop.fill",@"RSRoyalRain"],@[rs_tr(@"Niebla",@"Mist"),@"cloud.fog.fill",@"RSRoyalFog"]];
         for(NSArray *choice in choices) {
             NSString *key=choice[2]; BOOL on=rs_enabled(key,YES);
             UIView *tile=[UIView new];rs_glass(tile,on?accent:rs_hex(0x526174),12);
-            UISwitch *toggle=[UISwitch new];toggle.on=on;toggle.onTintColor=accent;toggle.accessibilityLabel=choice[0];toggle.transform=CGAffineTransformMakeScale(.60,.60);
+            UISwitch *toggle=[UISwitch new];toggle.on=on;toggle.onTintColor=accent;toggle.accessibilityLabel=choice[0];toggle.transform=CGAffineTransformMakeScale(.74,.74);
             __weak UIView *weakTile=tile;
             [toggle addAction:[UIAction actionWithHandler:^(UIAction *sender){
                 BOOL enabled=((UISwitch *)sender.sender).on;rs_set_effect(key,enabled);
-                weakTile.layer.borderColor=[rs_gold() colorWithAlphaComponent:enabled?.98:.58].CGColor;
+                weakTile.layer.borderColor=[rs38_metal(dm_accent_color()) colorWithAlphaComponent:enabled?.98:.58].CGColor;
                 rs_attach_atmosphere(weakSelf.navigationController.view);
             }] forControlEvents:UIControlEventValueChanged];
             UILabel *label=rs_label(choice[0],11,UIFontWeightSemibold);
@@ -80,7 +80,7 @@
             UIStackView *inner=rs_stack(@[heading,toggle],YES,0);inner.alignment=UIStackViewAlignmentCenter;inner.translatesAutoresizingMaskIntoConstraints=NO;[tile addSubview:inner];
             [NSLayoutConstraint activateConstraints:@[[inner.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],[inner.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor]]];[effects addObject:tile];
         }
-        UIStackView *fx=rs_stack(effects,NO,5);fx.distribution=UIStackViewDistributionFillEqually;[fx.heightAnchor constraintEqualToConstant:51].active=YES;[appearanceItems addObject:fx];
+        for(NSUInteger row=0;row<2;row++){UIStackView *fx=rs_stack([effects subarrayWithRange:NSMakeRange(row*2,2)],NO,7);fx.distribution=UIStackViewDistributionFillEqually;[fx.heightAnchor constraintEqualToConstant:55].active=YES;[appearanceItems addObject:fx];}
     }
     [items addObject:rs_panel(appearanceItems,accent)];
     UIStackView *links=rs_stack(@[
@@ -183,7 +183,7 @@
     [profile.body addArrangedSubview:rs37_section(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),@"cpu")];
     NSString *model=[[wq_device_line() componentsSeparatedByString:@" ("]firstObject]?:UIDevice.currentDevice.model;
     NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
-    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R37")];
+    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R38")];
     UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",accent,^{[weakSelf rs_openLicense];});
     UIButton *redeem=rs_action(rs_tr(@"Canjear key",@"Redeem key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"qrcode",accent,^{[weakSelf rs_openLicense];});
     UIStackView *actions=rs_stack(@[details,redeem],NO,9);actions.distribution=UIStackViewDistributionFillEqually;[profile.body addArrangedSubview:actions];

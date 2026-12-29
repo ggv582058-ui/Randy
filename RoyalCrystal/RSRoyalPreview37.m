@@ -1,11 +1,23 @@
 // Visual QA executable only. This file is never linked into the delivered IPA.
 #import "RSRoyalLayout37.h"
+static NSUInteger qaAccent38;
+static UIColor *dm_accent_color(void){return qaAccent38?rs37_rgb(0xF5C45E):rs37_rgb(0x168DFF);}
+static NSUInteger dm_accent_index(void){return qaAccent38;}
+static NSString *WQLocalized(NSString *text){return text;}
+static void dm_style_table(UITableView *view){view.backgroundColor=rs37_rgb(0x020D1B);}
+static void dm_style_cell(UITableViewCell *cell){cell.backgroundColor=UIColor.clearColor;}
+static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage systemImageNamed:symbol]imageWithTintColor:color renderingMode:UIImageRenderingModeAlwaysOriginal];}
+#import "RSRoyalUI.h"
 @interface RS37PreviewController : UIViewController
 @end
 @implementation RS37PreviewController
 - (void)viewDidLoad{
     [super viewDidLoad];self.view.backgroundColor=rs37_rgb(0x020D1B);self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     NSString *mode=NSProcessInfo.processInfo.arguments.lastObject;
+    qaAccent38=[mode isEqualToString:@"storm-gold"]?3:0;
+    rs_weather_defaults();
+    for(NSString *key in @[@"RSRoyalSnow",@"RSRoyalRain",@"RSRoyalLightning",@"RSRoyalFog"])rs_set_effect(key,![mode isEqualToString:@"storm-off"]);
+    rs38_apply_accent(dm_accent_color());
     RSRoyalBackdrop37 *bg=[[RSRoyalBackdrop37 alloc]initWithFrame:self.view.bounds];bg.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:bg];
     UIScrollView *scroll=[UIScrollView new];scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;scroll.alwaysBounceVertical=YES;[self.view addSubview:scroll];
     UIStackView *body=rs37_stack(@[],YES,14);body.translatesAutoresizingMaskIntoConstraints=NO;[scroll addSubview:body];
@@ -28,12 +40,23 @@
         if(ios)[body addArrangedSubview:rs37_panel(@[rs37_section(@"COMPATIBILIDAD iOS",@"shippingbox"),rs37_row(@"iOS 15 – 18",@"Cumple mínimo · sin prueba",@"clock"),rs37_row(@"iOS 26",@"Cumple mínimo · sin prueba",@"clock"),rs37_row(@"iOS 27",@"Detectado · Interfaz abierta",@"checkmark.circle.fill")],nil)];
     }
     for(NSString *title in @[@"Ver licencia",@"Canjear código o key",@"Idiomas / Languages"])[body addArrangedSubview:rs37_panel(@[rs37_text(title,14,rs37_rgb(0xFFE0A0))],nil)];
+    UIButton *paletteButton=rs_card(@"Control de apariencia",@"Prueba de color en vivo",@"paintpalette",dm_accent_color(),NO,nil);[paletteButton.heightAnchor constraintEqualToConstant:60].active=YES;[body addArrangedSubview:paletteButton];
+    rs_attach_atmosphere(self.view);
     __weak typeof(self) weakSelf=self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(.7*NSEC_PER_SEC)),dispatch_get_main_queue(),^{if([mode hasPrefix:@"toast"])rs37_show_activation(weakSelf.view,[mode isEqualToString:@"toast-on"],@"Parche de prueba visual");});
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
         typeof(self) me=weakSelf;if(!me)return;[me.view layoutIfNeeded];NSMutableArray *bad=[NSMutableArray new],*queue=[NSMutableArray arrayWithObject:me.view];NSUInteger labels=0;
         while(queue.count){UIView *view=queue.lastObject;[queue removeLastObject];[queue addObjectsFromArray:view.subviews];if([view isKindOfClass:UILabel.class]&&!view.hidden){UILabel *l=(UILabel *)view;CGRect r=[view convertRect:view.bounds toView:me.view];labels++;if(r.size.width<1||CGRectGetMinX(r)<-1||CGRectGetMaxX(r)>me.view.bounds.size.width+1||view.hasAmbiguousLayout)[bad addObject:l.text?:@"label"];}}
-        NSDictionary *report=@{@"mode":mode?:@"profile",@"labels":@(labels),@"invalidLabels":bad,@"width":@(me.view.bounds.size.width)};NSData *data=[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];NSString *dir=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject;[data writeToFile:[dir stringByAppendingPathComponent:@"layout-QA.json"] atomically:YES];
+        RSRoyalAtmosphere *fx=(RSRoyalAtmosphere *)[me.view viewWithTag:0x52535758];
+        CALayer *first=fx.layer.sublayers.firstObject;[fx rs_sync];BOOL stable=first==fx.layer.sublayers.firstObject;
+        [fx rs_environment:[NSNotification notificationWithName:UIApplicationDidEnterBackgroundNotification object:nil]];BOOL cleared=fx.layer.sublayers.count==0;
+        [fx rs_environment:[NSNotification notificationWithName:UIApplicationWillEnterForegroundNotification object:nil]];
+        NSMutableDictionary *counts=[NSMutableDictionary new];NSMutableArray *layers=[NSMutableArray arrayWithObject:fx.layer];NSUInteger movingFog=0;
+        while(layers.count){CALayer *layer=layers.lastObject;[layers removeLastObject];[layers addObjectsFromArray:layer.sublayers?:@[]];if([layer.name hasPrefix:@"RS38"]){counts[layer.name]=@([counts[layer.name]unsignedIntegerValue]+1);if([layer.name isEqualToString:@"RS38Fog"]&&[layer animationForKey:@"RS38MistDrift"])movingFog++;}}
+        UIColor *alternate=qaAccent38?rs37_rgb(0x168DFF):rs37_rgb(0xF5C45E);rs38_apply_accent(alternate);BOOL paletteUpdated=CGColorEqualToColor(paletteButton.configuration.background.strokeColor.CGColor,rs38_metal(alternate).CGColor);rs38_apply_accent(dm_accent_color());
+        BOOL enabled=![mode isEqualToString:@"storm-off"],low=NSProcessInfo.processInfo.lowPowerModeEnabled;
+        BOOL countsOK=[counts[@"RS38Fog"]unsignedIntegerValue]==(enabled?(low?4:8):0)&&[counts[@"RS38Rain"]unsignedIntegerValue]==(enabled?(low?18:42):0)&&[counts[@"RS38Lightning"]unsignedIntegerValue]==(enabled?(low?2:4):0)&&[counts[@"RS38Snow"]unsignedIntegerValue]==(enabled?(low?9:18):0);
+        NSDictionary *report=@{@"mode":mode?:@"profile",@"labels":@(labels),@"invalidLabels":bad,@"width":@(me.view.bounds.size.width),@"weatherCounts":counts,@"weatherCountsOK":@(countsOK),@"stableOnRepeatedLayout":@(stable),@"backgroundClearsLayers":@(cleared),@"animatedFogLayers":@(movingFog),@"selectedPalette":@(qaAccent38),@"paletteButtonUpdated":@(paletteUpdated)};NSData *data=[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];NSString *dir=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject;[data writeToFile:[dir stringByAppendingPathComponent:@"layout-QA.json"] atomically:YES];
     });
 }
 @end
