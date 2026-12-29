@@ -178,6 +178,14 @@ static UIView *rs_panel(NSArray<UIView *> *views, UIColor *accent) {
     return rs37_panel(views,rs_blend(rs37_rgb(0x52D2F8),accent,.18));
 }
 
+@interface RSRoyalMetalButton38 : UIButton
+@property(nonatomic) BOOL featuredMetal;
+@end
+@implementation RSRoyalMetalButton38
+- (instancetype)initWithFrame:(CGRect)frame{if((self=[super initWithFrame:frame]))[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(rs_palette38:) name:@"RS38AccentChanged" object:nil];return self;}
+- (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
+- (void)rs_palette38:(NSNotification *)note{(void)note;UIButtonConfiguration *cfg=self.configuration;if(!cfg)return;UIBackgroundConfiguration *bg=cfg.background;bg.strokeColor=rs38_metal(rs38_accent());bg.image=rs_crystal_surface(rs38_accent(),self.featuredMetal,self.featuredMetal?3:1);cfg.background=bg;self.configuration=cfg;}
+@end
 static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, UIColor *accent, BOOL featured, void (^action)(void)) {
     UIButtonConfiguration *cfg = [UIButtonConfiguration plainButtonConfiguration];
     cfg.title = title;
@@ -208,7 +216,7 @@ static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, 
     background.strokeWidth = featured ? 2.1 : 1.6;
     background.cornerRadius = 19;
     cfg.background = background;
-    UIButton *b = [UIButton buttonWithConfiguration:cfg primaryAction:[UIAction actionWithHandler:^(UIAction *__unused a) { if (action) action(); }]];
+    RSRoyalMetalButton38 *b=[RSRoyalMetalButton38 new];b.featuredMetal=featured;b.configuration=cfg;[b addAction:[UIAction actionWithHandler:^(UIAction *__unused a){if(action)action();}] forControlEvents:UIControlEventTouchUpInside];
     b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
     b.accessibilityLabel = title;
     if(featured){

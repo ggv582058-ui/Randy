@@ -39,6 +39,7 @@ import json,sys
 data=json.load(open(sys.argv[1]));assert data['labels']>10,data
 assert not data['invalidLabels'],data
 assert data['weatherCountsOK'],data
+assert data['paletteButtonUpdated'],data
 assert data['stableOnRepeatedLayout'],data
 assert data['backgroundClearsLayers'],data
 assert data['animatedFogLayers']>0 if data['mode']!='storm-off' else data['animatedFogLayers']==0,data
