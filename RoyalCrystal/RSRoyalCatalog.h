@@ -170,6 +170,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSDictionary<NSString *,NSDictionary *> *_rsCloudByID;
     NSTimeInterval _rsCloudFetchedAt;
     NSString *_photoItemID;
+    NSSet<NSString *> *_rsRenderedRemoteIDs;
     UIView *_catalogBar;
     NSDictionary<NSString *,NSNumber *> *_rsAppliedSnapshot;
     UIEdgeInsets _oldCatalogInset;
@@ -182,6 +183,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title=_edition;
+    self.edgesForExtendedLayout=UIRectEdgeNone;self.extendedLayoutIncludesOpaqueBars=NO;
+    self.tableView.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentAutomatic;
+    UINavigationBarAppearance *nav=[UINavigationBarAppearance new];[nav configureWithOpaqueBackground];nav.backgroundColor=rs_hex(0x031421);nav.shadowColor=rs_gold();nav.titleTextAttributes=@{NSForegroundColorAttributeName:rs_gold()};self.navigationItem.standardAppearance=nav;self.navigationItem.scrollEdgeAppearance=nav;
     self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
     // Controls marked by the owner stay hidden. Cloud downloads are exposed
     // through the patch cards, without re-enabling the old toolbar actions.
@@ -214,6 +218,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     [self reloadPatches];
     [self rs_refreshCloudMetadata];
 }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView{(void)tableView;return self.patches.count?1:0;}
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     UIView *header = self.tableView.tableHeaderView;
@@ -236,7 +241,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UILabel *label=rs_multiline(name,16,UIColor.whiteColor);
     label.font=[UIFont systemFontOfSize:16 weight:UIFontWeightBold];
     UILabel *meta=rs_multiline(category,11,rs_hex(0x79D8FF));
-    UILabel *details=rs_multiline(description.length?description:rs_tr(@"Publicado por RS",@"Published by RS"),12,rs_hex(0xC3DEED));
+    UILabel *details=rs_multiline(description.length?rs41_content_text(description):rs_tr(@"Publicado por RS",@"Published by RS"),12,rs_hex(0xC3DEED));
     details.numberOfLines=3;
     UIStackView *copy=rs_stack(@[label,meta,details],YES,4);
     UIStackView *heading=rs_stack(@[art,copy],NO,10);
@@ -381,6 +386,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         }
         me->_rsCloudByName=[byName copy];
         me->_rsCloudByID=[byID copy];
+        NSMutableSet *represented=[NSMutableSet new];
+        if(response)for(NSUInteger i=0;i<MIN(filtered.count,(NSUInteger)25);i++){NSString *remote=filtered[i][@"id"];if([remote isKindOfClass:NSString.class]&&remote.length)[represented addObject:remote];}
+        me->_rsRenderedRemoteIDs=[represented copy];
         if(me->_rsServerPatches){
             for(UIView *view in [me->_rsServerPatches.arrangedSubviews copy]){
                 [me->_rsServerPatches removeArrangedSubview:view];[view removeFromSuperview];
@@ -403,7 +411,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             }
             [me.view setNeedsLayout];
         }
-        if(me.isViewLoaded&&me.view.window)[me.tableView reloadData];
+        if(me.isViewLoaded&&me.view.window)[me reloadPatches];
     });
 }
 - (void)viewDidAppear:(BOOL)animated{
@@ -497,6 +505,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     for(WQPatchItem *item in visible){NSString *key=rs_collection_id(item);if(!key.length)continue;snapshot[key]=@(item.isApplied);NSNumber *previous=_rsAppliedSnapshot[key];if(previous&&previous.boolValue!=item.isApplied)rs37_show_activation(self.navigationController.view,item.isApplied,item.name);}
     _rsAppliedSnapshot=[snapshot copy];
     [self rs_syncServerStatus:_rsServerPatches patches:all];
+    NSDictionary *imports=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};NSMutableSet *packages=[NSMutableSet new];for(NSString *remote in _rsRenderedRemoteIDs){NSString *package=imports[remote];if(package.length)[packages addObject:package];}
+    NSMutableArray *standalone=[NSMutableArray new];for(WQPatchItem *item in visible)if(![packages containsObject:item.packageID?:@""])[standalone addObject:item];
+    self.patches=standalone;
     [self.tableView reloadData];
 }
 - (void)rs_syncServerStatus:(UIView *)view patches:(NSArray<WQPatchItem *> *)patches {
