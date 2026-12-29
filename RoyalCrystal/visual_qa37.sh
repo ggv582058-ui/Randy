@@ -56,6 +56,7 @@ data=json.load(open(sys.argv[1]));assert data['mode']==sys.argv[2],data
 assert data['labels']>10,data
 assert not data['invalidLabels'],data
 assert data['profileRules'],data
+assert data['catalanLookupOK'],data
 assert data['weatherCountsOK'],data
 if data['mode']=='scroll':assert data['scrollOffset']>0,data
 assert data['paletteButtonUpdated'],data

@@ -27,10 +27,10 @@ def protect(text):
         marker=f'ZXQ{len(tokens)}QXZ';tokens.append((marker,m.group()));return marker
     return FORMAT.sub(token,text),tokens
 
-def fetch_batch(texts,code):
+def fetch_batch(texts,code,raw_formats=False):
     protected=[];tokens=[]
     for t in texts:
-        p,tok=protect(t);protected.append(p.replace('\n',' '));tokens.append(tok)
+        p,tok=(t,[]) if raw_formats else protect(t);protected.append(p.replace('\n',' '));tokens.append(tok)
     # Numbered separators make missing/merged lines a hard failure, never a
     # silent English fallback. Split individual phrases if batching is altered.
     source=protected[0] if len(texts)==1 else '\n'.join(f'[{i:03d}] {t}' for i,t in enumerate(protected))
@@ -58,6 +58,7 @@ def fetch_batch(texts,code):
             error=exc;break
         except Exception as exc:
             error=exc;time.sleep(min(3*(attempt+1),12))
+    if isinstance(error,ValueError) and len(texts)==1 and not raw_formats and 'format' in str(error):return fetch_batch(texts,code,True)
     if isinstance(error,ValueError) and len(texts)>1:
         middle=len(texts)//2;return fetch_batch(texts[:middle],code)+fetch_batch(texts[middle:],code)
     raise RuntimeError(f'{code}: could not translate one UI phrase: {error}')
@@ -79,6 +80,8 @@ def main():
         folder=cache/(code+'.lproj');folder.mkdir(exist_ok=True);target=folder/'RSRoyal.strings';stamp=folder/'source.sha256'
         values=plistlib.loads(target.read_bytes()) if target.exists() else {}
         values={key:value for key,value in values.items() if key in english and sorted(FORMAT.findall(key))==sorted(FORMAT.findall(value))}
+        formats=json.loads((ROOT/'RSRoyalFormats40.json').read_text()).get(code,{})
+        values.update({key:value for key,value in formats.items() if key in english})
         missing=[key for key in english if key not in values]
         if code=='en':values={key:key for key in english}
         elif code=='es':values={key:spanish[key] for key in english}

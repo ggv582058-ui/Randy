@@ -1,0 +1,90 @@
+{
+  "sr": {
+    "%@ days left": "Преостало дана: %@",
+    "%lu local": "%lu локално",
+    "%lu published": "%lu објављено",
+    "Change photo of %@": "Промени фотографију за %@",
+    "Declared requirement: iOS %@ or later": "Наведени услов: iOS %@ или новији",
+    "Expires: %@": "Истиче: %@",
+    "Import failed: %@": "Увоз није успео: %@",
+    "Re-enter key: %@": "Поново унеси кључ: %@",
+    "Redeemed · %@ days remaining": "Искоришћено · преостало дана: %@"
+  },
+  "ta": {
+    "%@ days left": "%@ நாட்கள் மீதம்",
+    "%lu local": "%lu உள்ளூர் கோப்புகள்",
+    "%lu published": "%lu வெளியிடப்பட்டவை",
+    "Change photo of %@": "%@ இன் புகைப்படத்தை மாற்று",
+    "Declared requirement: iOS %@ or later": "குறிப்பிடப்பட்ட தேவை: iOS %@ அல்லது புதியது",
+    "Expires: %@": "காலாவதி: %@",
+    "Import failed: %@": "இறக்குமதி தோல்வி: %@",
+    "Re-enter key: %@": "உரிமச் சாவியை மீண்டும் உள்ளிடவும்: %@",
+    "Redeemed · %@ days remaining": "குறியீடு பயன்படுத்தப்பட்டது · %@ நாட்கள் மீதம்"
+  },
+  "th": {
+    "%@ days left": "เหลืออีก %@ วัน",
+    "%lu local": "%lu รายการในเครื่อง",
+    "%lu published": "เผยแพร่ %lu รายการ",
+    "Change photo of %@": "เปลี่ยนรูปภาพของ %@",
+    "Declared requirement: iOS %@ or later": "ข้อกำหนดที่ระบุ: iOS %@ หรือใหม่กว่า",
+    "Expires: %@": "หมดอายุ: %@",
+    "Import failed: %@": "นำเข้าไม่สำเร็จ: %@",
+    "Re-enter key: %@": "ป้อนคีย์อีกครั้ง: %@",
+    "Redeemed · %@ days remaining": "แลกสำเร็จ · เหลือ %@ วัน"
+  },
+  "tr": {
+    "%@ days left": "%@ gün kaldı",
+    "%lu local": "%lu yerel",
+    "%lu published": "%lu yayımlandı",
+    "Change photo of %@": "%@ fotoğrafını değiştir",
+    "Declared requirement: iOS %@ or later": "Belirtilen gereksinim: iOS %@ veya üzeri",
+    "Expires: %@": "Bitiş: %@",
+    "Import failed: %@": "İçe aktarılamadı: %@",
+    "Re-enter key: %@": "Anahtarı tekrar gir: %@",
+    "Redeemed · %@ days remaining": "Kullanıldı · %@ gün kaldı"
+  },
+  "uk": {
+    "%@ days left": "Залишилося %@ днів",
+    "%lu local": "%lu локально",
+    "%lu published": "%lu опубліковано",
+    "Change photo of %@": "Змінити фото %@",
+    "Declared requirement: iOS %@ or later": "Заявлена вимога: iOS %@ або новіша",
+    "Expires: %@": "Діє до: %@",
+    "Import failed: %@": "Помилка імпорту: %@",
+    "Re-enter key: %@": "Повторно введіть ключ: %@",
+    "Redeemed · %@ days remaining": "Активовано · залишилося %@ днів"
+  },
+  "ur": {
+    "%@ days left": "%@ دن باقی",
+    "%lu local": "%lu مقامی",
+    "%lu published": "%lu شائع شدہ",
+    "Change photo of %@": "%@ کی تصویر تبدیل کریں",
+    "Declared requirement: iOS %@ or later": "درج کردہ شرط: iOS %@ یا اس کے بعد",
+    "Expires: %@": "میعاد ختم: %@",
+    "Import failed: %@": "درآمد ناکام: %@",
+    "Re-enter key: %@": "کلید دوبارہ درج کریں: %@",
+    "Redeemed · %@ days remaining": "کوڈ استعمال ہو گیا · %@ دن باقی"
+  },
+  "vi": {
+    "%@ days left": "%@ ngày còn lại",
+    "%lu local": "%lu cục bộ",
+    "%lu published": "%lu đã đăng",
+    "Change photo of %@": "Đổi ảnh của %@",
+    "Declared requirement: iOS %@ or later": "Yêu cầu đã công bố: iOS %@ trở lên",
+    "Expires: %@": "Hết hạn: %@",
+    "Import failed: %@": "Nhập thất bại: %@",
+    "Re-enter key: %@": "Nhập lại khóa: %@",
+    "Redeemed · %@ days remaining": "Đã đổi mã · còn %@ ngày"
+  },
+  "zh-Hans": {
+    "%@ days left": "剩余 %@ 天",
+    "%lu local": "%lu 个本地文件",
+    "%lu published": "已发布 %lu 项",
+    "Change photo of %@": "更换 %@ 的照片",
+    "Declared requirement: iOS %@ or later": "声明的要求：iOS %@ 或更高版本",
+    "Expires: %@": "到期时间：%@",
+    "Import failed: %@": "导入失败：%@",
+    "Re-enter key: %@": "重新输入密钥：%@",
+    "Redeemed · %@ days remaining": "兑换成功 · 剩余 %@ 天"
+  }
+}
