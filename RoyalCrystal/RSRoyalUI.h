@@ -333,7 +333,7 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
 static UIImage *rs_weather_mist38(UIColor *accent){
     static NSCache<UIColor *,UIImage *> *cache;static dispatch_once_t once;dispatch_once(&once,^{cache=[NSCache new];cache.countLimit=12;cache.totalCostLimit=3*1024*1024;});UIImage *cached=[cache objectForKey:accent];if(cached)return cached;
     UIGraphicsImageRendererFormat *fmt=[UIGraphicsImageRendererFormat defaultFormat];fmt.scale=1;UIGraphicsImageRenderer *r=[[UIGraphicsImageRenderer alloc]initWithSize:CGSizeMake(192,160) format:fmt];
-    UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){CGContextRef c=ctx.CGContext;CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();UIColor *tint=rs_blend(rs_hex(0xC8ECF8),accent,.20);for(int i=0;i<9;i++){CGPoint center=CGPointMake(23+rs_hash(i*23+7)*143,23+rs_hash(i*47+13)*108);rs_glow(c,cs,center,28+rs_hash(i*61)*36,tint,.35);}CGColorSpaceRelease(cs);}];[cache setObject:im forKey:accent cost:192*160*4];return im;
+    UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){CGContextRef c=ctx.CGContext;CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();UIColor *tint=rs_blend(rs_hex(0xC8ECF8),accent,.20);for(int i=0;i<9;i++){CGPoint center=CGPointMake(23+rs_hash(i*23+7)*143,23+rs_hash(i*47+13)*108);rs_glow(c,cs,center,28+rs_hash(i*61)*36,tint,.52);}CGContextSaveGState(c);CGContextSetBlendMode(c,kCGBlendModeDestinationIn);CGContextTranslateCTM(c,96,80);CGContextScaleCTM(c,1.2,1);NSArray *maskColors=@[(id)UIColor.whiteColor.CGColor,(id)UIColor.whiteColor.CGColor,(id)UIColor.clearColor.CGColor];CGFloat maskStops[]={0,.35,1};CGGradientRef mask=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)maskColors,maskStops);CGContextDrawRadialGradient(c,mask,CGPointZero,0,CGPointZero,80,kCGGradientDrawsBeforeStartLocation|kCGGradientDrawsAfterEndLocation);CGGradientRelease(mask);CGContextRestoreGState(c);CGColorSpaceRelease(cs);}];[cache setObject:im forKey:accent cost:192*160*4];return im;
 }
 @interface RSRoyalAtmosphere : UIView
 - (void)rs_sync;
@@ -363,13 +363,13 @@ static UIImage *rs_weather_mist38(UIColor *accent){
 - (void)layoutSubviews {[super layoutSubviews];[self rs_sync];}
 - (void)rs_particle:(UIImage *)image index:(NSInteger)i snow:(BOOL)snow reduced:(BOOL)reduced width:(CGFloat)w height:(CGFloat)h{
     BOOL near=i%4==0;
-    CGFloat size=snow?(8+pow(rs_hash(i*19+43),1.4)*13):(near?7+rs_hash(i*9+43)*3:3+rs_hash(i*9+43)*2);
+    CGFloat size=snow?(12+pow(rs_hash(i*19+43),1.4)*17):(near?10+rs_hash(i*9+43)*4:5+rs_hash(i*9+43)*2);
     CGFloat x=rs_hash(i*37+(snow?71:13))*w;
     CGFloat phase=rs_hash(i*11+(snow?15:79));
     CFTimeInterval duration=snow?17+rs_hash(i*7+21)*16:(near?1.7:1.1)+rs_hash(i*7+71)*1.8;
     CGFloat drift=snow?(13+rs_hash(i*7)*16):(10+rs_hash(i*11)*15);
     CALayer *layer=[CALayer layer];layer.contents=(__bridge id)image.CGImage;layer.contentsScale=image.scale;
-    layer.name=snow?@"RS38Snow":@"RS38Rain";layer.bounds=CGRectMake(0,0,size,snow?size*42/34:(near?27:18)+rs_hash(i*31)*15);layer.opacity=snow?(.30+rs_hash(i*23+4)*.28):(.32+rs_hash(i*13)*.35);
+    layer.name=snow?@"RS38Snow":@"RS38Rain";layer.bounds=CGRectMake(0,0,size,snow?size*42/34:(near?27:18)+rs_hash(i*31)*15);layer.opacity=snow?(.65+rs_hash(i*23+4)*.25):(.65+rs_hash(i*13)*.27);
     CGPoint from=CGPointMake(x-drift,-24),to=CGPointMake(x+drift,h+24);
     layer.position=CGPointMake(x-drift+drift*2*phase,-24+(h+48)*phase);
     [_weatherCanvas addSublayer:layer];
@@ -400,11 +400,11 @@ static UIImage *rs_weather_mist38(UIColor *accent){
         UIImage *im=rs_weather_mist38(accent);
         for(int corner=0;corner<4;corner++)for(int puff=0;puff<(low?1:2);puff++){
             CGFloat cw=MIN(w*.46,190),ch=MIN(fullH*.20,155);CALayer *cloud=[CALayer layer];cloud.name=@"RS38Fog";cloud.contents=(__bridge id)im.CGImage;cloud.contentsScale=im.scale;cloud.bounds=CGRectMake(0,0,cw,ch);
-            CGFloat x=(corner&1)?w-cw*.18:cw*.18,y=(corner&2)?fullH-ch*.18:ch*.18;cloud.position=CGPointMake(x+(puff?9:-8),y);cloud.opacity=reduced?.12:(puff?.12:.20);[self.layer addSublayer:cloud];
+            CGFloat x=(corner&1)?w-cw*.40:cw*.40,y=(corner&2)?fullH-ch*.40:ch*.40;cloud.position=CGPointMake(x+(puff?9:-8),y);cloud.opacity=reduced?.30:(puff?.38:.55);[self.layer addSublayer:cloud];
             if(!reduced){
                 CABasicAnimation *drift=[CABasicAnimation animationWithKeyPath:@"position"];drift.fromValue=[NSValue valueWithCGPoint:cloud.position];drift.toValue=[NSValue valueWithCGPoint:CGPointMake(x+((corner&1)?-18:18),y+((corner&2)?-13:13))];
                 CABasicAnimation *breathe=[CABasicAnimation animationWithKeyPath:@"transform.scale"];breathe.fromValue=@.92;breathe.toValue=@1.18;
-                CABasicAnimation *fade=[CABasicAnimation animationWithKeyPath:@"opacity"];fade.fromValue=@(cloud.opacity*.5);fade.toValue=@(cloud.opacity*1.25);
+                CABasicAnimation *fade=[CABasicAnimation animationWithKeyPath:@"opacity"];fade.fromValue=@(cloud.opacity*.75);fade.toValue=@(cloud.opacity*1.12);
                 CFTimeInterval duration=(low?23:16)+corner*1.7+puff*3;drift.duration=duration;breathe.duration=duration;fade.duration=duration;CAAnimationGroup *flow=[CAAnimationGroup animation];flow.animations=@[drift,breathe,fade];flow.duration=duration;flow.autoreverses=YES;flow.repeatCount=HUGE_VALF;flow.timeOffset=corner*2+puff*7;flow.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[cloud addAnimation:flow forKey:@"RS38MistDrift"];
             }
         }
@@ -413,8 +413,8 @@ static UIImage *rs_weather_mist38(UIColor *accent){
     if(lightning){
         for(NSInteger i=0;i<(low?2:4);i++){
             BOOL right=i%2;UIImage *im=rs_weather_lightning(i,accent);CALayer *layer=[CALayer layer];layer.name=@"RS38Lightning";layer.contents=(__bridge id)im.CGImage;layer.contentsScale=im.scale;
-            CGFloat lw=MIN(w*.22,92),lh=MIN(h*.57,450);layer.frame=CGRectMake(right?w-lw:0,(i<2?(right?h*.40:0):h*.19),lw,lh);layer.opacity=reduced?.17:.20;[_weatherCanvas addSublayer:layer];
-            if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.09,@.16,@.57,@.30,@.14,@.09];pulse.keyTimes=@[@0,@.22,@.38,@.58,@.80,@1];pulse.duration=(low?12:8.5)+i*1.7;pulse.timeOffset=i*2.1;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RS38LightningPulse"];CABasicAnimation *drift=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];drift.fromValue=@-5;drift.toValue=@7;drift.duration=11+i;drift.autoreverses=YES;drift.repeatCount=HUGE_VALF;[layer addAnimation:drift forKey:@"RS38LightningDrift"];}
+            CGFloat lw=MIN(w*.22,92),lh=MIN(h*.57,450);layer.frame=CGRectMake(right?w-lw:0,(i<2?(right?h*.40:0):h*.19),lw,lh);layer.opacity=reduced?.34:.42;[_weatherCanvas addSublayer:layer];
+            if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.32,@.42,@.82,@.55,@.40,@.32];pulse.keyTimes=@[@0,@.22,@.38,@.58,@.80,@1];pulse.duration=(low?12:8.5)+i*1.7;pulse.timeOffset=i*2.1;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RS38LightningPulse"];CABasicAnimation *drift=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];drift.fromValue=@-5;drift.toValue=@7;drift.duration=11+i;drift.autoreverses=YES;drift.repeatCount=HUGE_VALF;[layer addAnimation:drift forKey:@"RS38LightningDrift"];}
         }
     }
     if(rain)for(NSInteger i=0;i<(low?18:42);i++)[self rs_particle:rs_weather_sprite(i%4==0?3:4) index:i snow:NO reduced:reduced width:w height:h];

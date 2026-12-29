@@ -64,27 +64,44 @@ RS37_FN UIView *rs37_row(NSString *label,NSString *value,NSString *symbol){UILab
 // Full original dragon composition, centered and large enough to keep the
 // crown, face and RS mark legible. Live captions sit below the artwork.
 RS37_FN UIView *rs37_banner(NSString *title,NSString *subtitle){
-    UIView *banner=[UIView new];banner.clipsToBounds=NO;
-    UIImageView *dragon=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];dragon.contentMode=UIViewContentModeScaleAspectFit;dragon.translatesAutoresizingMaskIntoConstraints=NO;dragon.accessibilityLabel=@"Dragón Royal Crystal RS";[banner addSubview:dragon];
+    UIImageView *dragon=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];dragon.contentMode=UIViewContentModeScaleAspectFit;dragon.layer.cornerRadius=15;dragon.clipsToBounds=YES;dragon.layer.borderWidth=1;dragon.layer.borderColor=[rs38_metal(rs38_accent())colorWithAlphaComponent:.7].CGColor;
     CGFloat ratio=dragon.image.size.width>0?dragon.image.size.height/dragon.image.size.width:1;
-    UILabel *brand=rs37_text(@"ROYAL CRYSTAL",9,rs37_rgb(0x9ADFF7));brand.textAlignment=NSTextAlignmentCenter;brand.font=[UIFont systemFontOfSize:9 weight:UIFontWeightHeavy];
-    UILabel *name=rs37_text(title,25,rs37_rgb(0xFFE0A0));name.textAlignment=NSTextAlignmentCenter;name.font=[UIFont fontWithName:@"Georgia-Bold" size:25]?:name.font;name.adjustsFontSizeToFitWidth=YES;name.minimumScaleFactor=.7;name.numberOfLines=2;
-    UILabel *desc=rs37_text(subtitle,11,rs37_rgb(0xBCD9E8));desc.textAlignment=NSTextAlignmentCenter;
-    UIStackView *copy=rs37_stack(@[brand,name,desc],YES,4);copy.translatesAutoresizingMaskIntoConstraints=NO;[banner addSubview:copy];
-    NSLayoutConstraint *preferred=[dragon.widthAnchor constraintEqualToAnchor:banner.widthAnchor multiplier:.90];preferred.priority=999;
-    [NSLayoutConstraint activateConstraints:@[[dragon.topAnchor constraintEqualToAnchor:banner.topAnchor constant:2],[dragon.centerXAnchor constraintEqualToAnchor:banner.centerXAnchor],preferred,[dragon.widthAnchor constraintLessThanOrEqualToConstant:278],[dragon.heightAnchor constraintEqualToAnchor:dragon.widthAnchor multiplier:ratio],[copy.leadingAnchor constraintEqualToAnchor:banner.leadingAnchor constant:7],[copy.trailingAnchor constraintEqualToAnchor:banner.trailingAnchor constant:-7],[copy.topAnchor constraintEqualToAnchor:dragon.bottomAnchor constant:8],[copy.bottomAnchor constraintEqualToAnchor:banner.bottomAnchor constant:-10]]];
-    return banner;
+    [dragon.heightAnchor constraintEqualToAnchor:dragon.widthAnchor multiplier:ratio].active=YES;
+    UILabel *brand=rs37_text(@"ROYAL CRYSTAL  •  RS",10,rs37_rgb(0x93E6FF));brand.textAlignment=NSTextAlignmentCenter;
+    UILabel *name=rs37_text(title,25,rs37_rgb(0xFFE0A0));name.font=[UIFont fontWithName:@"Georgia-Bold" size:25]?:name.font;name.textAlignment=NSTextAlignmentCenter;name.adjustsFontSizeToFitWidth=YES;name.minimumScaleFactor=.7;
+    UILabel *desc=rs37_text(subtitle,11,rs37_rgb(0xBEDAEA));desc.textAlignment=NSTextAlignmentCenter;
+    return rs37_panel(@[dragon,brand,name,desc],rs38_accent());
 }
-
+RS37_FN UIView *rs39_page_heading(NSString *title,NSString *symbol){
+    UILabel *name=rs37_text(title,23,rs37_rgb(0xFFE0A0));name.font=[UIFont fontWithName:@"Georgia-Bold" size:23]?:name.font;
+    UIStackView *copy=rs37_stack(@[rs37_text(@"ROYAL CRYSTAL · RS",9,rs37_rgb(0x91DFFB)),name],YES,5);
+    UIStackView *row=rs37_stack(@[rs37_icon(symbol,29,rs38_metal(rs38_accent())),copy],NO,12);row.alignment=UIStackViewAlignmentCenter;return rs37_panel(@[row],rs38_accent());
+}
+@interface RSRoyalPhoneArt39 : UIView
+@end
+@implementation RSRoyalPhoneArt39
+- (instancetype)initWithFrame:(CGRect)frame{if((self=[super initWithFrame:frame])){self.backgroundColor=UIColor.clearColor;self.opaque=NO;self.contentMode=UIViewContentModeRedraw;}return self;}
+- (void)drawRect:(CGRect)rect{(void)rect;CGContextRef c=UIGraphicsGetCurrentContext();CGRect r=CGRectInset(self.bounds,9,4);UIBezierPath *phone=[UIBezierPath bezierPathWithRoundedRect:r cornerRadius:13];CGContextSaveGState(c);[phone addClip];CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();NSArray *colors=@[(id)rs37_rgb(0x8FDFFF).CGColor,(id)rs37_rgb(0x14577F).CGColor,(id)rs37_rgb(0x08243D).CGColor];CGFloat stops[]={0,.5,1};CGGradientRef g=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)colors,stops);CGContextDrawLinearGradient(c,g,r.origin,CGPointMake(CGRectGetMaxX(r),CGRectGetMaxY(r)),0);CGGradientRelease(g);CGColorSpaceRelease(cs);CGContextRestoreGState(c);[rs37_rgb(0x9CE8FF)setStroke];phone.lineWidth=1.3;[phone stroke];
+    CGRect camera=CGRectMake(r.origin.x+5,r.origin.y+6,38,38);UIBezierPath *island=[UIBezierPath bezierPathWithRoundedRect:camera cornerRadius:9];[rs37_rgb(0x123650)setFill];[island fill];
+    for(int i=0;i<3;i++){CGFloat x=camera.origin.x+5+(i==1?17:0),y=camera.origin.y+4+(i==2?18:0);CGRect lens=CGRectMake(x,y,13,13);[rs37_rgb(0x071320)setFill];CGContextFillEllipseInRect(c,lens);[rs37_rgb(0xA7E6FF)setStroke];UIBezierPath *edge=[UIBezierPath bezierPathWithOvalInRect:lens];edge.lineWidth=1;[edge stroke];[rs37_rgb(0x4C9CC7)setFill];CGContextFillEllipseInRect(c,CGRectInset(lens,4,4));}
+    UIImage *mark=[UIImage systemImageNamed:@"apple.logo"];[mark drawInRect:CGRectMake(CGRectGetMidX(r)-10,CGRectGetMidY(r)+5,20,24) blendMode:kCGBlendModeScreen alpha:.5];
+}
+@end
+RS37_FN UIView *rs39_system_card(NSString *model,NSString *os){
+    RSRoyalPhoneArt39 *phone=[RSRoyalPhoneArt39 new];[phone.widthAnchor constraintEqualToConstant:86].active=YES;[phone.heightAnchor constraintEqualToConstant:132].active=YES;
+    UILabel *version=rs37_text([@"iOS " stringByAppendingString:os],34,UIColor.whiteColor);version.font=[UIFont systemFontOfSize:34 weight:UIFontWeightHeavy];version.adjustsFontSizeToFitWidth=YES;version.minimumScaleFactor=.65;
+    UIStackView *copy=rs37_stack(@[rs37_text(@"SISTEMA DETECTADO",10,rs37_rgb(0x96DFFF)),version,rs37_text(model,15,rs37_rgb(0xFFE0A0)),rs37_badge(@"Dispositivo actual",@"checkmark.circle.fill",rs37_rgb(0x62F3B6))],YES,7);
+    UIStackView *row=rs37_stack(@[copy,phone],NO,10);row.alignment=UIStackViewAlignmentCenter;return rs37_panel(@[row],rs38_accent());
+}
 RS37_FN UIView *rs37_device_panel(NSString *model,NSString *os,NSString *identifier,NSString *app){
-    UIView *phone=rs37_icon(@"iphone.gen3",58,rs37_rgb(0x61D7FF));
-    UIStackView *details=rs37_stack(@[rs37_row(@"Modelo",model,@"iphone"),rs37_row(@"iOS",os,@"gearshape"),rs37_row(@"ID instalación",identifier,@"lock.shield"),rs37_row(@"IPE / App",app,@"shippingbox")],YES,4);
-    UIStackView *row=rs37_stack(@[phone,details],NO,10);row.alignment=UIStackViewAlignmentCenter;return rs37_panel(@[row],rs37_rgb(0x51D9FF));
+    return rs37_panel(@[rs37_section(@"DATOS DEL DISPOSITIVO",@"cpu"),rs37_row(@"Modelo",model,@"iphone"),rs37_row(@"Sistema",os,@"gearshape"),rs37_row(@"ID privado",identifier,@"lock.shield"),rs37_row(@"IPE / App",app,@"shippingbox")],rs38_accent());
 }
-
 RS37_FN UIView *rs37_license_panel(UILabel *days,UILabel *status,UILabel *expiry,UILabel *renewal,NSString *heading){
-    UIStackView *number=rs37_stack(@[days,status],YES,5);UIStackView *row=rs37_stack(@[number,rs37_icon(@"checkmark.shield.fill",57,rs37_rgb(0xFFD270))],NO,12);row.alignment=UIStackViewAlignmentCenter;
-    return rs37_panel(@[rs37_section(heading,@"checkmark.shield"),row,expiry,renewal],rs37_rgb(0x55CFFF));
+    UIStackView *badge=rs37_stack(@[rs37_icon(@"checkmark.seal.fill",15,rs37_rgb(0x63F4B5)),status],NO,7);badge.alignment=UIStackViewAlignmentCenter;badge.layoutMarginsRelativeArrangement=YES;badge.layoutMargins=UIEdgeInsetsMake(6,9,6,9);badge.backgroundColor=[rs37_rgb(0x21CF91)colorWithAlphaComponent:.13];badge.layer.cornerRadius=10;badge.layer.borderWidth=.8;badge.layer.borderColor=[rs37_rgb(0x63F4B5)colorWithAlphaComponent:.6].CGColor;
+    UIStackView *number=rs37_stack(@[rs37_text(@"TIEMPO DISPONIBLE",9,rs37_rgb(0x9DCBE0)),days,badge],YES,7);UIView *shield=rs37_icon(@"checkmark.shield.fill",50,rs37_rgb(0xFFD270));UIStackView *row=rs37_stack(@[number,shield],NO,10);row.alignment=UIStackViewAlignmentCenter;
+    UIStackView *end=rs37_stack(@[rs37_icon(@"calendar",17,rs37_rgb(0x74DFFF)),expiry],NO,9);end.alignment=UIStackViewAlignmentCenter;
+    UIStackView *next=rs37_stack(@[rs37_icon(@"arrow.triangle.2.circlepath",17,rs37_rgb(0x74DFFF)),renewal],NO,9);next.alignment=UIStackViewAlignmentCenter;
+    return rs37_panel(@[rs37_section(heading,@"key.fill"),row,rs37_section(@"FECHAS DE TU LICENCIA",@"clock"),end,next],rs38_accent());
 }
 
 @interface RSRoyalToast37 : RSRoyalPanel37
