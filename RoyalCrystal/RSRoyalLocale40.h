@@ -1,7 +1,8 @@
 #pragma once
 #import <Foundation/Foundation.h>
 static NSString *rs40_language(void) {
-    NSString *code=[NSUserDefaults.standardUserDefaults stringForKey:@"WQLanguage"];
+    static NSString *applied;static dispatch_once_t once;dispatch_once(&once,^{applied=[[NSUserDefaults.standardUserDefaults stringForKey:@"WQLanguage"] copy];});
+    NSString *code=applied;
     if(!code.length)code=NSBundle.mainBundle.preferredLocalizations.firstObject?:@"en";
     return code;
 }

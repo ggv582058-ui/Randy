@@ -10,7 +10,7 @@ RS37_FN UIColor *rs37_rgb(unsigned int n){return [UIColor colorWithRed:((n>>16)&
 static UIColor *rs38_selectedAccent;
 RS37_FN UIColor *rs38_accent(void){return rs38_selectedAccent?:rs37_rgb(0x168DFF);}
 RS37_FN UIColor *rs38_mix(UIColor *a,UIColor *b,CGFloat t){CGFloat ar=0,ag=0,ab=0,aa=0,br=0,bg=0,bb=0,ba=0;[a getRed:&ar green:&ag blue:&ab alpha:&aa];[b getRed:&br green:&bg blue:&bb alpha:&ba];return [UIColor colorWithRed:ar+(br-ar)*t green:ag+(bg-ag)*t blue:ab+(bb-ab)*t alpha:1];}
-RS37_FN UIColor *rs38_metal(UIColor *accent){return rs38_mix(rs37_rgb(0xFFD270),accent,.67);}
+RS37_FN UIColor *rs38_metal(UIColor *accent){return rs38_mix(rs37_rgb(0xFFD270),accent,.12);}
 RS37_FN void rs38_apply_accent(UIColor *color){if(!color||[rs38_selectedAccent isEqual:color])return;rs38_selectedAccent=color;[NSNotificationCenter.defaultCenter postNotificationName:@"RS38AccentChanged" object:nil];}
 RS37_FN UILabel *rs37_text(NSString *s,CGFloat size,UIColor *color){UILabel *l=[UILabel new];l.text=rs40_shared(s);l.font=[UIFont systemFontOfSize:size weight:UIFontWeightSemibold];l.textColor=color;l.numberOfLines=0;return l;}
 RS37_FN UIStackView *rs37_stack(NSArray<UIView *> *v,BOOL vertical,CGFloat space){UIStackView *s=[[UIStackView alloc]initWithArrangedSubviews:v];s.axis=vertical?UILayoutConstraintAxisVertical:UILayoutConstraintAxisHorizontal;s.spacing=space;return s;}
@@ -48,8 +48,9 @@ RS37_FN UIImageView *rs37_icon(NSString *name,CGFloat size,UIColor *color){UIIma
     [p moveToPoint:CGPointMake(cut,2)];[p addLineToPoint:CGPointMake(w-cut,2)];[p addLineToPoint:CGPointMake(w-2,cut)];[p addLineToPoint:CGPointMake(w-2,h-cut)];[p addLineToPoint:CGPointMake(w-cut,h-2)];[p addLineToPoint:CGPointMake(cut,h-2)];[p addLineToPoint:CGPointMake(2,h-cut)];[p addLineToPoint:CGPointMake(2,cut)];[p closePath];
     CGContextSaveGState(c);[p addClip];CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();NSArray *colors=@[(id)rs37_rgb(0x123A53).CGColor,(id)rs37_rgb(0x031527).CGColor,(id)rs37_rgb(0x061C30).CGColor];CGFloat stops[]={0,.28,1};CGGradientRef g=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)colors,stops);CGContextDrawLinearGradient(c,g,CGPointZero,CGPointMake(w,h),0);CGGradientRelease(g);CGColorSpaceRelease(cs);
     CGContextSetFillColorWithColor(c,[UIColor.whiteColor colorWithAlphaComponent:.035].CGColor);CGContextMoveToPoint(c,0,0);CGContextAddLineToPoint(c,w*.70,0);CGContextAddLineToPoint(c,w*.30,h*.42);CGContextAddLineToPoint(c,0,h*.32);CGContextClosePath(c);CGContextFillPath(c);CGContextRestoreGState(c);
-    CGContextSetShadowWithColor(c,CGSizeZero,4,[rim colorWithAlphaComponent:.6].CGColor);[rim setStroke];p.lineWidth=1.4;[p stroke];CGContextSetShadowWithColor(c,CGSizeZero,0,NULL);
-    CGContextSetStrokeColorWithColor(c,rs38_metal(rim).CGColor);CGContextSetLineWidth(c,2.5);
+    CGContextSetShadowWithColor(c,CGSizeZero,4,[rim colorWithAlphaComponent:.6].CGColor);[rim setStroke];p.lineWidth=2.2;[p stroke];CGContextSetShadowWithColor(c,CGSizeZero,0,NULL);
+    [rs37_rgb(0xE8B953) setStroke];p.lineWidth=.8;[p stroke];
+    CGContextSetStrokeColorWithColor(c,rs38_metal(rim).CGColor);CGContextSetLineWidth(c,3.4);
     for(int i=0;i<4;i++){CGContextSaveGState(c);CGContextTranslateCTM(c,(i&1)?w:0,(i&2)?h:0);CGContextScaleCTM(c,(i&1)?-1:1,(i&2)?-1:1);CGContextMoveToPoint(c,5,MIN(h*.40,37));CGContextAddLineToPoint(c,5,cut+1);CGContextAddLineToPoint(c,cut+1,5);CGContextAddLineToPoint(c,MIN(w*.22,65),5);CGContextStrokePath(c);CGContextRestoreGState(c);}
     CGContextSetStrokeColorWithColor(c,[rs37_rgb(0xFFE6A8)colorWithAlphaComponent:.9].CGColor);CGContextSetLineWidth(c,.65);
     CGContextMoveToPoint(c,cut+4,6);CGContextAddLineToPoint(c,MIN(w*.23,62),6);CGContextMoveToPoint(c,w-cut-4,h-6);CGContextAddLineToPoint(c,w-MIN(w*.23,62),h-6);CGContextStrokePath(c);

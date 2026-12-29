@@ -1,5 +1,7 @@
 /* Independent RS profile, license and edition-selector UI. Original file tools are untouched. */
 #import <Security/Security.h>
+#import <PhotosUI/PhotosUI.h>
+#import <objc/runtime.h>
 #import <ImageIO/ImageIO.h>
 #import <CommonCrypto/CommonDigest.h>
 
@@ -169,6 +171,20 @@ static void rs40_copy_key(UIViewController *host){
     if(key.length){[UIPasteboard.generalPasteboard setItems:@[@{@"public.utf8-plain-text":key}] options:@{UIPasteboardOptionLocalOnly:@YES,UIPasteboardOptionExpirationDate:[NSDate dateWithTimeIntervalSinceNow:60]}];message=rs_tr(@"Key copiada. El portapapeles se borra en un minuto.",@"Key copied. The clipboard expires in one minute.");}
     UIAlertController *a=[UIAlertController alertControllerWithTitle:rs_tr(@"Tu key",@"Your key") message:message preferredStyle:UIAlertControllerStyleAlert];[a addAction:[UIAlertAction actionWithTitle:rs_tr(@"Aceptar",@"OK") style:UIAlertActionStyleDefault handler:nil]];[host presentViewController:a animated:YES completion:nil];
 }
+static NSString *rs41_avatar_path(void){NSString *dir=[NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,NSUserDomainMask,YES).firstObject stringByAppendingPathComponent:@"RSAvatars"];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:NULL];return [dir stringByAppendingPathComponent:[rs40_nickname_scope() stringByAppendingString:@".jpg"]];}
+@interface RS41AvatarPicker : NSObject <PHPickerViewControllerDelegate>
+@property(nonatomic,weak) UIViewController *host;
+@property(nonatomic,weak) UIImageView *image;
+@property(nonatomic,copy) NSString *path;
+@end
+@implementation RS41AvatarPicker
+- (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results{
+ [picker dismissViewControllerAnimated:YES completion:nil];if(!results.count)return;
+ NSString *path=self.path;__weak UIImageView *view=self.image;
+ [results.firstObject.itemProvider loadFileRepresentationForTypeIdentifier:@"public.image" completionHandler:^(NSURL *url,NSError *error){(void)error;if(!url)return;CGImageSourceRef src=CGImageSourceCreateWithURL((__bridge CFURLRef)url,NULL);if(!src)return;NSDictionary *options=@{(id)kCGImageSourceCreateThumbnailFromImageAlways:@YES,(id)kCGImageSourceThumbnailMaxPixelSize:@640,(id)kCGImageSourceCreateThumbnailWithTransform:@YES};CGImageRef cg=CGImageSourceCreateThumbnailAtIndex(src,0,(__bridge CFDictionaryRef)options);CFRelease(src);if(!cg)return;UIImage *photo=[UIImage imageWithCGImage:cg];CGImageRelease(cg);NSData *data=UIImageJPEGRepresentation(photo,.88);if(![data writeToFile:path options:NSDataWritingAtomic|NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication error:NULL])return;dispatch_async(dispatch_get_main_queue(),^{view.image=photo;view.contentMode=UIViewContentModeScaleAspectFill;view.clipsToBounds=YES;});}];
+}
+@end
+static void rs41_choose_avatar(UIViewController *host,UIImageView *image){RS41AvatarPicker *delegate=[RS41AvatarPicker new];delegate.host=host;delegate.image=image;delegate.path=rs41_avatar_path();static char avatarKey;objc_setAssociatedObject(host,&avatarKey,delegate,OBJC_ASSOCIATION_RETAIN_NONATOMIC);PHPickerConfiguration *config=[PHPickerConfiguration new];config.filter=PHPickerFilter.imagesFilter;config.selectionLimit=1;PHPickerViewController *picker=[[PHPickerViewController alloc]initWithConfiguration:config];picker.delegate=delegate;[host presentViewController:picker animated:YES completion:nil];}
 static NSString *rs_license_error(NSString *code){
     NSString *c=code.lowercaseString;
     if([c isEqualToString:@"same_key"])return rs_tr(@"Esta es tu key activa. No se puede sumar a sí misma.",@"This is your current key. It cannot redeem itself.");
@@ -283,7 +299,7 @@ static UIView *rs_clock_panel(BOOL session) {
     clock.sessionClock = session;
     clock.distribution = UIStackViewDistributionFillEqually;
     clock.spacing = 7;
-    NSArray *units = @[rs_tr(@"Días",@"Days"),rs_tr(@"Horas",@"Hours"),@"Min",@"Seg"];
+    NSArray *units = @[rs_tr(@"Días",@"Days"),rs_tr(@"Horas",@"Hours"),rs_tr(@"Minutos",@"Minutes"),rs_tr(@"Segundos",@"Seconds")];
     for (int index = 0; index < 4; index++) {
         UILabel *digit = rs_label(@"00",27,UIFontWeightHeavy);
         digit.font = [UIFont monospacedDigitSystemFontOfSize:27 weight:UIFontWeightBold];
@@ -653,7 +669,7 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     [screen.body addArrangedSubview:rs39_system_card(name,version)];
     NSString *min=NSBundle.mainBundle.infoDictionary[@"MinimumOSVersion"]?:@"—";
     NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
-    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R40")];
+    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R41")];
     [screen.body addArrangedSubview:rs37_section(rs_tr(@"COMPATIBILIDAD iOS",@"iOS COMPATIBILITY"),@"shippingbox")];
     UILabel *range=rs_multiline([NSString stringWithFormat:rs_tr(@"Requisito declarado: iOS %@ o posterior",@"Declared requirement: iOS %@ or later"),min],15,rs_gold());
     NSMutableArray <UIView *> *rows=[NSMutableArray arrayWithObject:range];

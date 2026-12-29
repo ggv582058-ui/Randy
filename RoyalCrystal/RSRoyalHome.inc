@@ -171,7 +171,7 @@
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
     RSRoyalScreen *profile=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     [profile.body addArrangedSubview:rs_reference_header(rs_tr(@"Perfil",@"Profile"))];
-    UIImageView *logo=rs_logo_view(59);rs_cloud_art(@"brand",logo,nil);
+    UIImageView *logo=rs_logo_view(78);UIImage *avatar=[UIImage imageWithContentsOfFile:rs41_avatar_path()];if(avatar){logo.image=avatar;logo.contentMode=UIViewContentModeScaleAspectFill;logo.clipsToBounds=YES;}else rs_cloud_art(@"brand",logo,nil);
     UILabel *name=rs_imperial_title(rs40_username(),23);
     UIImageView *verified=rs37_icon(@"checkmark.seal.fill",20,rs_hex(0x35CFFF));verified.hidden=!rs_license_active();verified.isAccessibilityElement=YES;verified.accessibilityLabel=rs_tr(@"Licencia verificada por RS",@"License verified by RS");
     UIStackView *nameRow=rs_stack(@[name,verified],NO,7);nameRow.alignment=UIStackViewAlignmentCenter;
@@ -179,7 +179,8 @@
     UIStackView *identity=rs_stack(@[logo,rs_stack(@[rs_multiline(rs_tr(@"USUARIO",@"USER"),9,rs_hex(0x9DDCF5)),nameRow,role],YES,5)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
     __weak RSRoyalScreen *weakProfile=profile;
     UIButton *editName=rs_action(rs_tr(@"Personalizar nombre",@"Customize name"),rs_tr(@"Elige el nombre que quieras mostrar",@"Choose the name you want to display"),@"pencil",accent,^{rs40_edit_username(weakProfile,^{name.text=rs40_username();});});
-    [profile.body addArrangedSubview:rs_login_glass(@[identity,editName,rs_owner_badge()])];
+    UIButton *photo=rs_action(rs_tr(@"Elegir foto",@"Choose photo"),rs_tr(@"Cuenta y preferencias",@"Account and preferences"),@"camera.fill",accent,^{rs41_choose_avatar(weakProfile,logo);});
+    [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_stack(@[editName,photo],YES,9),rs_owner_badge()])];
     BOOL vip=rs_license_active()&&[rs_license_role isEqualToString:@"vip"];
     BOOL admin=rs_license_active()&&([rs_license_role isEqualToString:@"admin"]||rs_is_owner());
     NSString *assigned=rs_tr(@"Asignada a tu licencia",@"Assigned to your license"),*unassigned=rs_tr(@"No asignada",@"Not assigned");
@@ -195,7 +196,7 @@
     [profile.body addArrangedSubview:rs37_section(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),@"cpu")];
     NSString *model=[[wq_device_line() componentsSeparatedByString:@" ("]firstObject]?:UIDevice.currentDevice.model;
     NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
-    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R40")];
+    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R41")];
     UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",accent,^{[weakSelf rs_openLicense];});
     UIButton *redeem=rs_action(rs_tr(@"Canjear key",@"Redeem key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"qrcode",accent,^{[weakSelf rs_openLicense];});
     UIStackView *actions=rs_stack(@[details,redeem],NO,9);actions.distribution=UIStackViewDistributionFillEqually;[profile.body addArrangedSubview:actions];
