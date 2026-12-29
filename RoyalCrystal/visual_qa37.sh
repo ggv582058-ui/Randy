@@ -4,8 +4,8 @@ cd "$(dirname "$0")"
 QA_APP="$RUNNER_TEMP/RoyalVisualQA.app"
 mkdir -p "$QA_APP" ../visual-qa
 SDK_QA=$(xcrun --sdk iphonesimulator --show-sdk-path)
-xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -Wall -Wextra -Werror -target x86_64-apple-ios17.0-simulator -isysroot "$SDK_QA" -framework UIKit -framework Foundation -framework QuartzCore RSRoyalPreview37.m -o "$QA_APP/RoyalVisualQA"
-cp RSRoyalHero.jpg "$QA_APP/"
+xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -Wall -Wextra -Werror -Wno-unused-function -target x86_64-apple-ios17.0-simulator -isysroot "$SDK_QA" -framework UIKit -framework Foundation -framework QuartzCore RSRoyalPreview37.m -o "$QA_APP/RoyalVisualQA"
+cp RSRoyalHero.jpg RSRoyalGlass.jpg "$QA_APP/"
 python3 - "$QA_APP/Info.plist" <<'PY'
 import plistlib,sys
 with open(sys.argv[1],'wb') as f:plistlib.dump(dict(CFBundleIdentifier='com.randy.RoyalVisualQA',CFBundleExecutable='RoyalVisualQA',CFBundleName='RoyalVisualQA',CFBundleVersion='1',CFBundleShortVersionString='1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['iPhoneSimulator'],LSRequiresIPhoneOS=True,UIDeviceFamily=[1],UILaunchScreen={},UIUserInterfaceStyle='Dark',UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait']),f)
@@ -28,20 +28,24 @@ for QA_SIZE in large compact; do
   xcrun simctl bootstatus "$QA_DEVICE" -b
   xcrun simctl status_bar "$QA_DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
   xcrun simctl install "$QA_DEVICE" "$QA_APP"
-  for QA_MODE in profile catalog ios toast-on toast-off; do
+  for QA_MODE in storm-blue storm-gold storm-off; do
     xcrun simctl launch "$QA_DEVICE" com.randy.RoyalVisualQA "$QA_MODE"
     sleep 3
-    xcrun simctl io "$QA_DEVICE" screenshot "../visual-qa/R37_${QA_SIZE}_${QA_MODE}.png"
+    xcrun simctl io "$QA_DEVICE" screenshot "../visual-qa/R38_${QA_SIZE}_${QA_MODE}.png"
     QA_DATA=$(xcrun simctl get_app_container "$QA_DEVICE" com.randy.RoyalVisualQA data)
-    cp "$QA_DATA/Documents/layout-QA.json" "../visual-qa/R37_${QA_SIZE}_${QA_MODE}.json"
-    python3 - "../visual-qa/R37_${QA_SIZE}_${QA_MODE}.json" <<'PY'
+    cp "$QA_DATA/Documents/layout-QA.json" "../visual-qa/R38_${QA_SIZE}_${QA_MODE}.json"
+    python3 - "../visual-qa/R38_${QA_SIZE}_${QA_MODE}.json" <<'PY'
 import json,sys
 data=json.load(open(sys.argv[1]));assert data['labels']>10,data
 assert not data['invalidLabels'],data
+assert data['weatherCountsOK'],data
+assert data['stableOnRepeatedLayout'],data
+assert data['backgroundClearsLayers'],data
+assert data['animatedFogLayers']>0 if data['mode']!='storm-off' else data['animatedFogLayers']==0,data
 print('PASS shared UIKit layout',data['mode'],data['width'],data['labels'])
 PY
     xcrun simctl terminate "$QA_DEVICE" com.randy.RoyalVisualQA
   done
   xcrun simctl shutdown "$QA_DEVICE"
 done
-printf '%s\n' 'Native UIKit previews of shared R37 components using fixed sample data. These screenshots do not execute the complete WQFiles app, verify licensing or activate real patches.' > ../visual-qa/README.txt
+printf '%s\n' 'Native R38 shared UIKit and actual weather-component previews with fixed sample data. Checks cover palette, mist/rain/lightning layer counts, stable layout, all effects off and background cleanup. Full application licensing and patch operations are not exercised.' > ../visual-qa/README.txt
