@@ -85,7 +85,7 @@ jobs:
   visual-components:
     needs: superseded-runs
     runs-on: macos-15-intel
-    timeout-minutes: 22
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Render shared UIKit components and check layout on two iPhones

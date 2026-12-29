@@ -14,6 +14,7 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
 - (void)viewDidLoad{
     [super viewDidLoad];self.view.backgroundColor=rs37_rgb(0x020D1B);self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     NSString *mode=NSProcessInfo.processInfo.arguments.lastObject;
+    [NSUserDefaults.standardUserDefaults setObject:[mode isEqualToString:@"profile"]?@"ca":@"es" forKey:@"WQLanguage"];
     qaAccent38=[mode isEqualToString:@"storm-gold"]?3:0;
     rs_weather_defaults();
     for(NSString *key in @[@"RSRoyalSnow",@"RSRoyalRain",@"RSRoyalLightning",@"RSRoyalFog"])rs_set_effect(key,![mode isEqualToString:@"storm-off"]);
@@ -22,7 +23,7 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
     UIScrollView *scroll=[UIScrollView new];scroll.translatesAutoresizingMaskIntoConstraints=NO;scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;scroll.alwaysBounceVertical=YES;[self.view addSubview:scroll];
     UIStackView *body=rs37_stack(@[],YES,14);body.translatesAutoresizingMaskIntoConstraints=NO;[scroll addSubview:body];
     [NSLayoutConstraint activateConstraints:@[[scroll.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],[scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],[scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],[scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],[body.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:8],[body.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:18],[body.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-18],[body.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-36],[body.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-36]]];
-    BOOL catalog=[mode isEqualToString:@"catalog"],ios=[mode isEqualToString:@"ios"];self.title=ios?@"Información iOS":@"Royal Crystal";UINavigationBarAppearance *nav=[UINavigationBarAppearance new];[nav configureWithOpaqueBackground];nav.backgroundColor=rs37_rgb(0x020D1B);nav.titleTextAttributes=@{NSForegroundColorAttributeName:rs37_rgb(0xFFE0A0)};self.navigationItem.standardAppearance=nav;self.navigationItem.scrollEdgeAppearance=nav;
+    BOOL catalog=[mode isEqualToString:@"catalog"],ios=[mode isEqualToString:@"ios"];self.title=ios?@"Información iOS":@"Royal Crystal";UINavigationBarAppearance *nav=[UINavigationBarAppearance new];[nav configureWithTransparentBackground];nav.backgroundColor=UIColor.clearColor;nav.shadowColor=UIColor.clearColor;nav.titleTextAttributes=@{NSForegroundColorAttributeName:rs37_rgb(0xFFE0A0)};self.navigationItem.standardAppearance=nav;self.navigationItem.scrollEdgeAppearance=nav;
     [body addArrangedSubview:[mode isEqualToString:@"home"]?rs37_banner(@"RANDY MOD RS",@"iPhone 16 Pro Max · iOS 27.0"):rs39_page_heading(ios?@"Información iOS":@"Perfil",@"crown.fill")];
     if(ios)[body addArrangedSubview:rs39_system_card(@"iPhone 16 Pro Max",@"27.0")];
     [body addArrangedSubview:rs37_panel(@[rs37_text(@"RANDY MOD RS",22,rs37_rgb(0xFFE0A0)),rs37_badge(@"Licencia activa",@"checkmark.circle.fill",rs37_rgb(0x59F3B5))],nil)];
@@ -43,7 +44,7 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
         for(NSString *edition in @[@"FREE FIRE",@"FREE FIRE MAX"])[body addArrangedSubview:rs37_panel(@[rs37_text(edition,24,rs37_rgb(0xFFE0A0)),rs37_text(@"Biblioteca independiente",13,rs37_rgb(0xB6D9E8)),rs37_badge(@"Abrir catálogo  ›",@"square.stack.3d.up",rs37_rgb(0x73DEFF))],nil)];
     }else{
         [body addArrangedSubview:rs37_section(@"INFORMACIÓN DEL DISPOSITIVO",@"cpu")];
-        [body addArrangedSubview:rs37_device_panel(@"iPhone 16 Pro Max",@"27.0",@"A192BF30••••••••",@"RS MOD · R37")];
+        [body addArrangedSubview:rs37_device_panel(@"iPhone 16 Pro Max",@"27.0",@"A192BF30••••••••",@"RS MOD · R40")];
         if(ios)[body addArrangedSubview:rs37_panel(@[rs37_section(@"COMPATIBILIDAD iOS",@"shippingbox"),rs37_row(@"iOS 15 – 18",@"Cumple mínimo · sin prueba",@"clock"),rs37_row(@"iOS 26",@"Cumple mínimo · sin prueba",@"clock"),rs37_row(@"iOS 27",@"Detectado · Interfaz abierta",@"checkmark.circle.fill")],nil)];
     }
     for(NSString *title in @[@"Ver licencia",@"Canjear código o key",@"Idiomas / Languages"])[body addArrangedSubview:rs37_panel(@[rs37_text(title,14,rs37_rgb(0xFFE0A0))],nil)];
