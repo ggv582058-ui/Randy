@@ -241,7 +241,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UILabel *label=rs_multiline(name,16,UIColor.whiteColor);
     label.font=[UIFont systemFontOfSize:16 weight:UIFontWeightBold];
     UILabel *meta=rs_multiline(category,11,rs_hex(0x79D8FF));
-    UILabel *details=rs_multiline(description.length?description:rs_tr(@"Publicado por RS",@"Published by RS"),12,rs_hex(0xC3DEED));
+    UILabel *details=rs_multiline(description.length?rs41_content_text(description):rs_tr(@"Publicado por RS",@"Published by RS"),12,rs_hex(0xC3DEED));
     details.numberOfLines=3;
     UIStackView *copy=rs_stack(@[label,meta,details],YES,4);
     UIStackView *heading=rs_stack(@[art,copy],NO,10);

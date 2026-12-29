@@ -6,6 +6,12 @@
 #import <CommonCrypto/CommonDigest.h>
 
 static NSString *rs_tr(NSString *es, NSString *en) {return rs40_translate(es,en);}
+static NSString *rs41_content_text(NSString *raw){
+    NSString *text=raw?:@"";NSString *plain=[text precomposedStringWithCompatibilityMapping];
+    NSString *standard=@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.";
+    NSRange range=[plain rangeOfString:standard options:NSCaseInsensitiveSearch];if(range.location==NSNotFound)return text;
+    return [plain stringByReplacingCharactersInRange:range withString:rs_tr(@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.",@"Standard module active. Files are updated and organized to keep your library current.")];
+}
 static BOOL rs_mod_active(void) {
     for(WQPatchItem *item in [[WQPatchManager sharedManager] allPatches])if(item.isApplied)return YES;
     return NO;
@@ -451,7 +457,7 @@ static UIButton *rs_notice_button(UIViewController *host){
             NSString *key=item[@"id"];if(![key isKindOfClass:NSString.class]||![[NSUUID alloc]initWithUUIDString:key])continue;
             UIImageView *photo=rs_logo_view(60);UILabel *caption=rs_multiline(@"",12,rs_hex(0x9FDFFF));caption.hidden=YES;
             UILabel *name=rs_multiline(item[@"name"]?:@"RS",17,UIColor.whiteColor);
-            UILabel *desc=rs_multiline(item[@"description"]?:@"",13,rs_hex(0xBCD1E3));desc.hidden=!desc.text.length;
+            UILabel *desc=rs_multiline(rs41_content_text(item[@"description"]?:@""),13,rs_hex(0xBCD1E3));desc.hidden=!desc.text.length;
             UIStackView *head=rs_stack(@[photo,rs_stack(@[name,desc,caption],YES,5)],NO,12);head.alignment=UIStackViewAlignmentCenter;
             rs_cloud_art(key,photo,caption);
             UILabel *message=rs_multiline(@"",12,rs_hex(0x92DFFF));message.hidden=YES;
