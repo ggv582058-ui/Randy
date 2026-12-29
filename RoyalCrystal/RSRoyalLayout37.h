@@ -1,5 +1,6 @@
 #pragma once
 #import <UIKit/UIKit.h>
+#import "RSRoyalLocale40.h"
 #import <QuartzCore/QuartzCore.h>
 #include <math.h>
 #define RS37_FN static __attribute__((unused))
@@ -11,7 +12,7 @@ RS37_FN UIColor *rs38_accent(void){return rs38_selectedAccent?:rs37_rgb(0x168DFF
 RS37_FN UIColor *rs38_mix(UIColor *a,UIColor *b,CGFloat t){CGFloat ar=0,ag=0,ab=0,aa=0,br=0,bg=0,bb=0,ba=0;[a getRed:&ar green:&ag blue:&ab alpha:&aa];[b getRed:&br green:&bg blue:&bb alpha:&ba];return [UIColor colorWithRed:ar+(br-ar)*t green:ag+(bg-ag)*t blue:ab+(bb-ab)*t alpha:1];}
 RS37_FN UIColor *rs38_metal(UIColor *accent){return rs38_mix(rs37_rgb(0xFFD270),accent,.67);}
 RS37_FN void rs38_apply_accent(UIColor *color){if(!color||[rs38_selectedAccent isEqual:color])return;rs38_selectedAccent=color;[NSNotificationCenter.defaultCenter postNotificationName:@"RS38AccentChanged" object:nil];}
-RS37_FN UILabel *rs37_text(NSString *s,CGFloat size,UIColor *color){UILabel *l=[UILabel new];l.text=s;l.font=[UIFont systemFontOfSize:size weight:UIFontWeightSemibold];l.textColor=color;l.numberOfLines=0;return l;}
+RS37_FN UILabel *rs37_text(NSString *s,CGFloat size,UIColor *color){UILabel *l=[UILabel new];l.text=rs40_shared(s);l.font=[UIFont systemFontOfSize:size weight:UIFontWeightSemibold];l.textColor=color;l.numberOfLines=0;return l;}
 RS37_FN UIStackView *rs37_stack(NSArray<UIView *> *v,BOOL vertical,CGFloat space){UIStackView *s=[[UIStackView alloc]initWithArrangedSubviews:v];s.axis=vertical?UILayoutConstraintAxisVertical:UILayoutConstraintAxisHorizontal;s.spacing=space;return s;}
 RS37_FN UIImageView *rs37_icon(NSString *name,CGFloat size,UIColor *color){UIImageView *v=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:name withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:size weight:UIImageSymbolWeightSemibold]]];v.tintColor=color;v.contentMode=UIViewContentModeScaleAspectFit;[v.widthAnchor constraintEqualToConstant:size+4].active=YES;[v.heightAnchor constraintEqualToConstant:size+4].active=YES;return v;}
 
@@ -91,7 +92,7 @@ RS37_FN UIView *rs39_system_card(NSString *model,NSString *os){
     RSRoyalPhoneArt39 *phone=[RSRoyalPhoneArt39 new];[phone.widthAnchor constraintEqualToConstant:86].active=YES;[phone.heightAnchor constraintEqualToConstant:132].active=YES;
     UILabel *version=rs37_text([@"iOS " stringByAppendingString:os],34,UIColor.whiteColor);version.font=[UIFont systemFontOfSize:34 weight:UIFontWeightHeavy];version.adjustsFontSizeToFitWidth=YES;version.minimumScaleFactor=.65;
     UIStackView *copy=rs37_stack(@[rs37_text(@"SISTEMA DETECTADO",10,rs37_rgb(0x96DFFF)),version,rs37_text(model,15,rs37_rgb(0xFFE0A0)),rs37_badge(@"Dispositivo actual",@"checkmark.circle.fill",rs37_rgb(0x62F3B6))],YES,7);
-    UIStackView *row=rs37_stack(@[copy,phone],NO,10);row.alignment=UIStackViewAlignmentCenter;return rs37_panel(@[row],rs38_accent());
+    UIStackView *row=rs37_stack(@[copy,phone],NO,10);row.alignment=UIStackViewAlignmentCenter;return rs37_panel(@[row,rs37_stack(@[rs37_badge(@"SYSTEM",@"cpu",rs37_rgb(0x7CDFFF)),rs37_badge(@"RS CRYSTAL",@"sparkle",rs37_rgb(0xFFD270))],NO,8)],rs38_accent());
 }
 RS37_FN UIView *rs37_device_panel(NSString *model,NSString *os,NSString *identifier,NSString *app){
     return rs37_panel(@[rs37_section(@"DATOS DEL DISPOSITIVO",@"cpu"),rs37_row(@"Modelo",model,@"iphone"),rs37_row(@"Sistema",os,@"gearshape"),rs37_row(@"ID privado",identifier,@"lock.shield"),rs37_row(@"IPE / App",app,@"shippingbox")],rs38_accent());
@@ -104,6 +105,14 @@ RS37_FN UIView *rs37_license_panel(UILabel *days,UILabel *status,UILabel *expiry
     return rs37_panel(@[rs37_section(heading,@"key.fill"),row,rs37_section(@"FECHAS DE TU LICENCIA",@"clock"),end,next],rs38_accent());
 }
 
+
+RS37_FN NSString *rs40_clean_name(NSString *raw){
+    NSString *value=[[raw?:@"" componentsSeparatedByCharactersInSet:NSCharacterSet.controlCharacterSet]componentsJoinedByString:@""];
+    value=[value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    __block NSUInteger count=0,end=0;[value enumerateSubstringsInRange:NSMakeRange(0,value.length) options:NSStringEnumerationByComposedCharacterSequences usingBlock:^(NSString *part,NSRange range,NSRange enclosing,BOOL *stop){(void)part;(void)enclosing;if(count++>=24){*stop=YES;return;}end=NSMaxRange(range);}];return [value substringToIndex:end];
+}
+RS37_FN NSString *rs40_role(NSString *role){if([role isEqualToString:@"owner"])return @"OWNER";if([role isEqualToString:@"admin"])return @"ADMIN";if([role isEqualToString:@"vip"])return @"VIP";return rs40_translate(@"Estándar",@"Standard");}
+RS37_FN UIView *rs40_role_tile(NSString *kind,BOOL active,NSString *detail){UIColor *tone=active?rs37_rgb(0x65F4BE):rs37_rgb(0x84ACC6);return rs37_panel(@[rs37_stack(@[rs37_icon([kind isEqualToString:@"VIP"]?@"crown.fill":@"lock.shield.fill",20,tone),rs37_text([@"KEY " stringByAppendingString:kind],14,rs37_rgb(0xFFE0A0))],NO,8),rs37_text(detail,12,tone)],tone);}
 @interface RSRoyalToast37 : RSRoyalPanel37
 @end
 @implementation RSRoyalToast37

@@ -5,7 +5,7 @@ QA_APP="$RUNNER_TEMP/RoyalVisualQA.app"
 mkdir -p "$QA_APP" ../visual-qa
 SDK_QA=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -Wall -Wextra -Werror -Wno-unused-function -target x86_64-apple-ios17.0-simulator -isysroot "$SDK_QA" -framework UIKit -framework Foundation -framework QuartzCore RSRoyalPreview37.m -o "$QA_APP/RoyalVisualQA"
-cp RSRoyalHero.jpg RSRoyalGlass.jpg "$QA_APP/"
+cp RSRoyalHero.jpg RSRoyalGlass.jpg RSRoyalSource.json "$QA_APP/"
 python3 - "$QA_APP/Info.plist" <<'PY'
 import plistlib,sys
 with open(sys.argv[1],'wb') as f:plistlib.dump(dict(CFBundleIdentifier='com.randy.RoyalVisualQA',CFBundleExecutable='RoyalVisualQA',CFBundleName='RoyalVisualQA',CFBundleVersion='1',CFBundleShortVersionString='1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['iPhoneSimulator'],LSRequiresIPhoneOS=True,UIDeviceFamily=[1],UILaunchScreen={},UIUserInterfaceStyle='Dark',UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait']),f)
@@ -28,16 +28,17 @@ for QA_SIZE in large compact; do
   xcrun simctl bootstatus "$QA_DEVICE" -b
   xcrun simctl status_bar "$QA_DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
   xcrun simctl install "$QA_DEVICE" "$QA_APP"
-  for QA_MODE in home ios storm-gold storm-off scroll; do
+  for QA_MODE in home ios profile storm-gold storm-off scroll; do
     xcrun simctl launch "$QA_DEVICE" com.randy.RoyalVisualQA "$QA_MODE"
     sleep 3
-    xcrun simctl io "$QA_DEVICE" screenshot "../visual-qa/R39_${QA_SIZE}_${QA_MODE}.png"
+    xcrun simctl io "$QA_DEVICE" screenshot "../visual-qa/R40_${QA_SIZE}_${QA_MODE}.png"
     QA_DATA=$(xcrun simctl get_app_container "$QA_DEVICE" com.randy.RoyalVisualQA data)
-    cp "$QA_DATA/Documents/layout-QA.json" "../visual-qa/R39_${QA_SIZE}_${QA_MODE}.json"
-    python3 - "../visual-qa/R39_${QA_SIZE}_${QA_MODE}.json" <<'PY'
+    cp "$QA_DATA/Documents/layout-QA.json" "../visual-qa/R40_${QA_SIZE}_${QA_MODE}.json"
+    python3 - "../visual-qa/R40_${QA_SIZE}_${QA_MODE}.json" <<'PY'
 import json,sys
 data=json.load(open(sys.argv[1]));assert data['labels']>10,data
 assert not data['invalidLabels'],data
+assert data['profileRules'],data
 assert data['weatherCountsOK'],data
 if data['mode']=='scroll':assert data['scrollOffset']>0,data
 assert data['paletteButtonUpdated'],data

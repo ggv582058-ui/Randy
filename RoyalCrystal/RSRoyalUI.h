@@ -150,7 +150,7 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
 
 static UILabel *rs_label(NSString *text, CGFloat size, UIFontWeight weight) {
     UILabel *label = [UILabel new];
-    label.text = text;
+    label.text = rs40_shared(text);
     label.font = [UIFont systemFontOfSize:size weight:weight];
     label.textColor = rs_text();
     label.numberOfLines = 1;
@@ -333,7 +333,7 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
 static UIImage *rs_weather_mist38(UIColor *accent){
     static NSCache<UIColor *,UIImage *> *cache;static dispatch_once_t once;dispatch_once(&once,^{cache=[NSCache new];cache.countLimit=12;cache.totalCostLimit=3*1024*1024;});UIImage *cached=[cache objectForKey:accent];if(cached)return cached;
     UIGraphicsImageRendererFormat *fmt=[UIGraphicsImageRendererFormat defaultFormat];fmt.scale=1;UIGraphicsImageRenderer *r=[[UIGraphicsImageRenderer alloc]initWithSize:CGSizeMake(192,160) format:fmt];
-    UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){CGContextRef c=ctx.CGContext;CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();UIColor *tint=rs_blend(rs_hex(0xC8ECF8),accent,.20);for(int i=0;i<9;i++){CGPoint center=CGPointMake(23+rs_hash(i*23+7)*143,23+rs_hash(i*47+13)*108);rs_glow(c,cs,center,28+rs_hash(i*61)*36,tint,.52);}CGContextSaveGState(c);CGContextSetBlendMode(c,kCGBlendModeDestinationIn);CGContextTranslateCTM(c,96,80);CGContextScaleCTM(c,1.2,1);NSArray *maskColors=@[(id)UIColor.whiteColor.CGColor,(id)UIColor.whiteColor.CGColor,(id)UIColor.clearColor.CGColor];CGFloat maskStops[]={0,.35,1};CGGradientRef mask=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)maskColors,maskStops);CGContextDrawRadialGradient(c,mask,CGPointZero,0,CGPointZero,80,kCGGradientDrawsBeforeStartLocation|kCGGradientDrawsAfterEndLocation);CGGradientRelease(mask);CGContextRestoreGState(c);CGColorSpaceRelease(cs);}];[cache setObject:im forKey:accent cost:192*160*4];return im;
+    UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){CGContextRef c=ctx.CGContext;CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();UIColor *tint=rs_blend(rs_hex(0xC8ECF8),accent,.20);for(int i=0;i<9;i++){CGPoint center=CGPointMake(32+rs_hash(i*23+7)*128,30+rs_hash(i*47+13)*100);rs_glow(c,cs,center,35+rs_hash(i*61)*37,tint,.72);}CGContextSaveGState(c);CGContextSetBlendMode(c,kCGBlendModeDestinationIn);CGContextTranslateCTM(c,96,80);CGContextScaleCTM(c,1.2,1);NSArray *maskColors=@[(id)UIColor.whiteColor.CGColor,(id)UIColor.whiteColor.CGColor,(id)UIColor.clearColor.CGColor];CGFloat maskStops[]={0,.35,1};CGGradientRef mask=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)maskColors,maskStops);CGContextDrawRadialGradient(c,mask,CGPointZero,0,CGPointZero,80,kCGGradientDrawsBeforeStartLocation|kCGGradientDrawsAfterEndLocation);CGGradientRelease(mask);CGContextRestoreGState(c);CGColorSpaceRelease(cs);}];[cache setObject:im forKey:accent cost:192*160*4];return im;
 }
 @interface RSRoyalAtmosphere : UIView
 - (void)rs_sync;
@@ -399,8 +399,8 @@ static UIImage *rs_weather_mist38(UIColor *accent){
     if(mist){
         UIImage *im=rs_weather_mist38(accent);
         for(int corner=0;corner<4;corner++)for(int puff=0;puff<(low?1:2);puff++){
-            CGFloat cw=MIN(w*.46,190),ch=MIN(fullH*.20,155);CALayer *cloud=[CALayer layer];cloud.name=@"RS38Fog";cloud.contents=(__bridge id)im.CGImage;cloud.contentsScale=im.scale;cloud.bounds=CGRectMake(0,0,cw,ch);
-            CGFloat x=(corner&1)?w-cw*.40:cw*.40,y=(corner&2)?fullH-ch*.40:ch*.40;cloud.position=CGPointMake(x+(puff?9:-8),y);cloud.opacity=reduced?.30:(puff?.38:.55);[self.layer addSublayer:cloud];
+            CGFloat cw=MIN(w*.58,245),ch=MIN(fullH*.24,205);CALayer *cloud=[CALayer layer];cloud.name=@"RS38Fog";cloud.contents=(__bridge id)im.CGImage;cloud.contentsScale=im.scale;cloud.bounds=CGRectMake(0,0,cw,ch);
+            CGFloat x=(corner&1)?w-cw*.48:cw*.48,y=(corner&2)?fullH-ch*.50:ch*.50;cloud.position=CGPointMake(x+(puff?9:-8),y);cloud.opacity=reduced?.40:(puff?.47:.68);[self.layer addSublayer:cloud];
             if(!reduced){
                 CABasicAnimation *drift=[CABasicAnimation animationWithKeyPath:@"position"];drift.fromValue=[NSValue valueWithCGPoint:cloud.position];drift.toValue=[NSValue valueWithCGPoint:CGPointMake(x+((corner&1)?-18:18),y+((corner&2)?-13:13))];
                 CABasicAnimation *breathe=[CABasicAnimation animationWithKeyPath:@"transform.scale"];breathe.fromValue=@.92;breathe.toValue=@1.18;

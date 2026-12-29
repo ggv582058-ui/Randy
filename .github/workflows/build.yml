@@ -26,6 +26,8 @@ jobs:
           ref: d2546bba6e904cc7adc353f39daccdc4eff18033
           path: upstream
           persist-credentials: false
+      - name: Prepare and validate all 45 offline language catalogs
+        run: python3 RoyalCrystal/localize40.py
       - name: Apply UI-only changes
         shell: bash
         run: |
@@ -39,15 +41,15 @@ jobs:
         run: |
           chmod +x build.sh
           if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
-          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST.ipa ./build.sh
-          unzip -tq RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST.ipa
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R40_PROFILE_LANGUAGES_TEST.ipa ./build.sh
+          unzip -tq RANDY_MOD_RS_RoyalCrystal_R40_PROFILE_LANGUAGES_TEST.ipa
           mkdir -p ../compiled
-          cp RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST.ipa ../compiled/
+          cp RANDY_MOD_RS_RoyalCrystal_R40_PROFILE_LANGUAGES_TEST.ipa ../compiled/
       - name: Upload compiled IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST
-          path: compiled/RANDY_MOD_RS_RoyalCrystal_R39_IMMERSIVE_TEST.ipa
+          name: RANDY_MOD_RS_RoyalCrystal_R40_PROFILE_LANGUAGES_TEST
+          path: compiled/RANDY_MOD_RS_RoyalCrystal_R40_PROFILE_LANGUAGES_TEST.ipa
           if-no-files-found: error
           retention-days: 7
 
@@ -63,6 +65,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: R39_UIKit_Weather_QA
+          name: R40_UIKit_Weather_QA
           path: visual-qa/
           if-no-files-found: warn

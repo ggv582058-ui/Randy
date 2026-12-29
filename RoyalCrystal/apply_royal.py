@@ -47,7 +47,7 @@ lang=sub_once(lang, '- (NSInteger)numberOfSectionsInTableView:', """- (void)view
     self.title=rs_tr(@"Idiomas",@"Languages");self.navigationItem.largeTitleDisplayMode=UINavigationItemLargeTitleDisplayModeNever;
     dm_style_table(self.tableView);
     UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,MAX(self.tableView.bounds.size.width,320),120)];
-    UIView *panel=rs_panel(@[rs_multiline(rs_tr(@"Elige tu idioma",@"Choose your language"),24,UIColor.whiteColor),rs_multiline(rs_tr(@"Las pantallas originales usan el idioma seleccionado al reiniciar. La interfaz RS ofrece español e inglés.",@"Original screens use the selected language after restart. The RS interface offers Spanish and English."),13,rs_hex(0xA9D2ED))],dm_accent_color());
+    UIView *panel=rs_panel(@[rs_multiline(rs_tr(@"Elige tu idioma",@"Choose your language"),24,UIColor.whiteColor),rs_multiline(rs_tr(@"Toda la interfaz usa el idioma elegido al reiniciar. Los nombres de usuario, keys y publicaciones conservan su contenido original.",@"The entire interface uses your chosen language after restart. Usernames, keys and publications keep their original content."),13,rs_hex(0xA9D2ED))],dm_accent_color());
     panel.translatesAutoresizingMaskIntoConstraints=NO;[header addSubview:panel];
     [NSLayoutConstraint activateConstraints:@[[panel.topAnchor constraintEqualToAnchor:header.topAnchor constant:9],[panel.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8],[panel.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:18],[panel.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-18]]];
     self.tableView.tableHeaderView=header;self.tableView.rowHeight=66;
@@ -87,18 +87,22 @@ d=sub_once(d, '        c.backgroundConfiguration = bg;', '        if(c.traitColl
 
 b=build.read_text()
 b=sub_once(b,'-framework JavaScriptCore','-framework JavaScriptCore -framework PhotosUI -framework ImageIO')
-b=sub_once(b,'cp Info.plist "$APP/Info.plist"','cp Info.plist "$APP/Info.plist"\ncp "$ROOT/RSRoyalHero.jpg" "$ROOT/RSRoyalSubBG.jpg" "$ROOT/RSRoyalWallpaper.jpg" "$ROOT/RSRoyalGlass.jpg" "$ROOT/RSRoyalIconSource.jpg" "$ROOT/RSImperialWallpaper.jpg" "$ROOT/RSImperialGem.jpg" "$APP/"\ncp "$ROOT"/RSBrand*.png "$APP/"')
+b=sub_once(b,'cp Info.plist "$APP/Info.plist"','cp Info.plist "$APP/Info.plist"\ncp "$ROOT/RSRoyalHero.jpg" "$ROOT/RSRoyalSubBG.jpg" "$ROOT/RSRoyalWallpaper.jpg" "$ROOT/RSRoyalGlass.jpg" "$ROOT/RSRoyalIconSource.jpg" "$ROOT/RSImperialWallpaper.jpg" "$ROOT/RSImperialGem.jpg" "$APP/"\ncp "$ROOT"/RSBrand*.png "$APP/"\ncp "$ROOT/RSRoyalSource.json" "$APP/"')
 info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='151'
+p['CFBundleVersion']='152'
 # Apply the common procedural backdrop instead of repeating the dragon wallpaper.
 d=d.replace('UIImageView *_rsBackdrop;', 'RSRoyalBackdrop37 *_rsBackdrop;')
 d=d.replace('_rsBackdrop=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];','_rsBackdrop=[[RSRoyalBackdrop37 alloc] initWithFrame:self.bounds];')
 d=d.replace('_rsBackdrop.alpha=self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight?.10:.66;', '_rsBackdrop.alpha=1;')
 d=d.replace('bg.image=[UIImage imageNamed:@"RSRoyalSubBG.jpg"];','bg.image=nil;')
 shutil.copy2(kit/'RSRoyalLayout37.h',root/'RSRoyalLayout37.h')
+shutil.copy2(kit/'RSRoyalLocale40.h',root/'RSRoyalLocale40.h')
+shutil.copy2(kit/'RSRoyalSource.json',root/'RSRoyalSource.json')
+for locale in (kit/'locales40').glob('*.lproj'):
+    shutil.copy2(locale/'RSRoyal.strings',root/locale.name/'RSRoyal.strings')
 # Apply only after all checks pass.
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')

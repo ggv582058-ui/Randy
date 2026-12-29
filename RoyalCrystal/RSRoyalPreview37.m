@@ -26,6 +26,12 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
     [body addArrangedSubview:[mode isEqualToString:@"home"]?rs37_banner(@"RANDY MOD RS",@"iPhone 16 Pro Max · iOS 27.0"):rs39_page_heading(ios?@"Información iOS":@"Perfil",@"crown.fill")];
     if(ios)[body addArrangedSubview:rs39_system_card(@"iPhone 16 Pro Max",@"27.0")];
     [body addArrangedSubview:rs37_panel(@[rs37_text(@"RANDY MOD RS",22,rs37_rgb(0xFFE0A0)),rs37_badge(@"Licencia activa",@"checkmark.circle.fill",rs37_rgb(0x59F3B5))],nil)];
+    if([mode isEqualToString:@"profile"]){
+        UILabel *user=rs37_text(@"Randy ✨",23,rs37_rgb(0xFFE0A0));
+        [body addArrangedSubview:rs37_panel(@[rs37_stack(@[user,rs37_icon(@"checkmark.seal.fill",20,rs37_rgb(0x35CFFF))],NO,7),rs37_text(@"Personalizar nombre",13,rs37_rgb(0x90E8FF))],nil)];
+        UIStackView *roles=rs37_stack(@[rs40_role_tile(@"VIP",YES,@"Asignada a tu licencia"),rs40_role_tile(@"ADMIN",NO,@"No asignada")],NO,9);roles.distribution=UIStackViewDistributionFillEqually;[body addArrangedSubview:roles];
+        [body addArrangedSubview:rs37_panel(@[rs37_text(@"Copiar mi key",14,rs37_rgb(0xFFE0A0)),rs37_text(@"•••• •••• 1234",13,rs37_rgb(0x90E8FF))],nil)];
+    }
     if(!ios){
         UILabel *days=rs37_text(@"25 Días",40,rs37_rgb(0xFFD270)),*state=rs37_text(@"✓ Licencia activa",13,rs37_rgb(0x63F4B5)),*expiry=rs37_text(@"Vence: 21 ene 2027 · 8:51 p. m.",12,rs37_rgb(0xB6D9E8)),*renewal=rs37_text(@"Volver a ingresar key: 31 dic · 8:51 p. m.",12,rs37_rgb(0x9DDCF5));
         [body addArrangedSubview:rs37_license_panel(days,state,expiry,renewal,@"ESTADO DE LICENCIA")];
@@ -49,7 +55,8 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
         typeof(self) me=weakSelf;if(!me)return;[me.view layoutIfNeeded];NSMutableArray *bad=[NSMutableArray new],*queue=[NSMutableArray arrayWithObject:me.view];NSUInteger labels=0;
         while(queue.count){UIView *view=queue.lastObject;[queue removeLastObject];[queue addObjectsFromArray:view.subviews];if([view isKindOfClass:UILabel.class]&&!view.hidden){UILabel *l=(UILabel *)view;CGRect r=[view convertRect:view.bounds toView:me.view];labels++;if(r.size.width<1||CGRectGetMinX(r)<-1||CGRectGetMaxX(r)>me.view.bounds.size.width+1||view.hasAmbiguousLayout)[bad addObject:l.text?:@"label"];}}
         RSRoyalAtmosphere *fx=(RSRoyalAtmosphere *)[me.view viewWithTag:0x52535758];
-        CALayer *first=fx.layer.sublayers.firstObject;[fx rs_sync];BOOL stable=first==fx.layer.sublayers.firstObject;
+        CALayer *first=fx.layer.sublayers.firstObject;[fx rs_sync];BOOL profileRules=[rs40_clean_name(@"  Randy\n ") isEqualToString:@"Randy"]&&[rs40_clean_name(@"123456789012345678901234567890") isEqualToString:@"123456789012345678901234"]&&[rs40_role(@"admin") isEqualToString:@"ADMIN"]&&![rs40_role(@"standard") isEqualToString:@"ADMIN"]&&![rs40_role(@"vip") isEqualToString:@"ADMIN"];
+        BOOL stable=first==fx.layer.sublayers.firstObject;
         [fx rs_environment:[NSNotification notificationWithName:UIApplicationDidEnterBackgroundNotification object:nil]];BOOL cleared=fx.layer.sublayers.count==0;
         [fx rs_environment:[NSNotification notificationWithName:UIApplicationWillEnterForegroundNotification object:nil]];
         NSMutableDictionary *counts=[NSMutableDictionary new];NSMutableArray *layers=[NSMutableArray arrayWithObject:fx.layer];NSUInteger movingFog=0;
@@ -57,7 +64,7 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
         UIColor *alternate=qaAccent38?rs37_rgb(0x168DFF):rs37_rgb(0xF5C45E);rs38_apply_accent(alternate);BOOL paletteUpdated=CGColorEqualToColor(paletteButton.configuration.background.strokeColor.CGColor,rs38_metal(alternate).CGColor);rs38_apply_accent(dm_accent_color());
         BOOL enabled=![mode isEqualToString:@"storm-off"],low=NSProcessInfo.processInfo.lowPowerModeEnabled;
         BOOL countsOK=[counts[@"RS38Fog"]unsignedIntegerValue]==(enabled?(low?4:8):0)&&[counts[@"RS38Rain"]unsignedIntegerValue]==(enabled?(low?18:42):0)&&[counts[@"RS38Lightning"]unsignedIntegerValue]==(enabled?(low?2:4):0)&&[counts[@"RS38Snow"]unsignedIntegerValue]==(enabled?(low?9:18):0);
-        NSDictionary *report=@{@"mode":mode?:@"profile",@"labels":@(labels),@"invalidLabels":bad,@"width":@(me.view.bounds.size.width),@"weatherCounts":counts,@"weatherCountsOK":@(countsOK),@"stableOnRepeatedLayout":@(stable),@"backgroundClearsLayers":@(cleared),@"animatedFogLayers":@(movingFog),@"scrollOffset":@(scroll.contentOffset.y),@"selectedPalette":@(qaAccent38),@"paletteButtonUpdated":@(paletteUpdated)};NSData *data=[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];NSString *dir=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject;[data writeToFile:[dir stringByAppendingPathComponent:@"layout-QA.json"] atomically:YES];
+        NSDictionary *report=@{@"mode":mode?:@"profile",@"profileRules":@(profileRules),@"labels":@(labels),@"invalidLabels":bad,@"width":@(me.view.bounds.size.width),@"weatherCounts":counts,@"weatherCountsOK":@(countsOK),@"stableOnRepeatedLayout":@(stable),@"backgroundClearsLayers":@(cleared),@"animatedFogLayers":@(movingFog),@"scrollOffset":@(scroll.contentOffset.y),@"selectedPalette":@(qaAccent38),@"paletteButtonUpdated":@(paletteUpdated)};NSData *data=[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];NSString *dir=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject;[data writeToFile:[dir stringByAppendingPathComponent:@"layout-QA.json"] atomically:YES];
     });
 }
 @end
