@@ -50,7 +50,7 @@
             NSUInteger i=index.unsignedIntegerValue; UIColor *color=dm_accent_colors()[i];
             UIButton *sw=[UIButton buttonWithType:UIButtonTypeCustom]; sw.backgroundColor=color; [sw setBackgroundImage:rs_crystal_surface(color,YES,(NSInteger)i+5) forState:UIControlStateNormal]; sw.clipsToBounds=YES; sw.layer.cornerRadius=10; sw.layer.borderColor=UIColor.whiteColor.CGColor; sw.layer.borderWidth=dm_accent_index()==i?2:0.5;
             if(dm_accent_index()==i)[sw setImage:[UIImage systemImageNamed:@"checkmark.circle.fill"] forState:UIControlStateNormal];
-            sw.tintColor=UIColor.whiteColor; sw.accessibilityLabel=@[@"Azul eléctrico",@"Violeta",@"Rosa",@"Dorado",@"Esmeralda",@"Azul hielo",@"Rubí",@"Grafito",@"Ámbar solar",@"Violeta hielo",@"Coral",@"Menta polar"][i];
+            sw.tintColor=UIColor.whiteColor; sw.accessibilityLabel=rs40_shared(@[@"Azul eléctrico",@"Violeta",@"Rosa",@"Dorado",@"Esmeralda",@"Azul hielo",@"Rubí",@"Grafito",@"Ámbar solar",@"Violeta hielo",@"Coral",@"Menta polar"][i]);
             [sw addAction:[UIAction actionWithHandler:^(UIAction *__unused a){dm_set_accent_index(i);refresh();}] forControlEvents:UIControlEventTouchUpInside];
             [swatches addObject:sw];
         }
@@ -172,10 +172,22 @@
     RSRoyalScreen *profile=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     [profile.body addArrangedSubview:rs_reference_header(rs_tr(@"Perfil",@"Profile"))];
     UIImageView *logo=rs_logo_view(59);rs_cloud_art(@"brand",logo,nil);
-    UILabel *name=rs_imperial_title(@"RANDY MOD RS",21);
-    UIStackView *identity=rs_stack(@[logo,rs_stack(@[name,rs_multiline(rs_tr(@"Cuenta y preferencias",@"Account and preferences"),12,rs_hex(0xB6D9E8))],YES,5)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
-    [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_owner_badge()])];
-    UILabel *days=rs_imperial_title([rs_license_days() stringByAppendingString:rs_tr(@" Días",@" Days")],40);
+    UILabel *name=rs_imperial_title(rs40_username(),23);
+    UIImageView *verified=rs37_icon(@"checkmark.seal.fill",20,rs_hex(0x35CFFF));verified.hidden=!rs_license_active();verified.isAccessibilityElement=YES;verified.accessibilityLabel=rs_tr(@"Licencia verificada por RS",@"License verified by RS");
+    UIStackView *nameRow=rs_stack(@[name,verified],NO,7);nameRow.alignment=UIStackViewAlignmentCenter;
+    UILabel *role=rs_multiline(rs40_role_title(),12,rs_hex(0x75E6FF));
+    UIStackView *identity=rs_stack(@[logo,rs_stack(@[rs_multiline(rs_tr(@"USUARIO",@"USER"),9,rs_hex(0x9DDCF5)),nameRow,role],YES,5)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
+    __weak RSRoyalScreen *weakProfile=profile;
+    UIButton *editName=rs_action(rs_tr(@"Personalizar nombre",@"Customize name"),rs_tr(@"Elige el nombre que quieras mostrar",@"Choose the name you want to display"),@"pencil",accent,^{rs40_edit_username(weakProfile,^{name.text=rs40_username();});});
+    [profile.body addArrangedSubview:rs_login_glass(@[identity,editName,rs_owner_badge()])];
+    BOOL vip=rs_license_active()&&[rs_license_role isEqualToString:@"vip"];
+    BOOL admin=rs_license_active()&&([rs_license_role isEqualToString:@"admin"]||rs_is_owner());
+    NSString *assigned=rs_tr(@"Asignada a tu licencia",@"Assigned to your license"),*unassigned=rs_tr(@"No asignada",@"Not assigned");
+    UIStackView *categories=rs_stack(@[rs40_role_tile(@"VIP",vip,vip?assigned:unassigned),rs40_role_tile(@"ADMIN",admin,admin?assigned:unassigned)],NO,9);categories.distribution=UIStackViewDistributionFillEqually;[profile.body addArrangedSubview:categories];
+    NSString *stored=rs_license_active()?rs_secure_get(@"currentKey"):nil;
+    NSString *masked=stored.length?[NSString stringWithFormat:@"•••• •••• %@",[stored substringFromIndex:MAX((NSInteger)0,(NSInteger)stored.length-4)]]:rs_tr(@"Disponible al volver a iniciar sesión",@"Available after signing in again");
+    [profile.body addArrangedSubview:rs_action(rs_tr(@"Copiar mi key",@"Copy my key"),masked,@"doc.on.doc",accent,^{rs40_copy_key(weakProfile);})];
+    UILabel *days=rs_imperial_title(rs40_days_title(),40);
     UILabel *status=rs_multiline(rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary(),13,rs_hex(0x63F4B5));
     UILabel *expiry=rs_imperial_expiry_label();expiry.text=rs_expiry_text();UILabel *renewal=rs_multiline(rs_next_login(),12,rs_hex(0x9DDCF5));
     [profile.body addArrangedSubview:rs37_license_panel(days,status,expiry,renewal,rs_tr(@"ESTADO DE LICENCIA",@"LICENSE STATUS"))];
@@ -183,14 +195,14 @@
     [profile.body addArrangedSubview:rs37_section(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),@"cpu")];
     NSString *model=[[wq_device_line() componentsSeparatedByString:@" ("]firstObject]?:UIDevice.currentDevice.model;
     NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
-    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R39")];
+    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R40")];
     UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",accent,^{[weakSelf rs_openLicense];});
     UIButton *redeem=rs_action(rs_tr(@"Canjear key",@"Redeem key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"qrcode",accent,^{[weakSelf rs_openLicense];});
     UIStackView *actions=rs_stack(@[details,redeem],NO,9);actions.distribution=UIStackViewDistributionFillEqually;[profile.body addArrangedSubview:actions];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas / Languages",@"Languages / Idiomas"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Información iOS",@"iOS information"),[@"iOS " stringByAppendingString:UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    profile.onAppear=^{days.text=[rs_license_days() stringByAppendingString:rs_tr(@" Días",@" Days")];status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
+    profile.onAppear=^{name.text=rs40_username();role.text=rs40_role_title();verified.hidden=!rs_license_active();days.text=rs40_days_title();status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
     [self.navigationController pushViewController:profile animated:YES];
 }
 - (void)rs_installChrome
@@ -214,7 +226,7 @@
     ]];
     // Match the status safe area to the same quiet viewport color. No blurred
     // wallpaper crop is placed across the top of the screen.
-    UIView *cover=[UIView new];cover.backgroundColor=rs37_rgb(0x020D1B);cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;[host addSubview:cover];_rsStatusCover=cover;
+    UIView *cover=[UIView new];cover.backgroundColor=UIColor.clearColor;cover.translatesAutoresizingMaskIntoConstraints=NO;cover.userInteractionEnabled=NO;[host addSubview:cover];_rsStatusCover=cover;
     [NSLayoutConstraint activateConstraints:@[[cover.topAnchor constraintEqualToAnchor:host.topAnchor],[cover.bottomAnchor constraintEqualToAnchor:safe.topAnchor],[cover.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],[cover.trailingAnchor constraintEqualToAnchor:host.trailingAnchor]]];
     UINavigationBarAppearance *appearance=[UINavigationBarAppearance new];[appearance configureWithTransparentBackground];appearance.backgroundColor=UIColor.clearColor;appearance.backgroundEffect=nil;appearance.shadowColor=UIColor.clearColor;
     self.navigationController.navigationBar.standardAppearance=appearance;self.navigationController.navigationBar.scrollEdgeAppearance=appearance;self.navigationController.navigationBar.tintColor=rs_gold();
