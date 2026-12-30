@@ -9,9 +9,11 @@ static NSString *rs_tr(NSString *es, NSString *en) {return rs40_translate(es,en)
 static NSString *rs41_content_text(NSString *raw){
     NSString *text=[raw isKindOfClass:NSString.class]?raw:@"";NSString *plain=[text precomposedStringWithCompatibilityMapping];
     NSString *standard=@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.";
-    NSRange range=[plain rangeOfString:standard options:NSCaseInsensitiveSearch];if(range.location==NSNotFound)return text;
+    NSRegularExpression *template=[NSRegularExpression regularExpressionWithPattern:@"M[oó]dulo\\s+est[aá]ndar\\s+activo\\.\\s*Archivos\\s+actualizados\\s+y\\s+organizados\\s+para\\s+mantener\\s+tu\\s+biblioteca\\s+al\\s+d[ií]a\\.?" options:NSRegularExpressionCaseInsensitive error:NULL];
+    NSRange range=[template rangeOfFirstMatchInString:plain options:0 range:NSMakeRange(0,plain.length)];(void)standard;if(range.location==NSNotFound)return text;
     return [plain stringByReplacingCharactersInRange:range withString:rs_tr(@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.",@"Standard module active. Files are updated and organized to keep your library current.")];
 }
+static BOOL rs42_exclusive_access(void){return rs_license_active()&&([rs_license_role isEqualToString:@"vip"]||[rs_license_role isEqualToString:@"admin"]||rs_is_owner());}
 static BOOL rs_mod_active(void) {
     for(WQPatchItem *item in [[WQPatchManager sharedManager] allPatches])if(item.isApplied)return YES;
     return NO;

@@ -14,7 +14,7 @@ def source_pairs():
     for p in sorted(ROOT.iterdir()):
         if p.suffix not in ('.h','.inc','.py') or p.name=='localize40.py':continue
         text=p.read_text()
-        for es,en in re.findall(r'rs_tr\(@"((?:[^"\\]|\\.)*)",\s*@"((?:[^"\\]|\\.)*)"\)',text):
+        for es,en in re.findall(r'(?:rs_tr|rs40_translate)\(@"((?:[^"\\]|\\.)*)",\s*@"((?:[^"\\]|\\.)*)"\)',text):
             pairs.append((decode(es),decode(en)))
     pairs.extend({'Azul eléctrico':'Electric blue','Violeta':'Violet','Rosa':'Pink','Dorado':'Gold','Esmeralda':'Emerald','Azul hielo':'Ice blue','Rubí':'Ruby','Grafito':'Graphite','Ámbar solar':'Solar amber','Violeta hielo':'Ice violet','Coral':'Coral','Menta polar':'Polar mint','SISTEMA DETECTADO':'SYSTEM DETECTED','Dispositivo actual':'Current device','DATOS DEL DISPOSITIVO':'DEVICE DETAILS','Modelo':'Model','Sistema':'System','ID privado':'Private ID','TIEMPO DISPONIBLE':'TIME AVAILABLE','FECHAS DE TU LICENCIA':'YOUR LICENSE DATES','Estándar':'Standard','RS MOD ACTIVADO':'RS MOD ACTIVATED','RS MOD DESACTIVADO':'RS MOD DEACTIVATED'}.items())
     return sorted(set(pairs))

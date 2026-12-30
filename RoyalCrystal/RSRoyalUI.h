@@ -333,8 +333,8 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
 // there is no blur filter, display-link loop or full-screen smoke repaint.
 static UIImage *rs_weather_mist38(UIColor *accent){
     static NSCache<UIColor *,UIImage *> *cache;static dispatch_once_t once;dispatch_once(&once,^{cache=[NSCache new];cache.countLimit=12;cache.totalCostLimit=3*1024*1024;});UIImage *cached=[cache objectForKey:accent];if(cached)return cached;
-    UIGraphicsImageRendererFormat *fmt=[UIGraphicsImageRendererFormat defaultFormat];fmt.scale=1;UIGraphicsImageRenderer *r=[[UIGraphicsImageRenderer alloc]initWithSize:CGSizeMake(192,160) format:fmt];
-    UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){CGContextRef c=ctx.CGContext;CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();UIColor *tint=rs_blend(rs_hex(0xB8DDEB),accent,.10);for(int i=0;i<18;i++){CGFloat phase=i/17.0;CGPoint center=CGPointMake(12+phase*168,80+sin(phase*8)*20);rs_glow(c,cs,center,48+sin(phase*5)*10,tint,.075);}CGContextSaveGState(c);CGContextSetBlendMode(c,kCGBlendModeDestinationIn);CGContextTranslateCTM(c,96,80);CGContextScaleCTM(c,1.2,1);NSArray *maskColors=@[(id)UIColor.whiteColor.CGColor,(id)UIColor.whiteColor.CGColor,(id)UIColor.clearColor.CGColor];CGFloat maskStops[]={0,.35,1};CGGradientRef mask=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)maskColors,maskStops);CGContextDrawRadialGradient(c,mask,CGPointZero,0,CGPointZero,80,kCGGradientDrawsBeforeStartLocation|kCGGradientDrawsAfterEndLocation);CGGradientRelease(mask);CGContextRestoreGState(c);CGColorSpaceRelease(cs);}];[cache setObject:im forKey:accent cost:192*160*4];return im;
+    UIGraphicsImageRendererFormat *fmt=[UIGraphicsImageRendererFormat defaultFormat];fmt.scale=1;fmt.opaque=NO;UIGraphicsImageRenderer *r=[[UIGraphicsImageRenderer alloc]initWithSize:CGSizeMake(192,160) format:fmt];
+    UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){CGContextRef c=ctx.CGContext;CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();UIColor *tint=rs_blend(rs_hex(0xB8DDEB),accent,.10);for(int i=0;i<18;i++){CGFloat phase=i/17.0;CGPoint center=CGPointMake(12+phase*168,80+sin(phase*8)*20);rs_glow(c,cs,center,48+sin(phase*5)*10,tint,.10);}CGContextSaveGState(c);CGContextSetBlendMode(c,kCGBlendModeDestinationIn);CGContextTranslateCTM(c,96,80);CGContextScaleCTM(c,1.2,1);NSArray *maskColors=@[(id)UIColor.whiteColor.CGColor,(id)UIColor.whiteColor.CGColor,(id)UIColor.clearColor.CGColor];CGFloat maskStops[]={0,.35,1};CGGradientRef mask=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)maskColors,maskStops);CGContextDrawRadialGradient(c,mask,CGPointZero,0,CGPointZero,80,kCGGradientDrawsBeforeStartLocation|kCGGradientDrawsAfterEndLocation);CGGradientRelease(mask);CGContextRestoreGState(c);CGColorSpaceRelease(cs);}];[cache setObject:im forKey:accent cost:192*160*4];return im;
 }
 @interface RSRoyalAtmosphere : UIView
 - (void)rs_sync;
@@ -401,12 +401,12 @@ static UIImage *rs_weather_mist38(UIColor *accent){
         UIImage *im=rs_weather_mist38(accent);
         for(int corner=0;corner<4;corner++)for(int puff=0;puff<(low?1:2);puff++){
             CGFloat cw=MIN(w*.58,245),ch=MIN(fullH*.24,205);CALayer *cloud=[CALayer layer];cloud.name=@"RS38Fog";cloud.contents=(__bridge id)im.CGImage;cloud.contentsScale=im.scale;cloud.bounds=CGRectMake(0,0,cw,ch);
-            CGFloat x=(corner&1)?w-cw*.48:cw*.48,y=(corner&2)?fullH-ch*.38:ch*.38;cloud.position=CGPointMake(x+(puff?9:-8),y);cloud.opacity=reduced?.26:(puff?.26:.40);[self.layer addSublayer:cloud];
+            CGFloat x=(corner&1)?w-cw*.48:cw*.48,y=(corner&2)?fullH-ch*.38:ch*.38;cloud.position=CGPointMake(x+(puff?9:-8),y);cloud.opacity=reduced?.26:(puff?.34:.52);[self.layer addSublayer:cloud];
             if(!reduced){
-                CABasicAnimation *drift=[CABasicAnimation animationWithKeyPath:@"position"];drift.fromValue=[NSValue valueWithCGPoint:cloud.position];drift.toValue=[NSValue valueWithCGPoint:CGPointMake(x+((corner&1)?-18:18),y+((corner&2)?-13:13))];
+                CABasicAnimation *drift=[CABasicAnimation animationWithKeyPath:@"position"];drift.fromValue=[NSValue valueWithCGPoint:cloud.position];drift.toValue=[NSValue valueWithCGPoint:CGPointMake(x+((corner&1)?-38:38),y+((corner&2)?-26:26))];
                 CABasicAnimation *breathe=[CABasicAnimation animationWithKeyPath:@"transform.scale"];breathe.fromValue=@.92;breathe.toValue=@1.18;
                 CABasicAnimation *fade=[CABasicAnimation animationWithKeyPath:@"opacity"];fade.fromValue=@(cloud.opacity*.75);fade.toValue=@(cloud.opacity*1.12);
-                CFTimeInterval duration=(low?23:16)+corner*1.7+puff*3;drift.duration=duration;breathe.duration=duration;fade.duration=duration;CAAnimationGroup *flow=[CAAnimationGroup animation];flow.animations=@[drift,breathe,fade];flow.duration=duration;flow.autoreverses=YES;flow.repeatCount=HUGE_VALF;flow.timeOffset=corner*2+puff*7;flow.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[cloud addAnimation:flow forKey:@"RS38MistDrift"];
+                CFTimeInterval duration=(low?17:10)+corner*1.7+puff*3;drift.duration=duration;breathe.duration=duration;fade.duration=duration;CAAnimationGroup *flow=[CAAnimationGroup animation];flow.animations=@[drift,breathe,fade];flow.duration=duration;flow.autoreverses=YES;flow.repeatCount=HUGE_VALF;flow.timeOffset=corner*2+puff*7;flow.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];[cloud addAnimation:flow forKey:@"RS38MistDrift"];
             }
         }
     }
@@ -466,7 +466,7 @@ static void rs_attach_atmosphere(UIView *host) {
 static UIView *rs_hero(NSString *device,UIColor *accent,void (^settings)(void),void (^news)(void)) {
     NSString *model=[[device componentsSeparatedByString:@" ("]firstObject]?:UIDevice.currentDevice.model;
     UIView *banner=rs37_banner(@"RANDY MOD RS",[NSString stringWithFormat:@"%@ · iOS %@",model,UIDevice.currentDevice.systemVersion]);
-    UIButton *updates=rs_card(@"Novedades",nil,@"bell",accent,NO,news),*gear=rs_card(@"Ajustes",nil,@"gearshape",accent,NO,settings);
+    UIButton *updates=rs_card(rs40_translate(@"Novedades",@"News"),nil,@"bell",accent,NO,news),*gear=rs_card(rs40_translate(@"Ajustes",@"Settings"),nil,@"gearshape",accent,NO,settings);
     UIStackView *actions=rs_stack(@[updates,gear],NO,8);actions.distribution=UIStackViewDistributionFillEqually;[actions.heightAnchor constraintEqualToConstant:42].active=YES;
     return rs_stack(@[banner,actions],YES,9);
 }

@@ -36,6 +36,7 @@ RS37_FN UIImageView *rs37_icon(NSString *name,CGFloat size,UIColor *color){UIIma
 @interface RSRoyalPanel37 : UIView
 @property(nonatomic,strong) UIColor *edgeTone;
 @property(nonatomic) BOOL followsAccent;
+@property(nonatomic) BOOL exclusiveGold;
 @end
 @implementation RSRoyalPanel37
 - (instancetype)initWithFrame:(CGRect)frame{if((self=[super initWithFrame:frame])){self.backgroundColor=UIColor.clearColor;self.opaque=NO;self.contentMode=UIViewContentModeRedraw;self.edgeTone=rs37_rgb(0x49D7FF);self.followsAccent=YES;[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(rs_accent38:) name:@"RS38AccentChanged" object:nil];}return self;}
@@ -46,7 +47,7 @@ RS37_FN UIImageView *rs37_icon(NSString *name,CGFloat size,UIColor *color){UIIma
     (void)rect;CGFloat w=self.bounds.size.width,h=self.bounds.size.height;if(w<12||h<12)return;
     CGContextRef c=UIGraphicsGetCurrentContext();UIBezierPath *p=[UIBezierPath bezierPath];CGFloat cut=MIN(18,h*.22);
     [p moveToPoint:CGPointMake(cut,2)];[p addLineToPoint:CGPointMake(w-cut,2)];[p addLineToPoint:CGPointMake(w-2,cut)];[p addLineToPoint:CGPointMake(w-2,h-cut)];[p addLineToPoint:CGPointMake(w-cut,h-2)];[p addLineToPoint:CGPointMake(cut,h-2)];[p addLineToPoint:CGPointMake(2,h-cut)];[p addLineToPoint:CGPointMake(2,cut)];[p closePath];
-    CGContextSaveGState(c);[p addClip];CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();NSArray *colors=@[(id)rs37_rgb(0x123A53).CGColor,(id)rs37_rgb(0x031527).CGColor,(id)rs37_rgb(0x061C30).CGColor];CGFloat stops[]={0,.28,1};CGGradientRef g=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)colors,stops);CGContextDrawLinearGradient(c,g,CGPointZero,CGPointMake(w,h),0);CGGradientRelease(g);CGColorSpaceRelease(cs);
+    CGContextSaveGState(c);[p addClip];CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();NSArray *colors=self.exclusiveGold?@[(id)rs37_rgb(0x504023).CGColor,(id)rs37_rgb(0x101E2C).CGColor,(id)rs37_rgb(0x282216).CGColor]:@[(id)rs37_rgb(0x123A53).CGColor,(id)rs37_rgb(0x031527).CGColor,(id)rs37_rgb(0x061C30).CGColor];CGFloat stops[]={0,.28,1};CGGradientRef g=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)colors,stops);CGContextDrawLinearGradient(c,g,CGPointZero,CGPointMake(w,h),0);CGGradientRelease(g);CGColorSpaceRelease(cs);
     CGContextSetFillColorWithColor(c,[UIColor.whiteColor colorWithAlphaComponent:.035].CGColor);CGContextMoveToPoint(c,0,0);CGContextAddLineToPoint(c,w*.70,0);CGContextAddLineToPoint(c,w*.30,h*.42);CGContextAddLineToPoint(c,0,h*.32);CGContextClosePath(c);CGContextFillPath(c);CGContextRestoreGState(c);
     CGContextSetShadowWithColor(c,CGSizeZero,4,[rim colorWithAlphaComponent:.6].CGColor);[rim setStroke];p.lineWidth=2.2;[p stroke];CGContextSetShadowWithColor(c,CGSizeZero,0,NULL);
     [rs37_rgb(0xE8B953) setStroke];p.lineWidth=.8;[p stroke];
@@ -66,13 +67,13 @@ RS37_FN UIView *rs37_row(NSString *label,NSString *value,NSString *symbol){UILab
 // Full original dragon composition, centered and large enough to keep the
 // crown, face and RS mark legible. Live captions sit below the artwork.
 RS37_FN UIView *rs37_banner(NSString *title,NSString *subtitle){
-    UIImageView *dragon=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];dragon.contentMode=UIViewContentModeScaleAspectFit;dragon.layer.cornerRadius=15;dragon.clipsToBounds=YES;dragon.layer.borderWidth=1;dragon.layer.borderColor=[rs38_metal(rs38_accent())colorWithAlphaComponent:.7].CGColor;
+    UIImageView *dragon=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];dragon.contentMode=UIViewContentModeScaleAspectFit;dragon.layer.cornerRadius=15;dragon.clipsToBounds=YES;dragon.layer.borderWidth=1.4;dragon.layer.borderColor=[rs38_metal(rs38_accent())colorWithAlphaComponent:.7].CGColor;
     CGFloat ratio=dragon.image.size.width>0?dragon.image.size.height/dragon.image.size.width:1;
     [dragon.heightAnchor constraintEqualToAnchor:dragon.widthAnchor multiplier:ratio].active=YES;
-    UILabel *brand=rs37_text(@"ROYAL CRYSTAL  •  RS",10,rs37_rgb(0x93E6FF));brand.textAlignment=NSTextAlignmentCenter;
+    UILabel *brand=rs37_text(@"ROYAL CRYSTAL  •  RS",10,rs37_rgb(0x93E6FF));brand.textAlignment=NSTextAlignmentCenter;brand.attributedText=[[NSAttributedString alloc]initWithString:brand.text attributes:@{NSKernAttributeName:@1.6}];
     UILabel *name=rs37_text(title,25,rs37_rgb(0xFFE0A0));name.font=[UIFont fontWithName:@"Georgia-Bold" size:25]?:name.font;name.textAlignment=NSTextAlignmentCenter;name.adjustsFontSizeToFitWidth=YES;name.minimumScaleFactor=.7;
     UILabel *desc=rs37_text(subtitle,11,rs37_rgb(0xBEDAEA));desc.textAlignment=NSTextAlignmentCenter;
-    return rs37_panel(@[dragon,brand,name,desc],rs38_accent());
+    return rs37_panel(@[dragon,brand,name,rs37_badge(desc.text,@"iphone",rs37_rgb(0xB9DEEE))],rs38_accent());
 }
 RS37_FN UIView *rs39_page_heading(NSString *title,NSString *symbol){
     UILabel *name=rs37_text(title,23,rs37_rgb(0xFFE0A0));name.font=[UIFont fontWithName:@"Georgia-Bold" size:23]?:name.font;
@@ -112,8 +113,25 @@ RS37_FN NSString *rs40_clean_name(NSString *raw){
     value=[value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     __block NSUInteger count=0,end=0;[value enumerateSubstringsInRange:NSMakeRange(0,value.length) options:NSStringEnumerationByComposedCharacterSequences usingBlock:^(NSString *part,NSRange range,NSRange enclosing,BOOL *stop){(void)part;(void)enclosing;if(count++>=24){*stop=YES;return;}end=NSMaxRange(range);}];return [value substringToIndex:end];
 }
-RS37_FN NSString *rs40_role(NSString *role){if([role isEqualToString:@"owner"])return @"OWNER";if([role isEqualToString:@"admin"])return @"ADMIN";if([role isEqualToString:@"vip"])return @"VIP";return rs40_translate(@"Estándar",@"Standard");}
+RS37_FN NSString *rs40_role(NSString *role){if([role isEqualToString:@"owner"])return @"OWNER";if([role isEqualToString:@"admin"])return @"ADMIN";if([role isEqualToString:@"vip"])return @"VIP";return rs40_translate(@"Básica",@"Basic");}
 RS37_FN UIView *rs40_role_tile(NSString *kind,BOOL active,NSString *detail){UIColor *tone=active?rs37_rgb(0x65F4BE):rs37_rgb(0x84ACC6);return rs37_panel(@[rs37_stack(@[rs37_icon([kind isEqualToString:@"VIP"]?@"crown.fill":@"lock.shield.fill",20,tone),rs37_text([@"KEY " stringByAppendingString:kind],14,rs37_rgb(0xFFE0A0))],NO,8),rs37_text(detail,12,tone)],tone);}
+// Shared profile layout: the spacer absorbs the free width, never the name.
+RS37_FN UIStackView *rs42_verified_name(UILabel *name,UIImageView *seal){
+    [name setContentHuggingPriority:UILayoutPriorityDefaultHigh forAxis:UILayoutConstraintAxisHorizontal];
+    UIView *space=[UIView new];[space setContentHuggingPriority:1 forAxis:UILayoutConstraintAxisHorizontal];[space setContentCompressionResistancePriority:1 forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView *row=rs37_stack(@[name,seal,space],NO,6);row.alignment=UIStackViewAlignmentCenter;return row;
+}
+RS37_FN UIView *rs42_gold_panel(NSArray<UIView *> *views){RSRoyalPanel37 *panel=(RSRoyalPanel37 *)rs37_panel(views,rs37_rgb(0xF9CE72));panel.followsAccent=NO;panel.exclusiveGold=YES;return panel;}
+RS37_FN UIView *rs42_key_tier(NSString *code,BOOL active){
+    BOOL basic=[code isEqualToString:@"member"],vip=[code isEqualToString:@"vip"];
+    UIColor *tone=vip?rs37_rgb(0xF9CE72):basic?rs38_accent():rs37_rgb(0xA2D9F5);
+    NSString *title=basic?rs40_translate(@"KEY BÁSICA",@"BASIC KEY"):vip?@"KEY VIP":@"KEY ADMIN";
+    UIImageView *icon=rs37_icon(basic?@"key.fill":vip?@"crown.fill":@"lock.shield.fill",21,tone);
+    UILabel *label=rs37_text(title,11,rs37_rgb(0xFFE0A0));label.textAlignment=NSTextAlignmentCenter;
+    UILabel *state=rs37_text(active?rs40_translate(@"✓ Asignada",@"✓ Assigned"):rs40_translate(@"No asignada",@"Not assigned"),10,active?rs37_rgb(0x65F4BE):rs37_rgb(0x9AB7CB));state.textAlignment=NSTextAlignmentCenter;
+    UIStackView *symbol=rs37_stack(@[icon],YES,0);symbol.alignment=UIStackViewAlignmentCenter;
+    return vip?rs42_gold_panel(@[symbol,label,state]):rs37_panel(@[symbol,label,state],tone);
+}
 @interface RSRoyalToast37 : RSRoyalPanel37
 @end
 @implementation RSRoyalToast37

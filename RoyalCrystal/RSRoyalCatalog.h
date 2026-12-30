@@ -231,15 +231,31 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     header.frame = CGRectMake(0,0,width,height);
     self.tableView.tableHeaderView = header;
 }
+// Every server-linked activation is authorized again; restoration always remains available.
+- (void)applyToggle:(BOOL)active patch:(WQPatchItem *)patch password:(NSString *)password sender:(UISwitch *)sender {
+    if(!active){[super applyToggle:NO patch:patch password:password sender:sender];return;}
+    NSDictionary *mapping=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"RSRemotePatchMapV1"]?:@{};
+    NSString *remote=nil;for(NSString *key in mapping)if([mapping[key] isEqualToString:patch.packageID]){remote=key;break;}
+    if(!remote.length){[super applyToggle:active patch:patch password:password sender:sender];return;}
+    sender.enabled=NO;__weak typeof(self) weakSelf=self;
+    rs_cloud_json([NSString stringWithFormat:@"/v1/catalog/%@/access",remote],YES,^(NSDictionary *response){
+        typeof(self) me=weakSelf;if(!me)return;sender.enabled=YES;
+        if(![response[@"ok"] boolValue]){[sender setOn:NO animated:YES];[me alert:rs_tr(@"Acceso no autorizado",@"Access not authorized") msg:rs_tr(@"Comprueba tu conexión y tu licencia. Los exclusivos requieren key VIP o Admin.",@"Check your connection and license. Exclusive patches require a VIP or Admin key.")];return;}
+        [me rs_applyAuthorized:patch password:password sender:sender];
+    });
+}
+- (void)rs_applyAuthorized:(WQPatchItem *)patch password:(NSString *)password sender:(UISwitch *)sender {[super applyToggle:YES patch:patch password:password sender:sender];}
 - (UIView *)rs_serverPatchCard:(NSDictionary *)item {
     NSString *name=[item[@"name"] isKindOfClass:NSString.class]?item[@"name"]:@"RS";
     NSString *description=[item[@"description"] isKindOfClass:NSString.class]?item[@"description"]:@"";
     NSString *category=[item[@"category"] isKindOfClass:NSString.class]?item[@"category"]:@"";
     NSString *identifier=[item[@"id"] isKindOfClass:NSString.class]?item[@"id"]:@"";
-    UIImageView *art=rs_logo_view(56);
+    BOOL gold=[item[@"access_tier"] isEqualToString:@"vip"],locked=gold&&(!rs42_exclusive_access()||[item[@"locked"] boolValue]);
+    UIColor *tone=gold?rs_gold():rs_hex(0x49C5FF);
+    UIImageView *art=rs_logo_view(68);art.layer.borderWidth=1.6;art.layer.borderColor=tone.CGColor;
     if([[NSUUID alloc]initWithUUIDString:identifier])rs_cloud_art(identifier,art,nil);
-    UILabel *label=rs_multiline(name,16,UIColor.whiteColor);
-    label.font=[UIFont systemFontOfSize:16 weight:UIFontWeightBold];
+    UILabel *label=rs_multiline(name,18,gold?rs_gold():UIColor.whiteColor);
+    label.font=gold?([UIFont fontWithName:@"Georgia-Bold" size:18]?:[UIFont boldSystemFontOfSize:18]):[UIFont systemFontOfSize:18 weight:UIFontWeightBold];
     UILabel *meta=rs_multiline(category,11,rs_hex(0x79D8FF));
     UILabel *details=rs_multiline(description.length?rs41_content_text(description):rs_tr(@"Publicado por RS",@"Published by RS"),12,rs_hex(0xC3DEED));
     details.numberOfLines=3;
@@ -254,9 +270,9 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         if(packageID.length&&[candidate.packageID isEqualToString:packageID]){installed=candidate;break;}
     }
     UISwitch *toggle=[[UISwitch alloc]init];
-    toggle.onTintColor=rs_hex(0x33C5FF);
+    toggle.onTintColor=tone;
     toggle.on=installed.isApplied;
-    toggle.enabled=installed!=nil;
+    toggle.enabled=installed!=nil&&(!locked||installed.isApplied);
     toggle.accessibilityLabel=rs_tr(@"Activar o restaurar parche del servidor",@"Activate or restore server patch");
     toggle.tag=0x52535436;toggle.accessibilityIdentifier=identifier;
     __weak typeof(self) weakSelf=self;
@@ -288,9 +304,13 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UIButton *save=rs_action(installed?rs_tr(@"Volver a importar",@"Import again"):rs_tr(@"Descargar e importar",@"Download and import"),
         [NSString stringWithFormat:@"%.2f MB",[item[@"byte_size"] doubleValue]/1048576],
         @"arrow.down.circle.fill",rs_hex(0x49C5FF),^{[weakSelf rs_downloadServerPatch:item message:message toggle:weakToggle status:weakStatus];});
-    return rs_login_glass(@[heading,save,switchRow,message]);
+    save.enabled=!locked;save.alpha=locked?.65:1;
+    UIView *badge=rs37_badge(gold?rs_tr(@"EXCLUSIVO ORO · VIP / ADMIN",@"GOLD EXCLUSIVE · VIP / ADMIN"):rs_tr(@"BIBLIOTECA NORMAL",@"STANDARD LIBRARY"),gold?@"crown.fill":@"square.stack.3d.up",tone);
+    UILabel *access=rs_multiline(locked?rs_tr(@"Requiere una key VIP o Admin vigente.",@"An active VIP or Admin key is required."):gold?rs_tr(@"Acceso exclusivo disponible para tu licencia.",@"Exclusive access is available for your license."):@"",11,tone);access.hidden=!access.text.length;
+    return gold?rs42_gold_panel(@[badge,heading,access,save,switchRow,message]):rs_panel(@[badge,heading,save,switchRow,message],tone);
 }
 - (void)rs_downloadServerPatch:(NSDictionary *)item message:(UILabel *)message toggle:(UISwitch *)toggle status:(UILabel *)status {
+    if([item[@"access_tier"] isEqualToString:@"vip"]&&(!rs42_exclusive_access()||[item[@"locked"] boolValue])){message.hidden=NO;message.text=rs_tr(@"Requiere una key VIP o Admin vigente.",@"An active VIP or Admin key is required.");return;}
     NSString *token=rs_secure_get(@"session"),*identifier=item[@"id"],*sha=item[@"sha256"];
     if(!rs_license_active()||!token.length||![[NSUUID alloc]initWithUUIDString:identifier]||![sha isKindOfClass:NSString.class]||sha.length!=64)return;
     if([message.text isEqualToString:rs_tr(@"Descargando…",@"Downloading…")])return;
@@ -386,8 +406,8 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         }
         me->_rsCloudByName=[byName copy];
         me->_rsCloudByID=[byID copy];
-        NSMutableSet *represented=[NSMutableSet new];
-        if(response)for(NSUInteger i=0;i<MIN(filtered.count,(NSUInteger)25);i++){NSString *remote=filtered[i][@"id"];if([remote isKindOfClass:NSString.class]&&remote.length)[represented addObject:remote];}
+        NSMutableSet *represented=[NSMutableSet new];NSMutableDictionary *counts=[NSMutableDictionary new];
+        if(response)for(NSDictionary *entry in filtered){NSString *tier=[entry[@"access_tier"] isEqualToString:@"vip"]?@"vip":@"basic";NSUInteger count=[counts[tier] unsignedIntegerValue];if(count<25){[represented addObject:entry[@"id"]];counts[tier]=@(count+1);}}
         me->_rsRenderedRemoteIDs=[represented copy];
         if(me->_rsServerPatches){
             for(UIView *view in [me->_rsServerPatches.arrangedSubviews copy]){
@@ -400,14 +420,16 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             }else if(!items.count){
                 [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Aún no hay parches publicados para esta edición.",@"No patches published for this edition yet."),13,rs_hex(0xC0DBEB))];
             }else{
-                NSUInteger displayCount=MIN(filtered.count,25);
-                for(NSUInteger i=0;i<displayCount;i++){
-                    id entry=filtered[i];
-                    if([entry isKindOfClass:NSDictionary.class])[me->_rsServerPatches addArrangedSubview:[me rs_serverPatchCard:(NSDictionary *)entry]];
+                NSUInteger displayed=0;
+                for(NSString *tier in @[@"basic",@"vip"]){
+                    BOOL gold=[tier isEqualToString:@"vip"];NSMutableArray *section=[NSMutableArray new];
+                    for(NSDictionary *entry in filtered)if([entry[@"access_tier"] isEqualToString:@"vip"]==gold)[section addObject:entry];
+                    if(gold){[me->_rsServerPatches addArrangedSubview:rs42_gold_panel(@[rs37_section(rs_tr(@"EXCLUSIVOS ORO",@"GOLD EXCLUSIVES"),@"crown.fill"),rs_multiline(rs_tr(@"Colección reservada para key VIP y Admin.",@"A collection reserved for VIP and Admin keys."),12,rs_gold())])];}
+                    else if(section.count)[me->_rsServerPatches addArrangedSubview:rs37_section(rs_tr(@"PARCHES NORMALES",@"STANDARD PATCHES"),@"square.stack.3d.up")];
+                    for(NSUInteger i=0;i<MIN(section.count,(NSUInteger)25);i++){[me->_rsServerPatches addArrangedSubview:[me rs_serverPatchCard:section[i]]];displayed++;}
+                    if(gold&&!section.count)[me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Próximamente: nuevas publicaciones exclusivas.",@"Coming soon: new exclusive releases."),12,rs_gold())];
                 }
-                if(items.count>displayCount){
-                    [me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Hay más parches publicados. Consulta la web para ver el resto.",@"More patches are available on the website."),12,rs_hex(0x99DFFF))];
-                }
+                if(filtered.count>displayed)[me->_rsServerPatches addArrangedSubview:rs_multiline(rs_tr(@"Hay más parches publicados. Consulta la web para ver el resto.",@"More patches are available on the website."),12,rs_hex(0x99DFFF))];
             }
             [me.view setNeedsLayout];
         }
@@ -520,7 +542,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
             UILabel *label=(UILabel *)view;
             label.text=installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Importa para activar",@"Import before activating");
             label.textColor=installed.isApplied?rs_hex(0x60F4BD):rs_hex(0xB9E9FF);
-        }else if([view isKindOfClass:UISwitch.class]){UISwitch *toggle=(UISwitch *)view;toggle.on=installed.isApplied;toggle.enabled=installed!=nil;}
+        }else if([view isKindOfClass:UISwitch.class]){UISwitch *toggle=(UISwitch *)view;toggle.on=installed.isApplied;BOOL locked=[_rsCloudByID[view.accessibilityIdentifier][@"access_tier"] isEqualToString:@"vip"]&&!rs42_exclusive_access();toggle.enabled=installed!=nil&&(!locked||installed.isApplied);}
     }
     for(UIView *child in view.subviews)[self rs_syncServerStatus:child patches:patches];
 }
