@@ -110,6 +110,7 @@ for locale in (kit/'locales40').glob('*.lproj'):
 main.write_text(m);styling.write_text(d);build.write_text(b);info.write_bytes(plistlib.dumps(p,sort_keys=False))
 shutil.copy2(kit/'RSRoyalUI.h',root/'RSRoyalUI.h')
 shutil.copy2(kit/'RSRoyalScreens.h',root/'RSRoyalScreens.h')
+shutil.copy2(kit/'RSRoyalSession44.h',root/'RSRoyalSession44.h')
 shutil.copy2(kit/'RSRoyalCatalog.h',root/'RSRoyalCatalog.h')
 for art in ('RSRoyalHero.jpg','RSRoyalSubBG.jpg','RSRoyalWallpaper.jpg','RSRoyalGlass.jpg','RSRoyalIconSource.jpg','RSImperialWallpaper.jpg','RSImperialGem.jpg'):
     shutil.copy2(kit/art,root/art)

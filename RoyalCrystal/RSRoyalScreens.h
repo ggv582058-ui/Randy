@@ -1,5 +1,6 @@
 /* Independent RS profile, license and edition-selector UI. Original file tools are untouched. */
 #import <Security/Security.h>
+#import "RSRoyalSession44.h"
 #import <PhotosUI/PhotosUI.h>
 #import <objc/runtime.h>
 #import <ImageIO/ImageIO.h>
@@ -126,6 +127,7 @@ static NSString *rs_owner_name=nil;
 static NSString *rs_license_role=nil;
 static NSMutableArray *rs_license_waiters;
 static NSString *rs_redeem_feedback;
+static NSString *rs_session_warning;
 static BOOL rs_redeem_ok;
 static BOOL rs_license_active(void){
     NSTimeInterval now=NSDate.date.timeIntervalSince1970;
@@ -234,6 +236,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
             rs_license_busy=NO;
             BOOL valid=!error&&code==200&&[json[@"active"] respondsToSelector:@selector(boolValue)]&&[json[@"active"] boolValue]&&[json[@"expires_at"] isKindOfClass:NSNumber.class]&&[json[@"expires_at"] doubleValue]>NSDate.date.timeIntervalSince1970;
             if(valid){
+                rs_session_warning=nil;
                 NSString *newToken=[json[@"token"] isKindOfClass:NSString.class]?json[@"token"]:nil;
                 if(activate&&!redeem&&(!newToken.length||!rs_secure_set(@"session",newToken))){
                     rs_license_verified=NO;rs_license_expiry=0;rs_license_status=rs_tr(@"No se pudo guardar la sesión.",@"Could not save session.");
@@ -244,11 +247,12 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
                 // Preserve the existing session on invalid/rejected keys. The
                 // server separately verifies the current license on resume.
                 if(!error&&code==401){rs_license_verified=NO;rs_license_expiry=0;rs_license_session_expiry=0;rs_license_status=rs_license_error(problem);(void)rs_secure_set(@"session",nil);(void)rs_secure_set(@"sessionDeadline",nil);}
-            }else if(!activate&&hadValidSession&&(error||code==429||code>=500)&&rs_license_active()){
+            }else if(rs44_keep_session(hadValidSession,rs_license_active(),activate,error!=nil,(int)code)){
                 // A connection failure is not a revocation. Keep only the already
                 // validated deadline; server-side operations still require a live check.
-                rs_license_status=rs_tr(@"Servidor no disponible. Reintenta.",@"Server unavailable. Try again.");
+                rs_session_warning=rs_tr(@"Servidor no disponible. Reintenta.",@"Server unavailable. Try again.");
             }else{
+                rs_session_warning=nil;
                 rs_license_verified=NO;
                 rs_license_expiry=0;rs_license_session_expiry=0;
                 if(!error&&(code==401||code==403)&&!activate){(void)rs_secure_set(@"session",nil);(void)rs_secure_set(@"sessionDeadline",nil);}
@@ -708,6 +712,7 @@ static UIButton *rs_notice_button(UIViewController *host){
     UILabel *_renewal;
     UIView *_ownerBadge;
     UILabel *_redeemMessage;
+    UILabel *_connectionMessage;
     UITextField *_field;
     UIButton *_submit;
 }
@@ -732,6 +737,7 @@ static UIButton *rs_notice_button(UIViewController *host){
     UILabel *hint=rs_multiline(rs_tr(@"Los días disponibles de otra key se suman una sola vez. Conserva tu key actual para volver a iniciar sesión.",@"Remaining time from another key is added once. Keep your current key to sign in again."),13,rs_hex(0xA5BBD0));
     _redeemMessage=rs_multiline(@"",14,rs_gold());_redeemMessage.hidden=YES;
     [self.body addArrangedSubview:rs_login_glass(@[_field,keyTools,_submit,hint,_redeemMessage])];
+    _connectionMessage=rs_multiline(@"",13,rs_gold());_connectionMessage.hidden=YES;[self.body addArrangedSubview:_connectionMessage];
     [self.body addArrangedSubview:rs_action(rs_tr(@"Actualizar estado",@"Refresh status"),rs_tr(@"Consultar al servidor",@"Check with server"),@"arrow.clockwise",accent,^{[weakSelf rs_refresh];})];
     [self.body addArrangedSubview:rs_action(rs_tr(@"Cambiar key / cerrar sesión",@"Change key / sign out"),rs_tr(@"No elimina tu licencia",@"Does not delete your license"),@"rectangle.portrait.and.arrow.right",accent,^{
         typeof(self) me=weakSelf;if(!me||rs_license_busy)return;
@@ -744,6 +750,7 @@ static UIButton *rs_notice_button(UIViewController *host){
 }
 - (void)viewDidAppear:(BOOL)animated{[super viewDidAppear:animated];[self rs_refresh];}
 - (void)rs_draw {
+    _connectionMessage.text=rs_session_warning;_connectionMessage.hidden=!rs_session_warning.length;
     _days.text=rs_license_days();_status.text=rs_license_summary();_submit.enabled=!rs_license_busy&&!rs_is_owner()&&rs_license_active()&&_field.text.length>0&&_field.text.length<=64;_renewal.text=rs_next_login();_ownerBadge.hidden=!rs_is_owner();
     if(rs_license_verified&&rs_license_expiry<4102444800.0){
         NSDateFormatter *formatter=[NSDateFormatter new];formatter.locale=rs40_locale();formatter.dateStyle=NSDateFormatterMediumStyle;formatter.timeStyle=NSDateFormatterShortStyle;

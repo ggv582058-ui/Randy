@@ -88,6 +88,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Check session failure recovery policy
+        run: |
+          xcrun clang -Wall -Wextra -Werror RoyalCrystal/RSRoyalSession44Test.c -o /tmp/rs44-session-check
+          /tmp/rs44-session-check
       - name: Check exact Core Graphics sprite mask at three resolutions
         run: |
           xcrun clang -Wall -Wextra -Werror -framework CoreGraphics RoyalCrystal/RSRoyalFeather40Test.c -o /tmp/rs40-alpha-check
