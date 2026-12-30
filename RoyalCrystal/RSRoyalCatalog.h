@@ -252,14 +252,16 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     NSString *identifier=[item[@"id"] isKindOfClass:NSString.class]?item[@"id"]:@"";
     BOOL gold=[item[@"access_tier"] isEqualToString:@"vip"],locked=gold&&(!rs42_exclusive_access()||[item[@"locked"] boolValue]);
     UIColor *tone=gold?rs_gold():rs_hex(0x49C5FF);
-    UIImageView *art=rs_logo_view(68);art.layer.borderWidth=1.6;art.layer.borderColor=tone.CGColor;
-    if([[NSUUID alloc]initWithUUIDString:identifier])rs_cloud_art(identifier,art,nil);
+    UIImageView *art=rs_logo_view(gold?96:72);art.contentMode=UIViewContentModeScaleAspectFit;art.backgroundColor=rs_hex(0x031323);art.layer.cornerRadius=20;art.layer.borderWidth=1.6;art.layer.borderColor=tone.CGColor;
+    UILabel *caption=rs_multiline(@"",12,gold?rs_gold():rs_hex(0xA4D6E7));caption.hidden=YES;
+    __weak typeof(self) artHost=self;
+    if([[NSUUID alloc]initWithUUIDString:identifier])rs43_cloud_art(identifier,art,caption,^{[artHost.view setNeedsLayout];});
     UILabel *label=rs_multiline(name,18,gold?rs_gold():UIColor.whiteColor);
     label.font=gold?([UIFont fontWithName:@"Georgia-Bold" size:18]?:[UIFont boldSystemFontOfSize:18]):[UIFont systemFontOfSize:18 weight:UIFontWeightBold];
     UILabel *meta=rs_multiline(category,11,rs_hex(0x79D8FF));
     UILabel *details=rs_multiline(description.length?rs41_content_text(description):rs_tr(@"Publicado por RS",@"Published by RS"),12,rs_hex(0xC3DEED));
     details.numberOfLines=3;
-    UIStackView *copy=rs_stack(@[label,meta,details],YES,4);
+    UIStackView *copy=rs_stack(@[label,meta,details,caption],YES,5);
     UIStackView *heading=rs_stack(@[art,copy],NO,10);
     heading.alignment=UIStackViewAlignmentCenter;
     UILabel *message=rs_multiline(@"",12,rs_hex(0x97E1FF));message.hidden=YES;
@@ -298,14 +300,14 @@ static NSData *rs_photo_thumbnail(NSURL *url){
     UILabel *switchTitle=rs_multiline(switchText,12,installed&&installed.isApplied?rs_hex(0x54D4FF):rs_hex(0xB9E9FF));
     switchTitle.tag=0x52535336;switchTitle.accessibilityIdentifier=identifier;
     switchTitle.font=[UIFont systemFontOfSize:13 weight:UIFontWeightHeavy];
-    UIStackView *switchRow=rs_stack(@[switchTitle,toggle],NO,8);switchRow.layoutMarginsRelativeArrangement=YES;switchRow.layoutMargins=UIEdgeInsetsMake(10,9,10,9);switchRow.backgroundColor=[rs_hex(0x36BCD9)colorWithAlphaComponent:.08];switchRow.layer.cornerRadius=11;switchRow.layer.borderWidth=.8;switchRow.layer.borderColor=[rs_hex(0x65DDF5)colorWithAlphaComponent:.4].CGColor;
+    UIStackView *switchRow=rs_stack(@[switchTitle,toggle],NO,8);switchRow.layoutMarginsRelativeArrangement=YES;switchRow.layoutMargins=UIEdgeInsetsMake(10,9,10,9);switchRow.backgroundColor=[tone colorWithAlphaComponent:.10];switchRow.layer.cornerRadius=11;switchRow.layer.borderWidth=.8;switchRow.layer.borderColor=[tone colorWithAlphaComponent:.5].CGColor;
     switchRow.alignment=UIStackViewAlignmentCenter;
     __weak UILabel *weakStatus=switchTitle;
-    UIButton *save=rs_action(installed?rs_tr(@"Volver a importar",@"Import again"):rs_tr(@"Descargar e importar",@"Download and import"),
-        [NSString stringWithFormat:@"%.2f MB",[item[@"byte_size"] doubleValue]/1048576],
-        @"arrow.down.circle.fill",rs_hex(0x49C5FF),^{[weakSelf rs_downloadServerPatch:item message:message toggle:weakToggle status:weakStatus];});
+    NSString *buttonTitle=locked?rs_tr(@"Reservado para VIP / Admin",@"Reserved for VIP / Admin"):gold?rs_tr(@"Obtener exclusivo Oro",@"Get Gold exclusive"):installed?rs_tr(@"Volver a importar",@"Import again"):rs_tr(@"Descargar e importar",@"Download and import");
+    UIButton *save=rs_card(buttonTitle,[NSString stringWithFormat:@"%.2f MB · %@",[item[@"byte_size"] doubleValue]/1048576,gold?rs_tr(@"COLECCIÓN ORO",@"GOLD COLLECTION"):rs_tr(@"BIBLIOTECA NORMAL",@"STANDARD LIBRARY")],gold?@"crown.fill":@"arrow.down.circle.fill",tone,gold,^{[weakSelf rs_downloadServerPatch:item message:message toggle:weakToggle status:weakStatus];});
+    [save.heightAnchor constraintEqualToConstant:80].active=YES;
     save.enabled=!locked;save.alpha=locked?.65:1;
-    UIView *badge=rs37_badge(gold?rs_tr(@"EXCLUSIVO ORO · VIP / ADMIN",@"GOLD EXCLUSIVE · VIP / ADMIN"):rs_tr(@"BIBLIOTECA NORMAL",@"STANDARD LIBRARY"),gold?@"crown.fill":@"square.stack.3d.up",tone);
+    UIView *badge=rs37_badge(gold?rs_tr(@"RS GOLD VAULT · EXCLUSIVO",@"RS GOLD VAULT · EXCLUSIVE"):rs_tr(@"BIBLIOTECA NORMAL",@"STANDARD LIBRARY"),gold?@"crown.fill":@"square.stack.3d.up",tone);
     UILabel *access=rs_multiline(locked?rs_tr(@"Requiere una key VIP o Admin vigente.",@"An active VIP or Admin key is required."):gold?rs_tr(@"Acceso exclusivo disponible para tu licencia.",@"Exclusive access is available for your license."):@"",11,tone);access.hidden=!access.text.length;
     return gold?rs42_gold_panel(@[badge,heading,access,save,switchRow,message]):rs_panel(@[badge,heading,save,switchRow,message],tone);
 }
@@ -541,7 +543,7 @@ static NSData *rs_photo_thumbnail(NSURL *url){
         if([view isKindOfClass:UILabel.class]){
             UILabel *label=(UILabel *)view;
             label.text=installed?(installed.isApplied?rs_tr(@"✓ RS MOD ACTIVADO",@"✓ RS MOD ACTIVATED"):rs_tr(@"RS MOD DESACTIVADO",@"RS MOD DEACTIVATED")):rs_tr(@"Importa para activar",@"Import before activating");
-            label.textColor=installed.isApplied?rs_hex(0x60F4BD):rs_hex(0xB9E9FF);
+            label.textColor=installed.isApplied?rs_hex(0x60F4BD):[_rsCloudByID[view.accessibilityIdentifier][@"access_tier"] isEqualToString:@"vip"]?rs_gold():rs_hex(0xB9E9FF);
         }else if([view isKindOfClass:UISwitch.class]){UISwitch *toggle=(UISwitch *)view;toggle.on=installed.isApplied;BOOL locked=[_rsCloudByID[view.accessibilityIdentifier][@"access_tier"] isEqualToString:@"vip"]&&!rs42_exclusive_access();toggle.enabled=installed!=nil&&(!locked||installed.isApplied);}
     }
     for(UIView *child in view.subviews)[self rs_syncServerStatus:child patches:patches];

@@ -23,11 +23,15 @@
     UIButton *announcement=rs_card(rs_tr(@"Novedades RS",@"RS News"),rs_tr(@"Abre Novedades",@"Open News"),@"megaphone.fill",accent,YES,^{rs_open_news(weakSelf);});
     NSLayoutConstraint *announcementHeight=[announcement.heightAnchor constraintEqualToConstant:60];announcementHeight.priority=999;announcementHeight.active=YES;[items addObject:announcement];
     [items addObject:hero];
+    if(rs42_exclusive_access()){
+        UIButton *membership=rs_card(rs_tr(@"MI ESPACIO EXCLUSIVO",@"MY EXCLUSIVE SPACE"),[NSString stringWithFormat:@"%@ · %@",rs40_username(),rs40_role_title()],@"crown.fill",rs_gold(),YES,^{[weakSelf rs_openProfile];});
+        [membership.heightAnchor constraintEqualToConstant:76].active=YES;[items addObject:membership];
+    }
     if(rs_is_owner())[items addObject:rs_owner_badge()];
     UILabel *modState=rs_label(rs_mod_state(),13,UIFontWeightHeavy);modState.textAlignment=NSTextAlignmentCenter;modState.textColor=rs_mod_active()?rs_hex(0x60F4BD):rs_hex(0xA4CDE5);[items addObject:rs_panel(@[modState],accent)];
 
     UIButton *patch=rs_card(rs_tr(@"Parches",@"Patches"),rs_tr(@"Elegir edición",@"Choose your edition"),@"square.stack.3d.up.fill",accent,YES,^{[weakSelf rs_openEditions];});
-    [patch.heightAnchor constraintEqualToConstant:70].active=YES; [items addObject:patch];
+    [patch.heightAnchor constraintEqualToConstant:78].active=YES; [items addObject:patch];
 
     UIButton *license=rs_card(rs_tr(@"Mi licencia",@"My license"),rs_license_active()?rs_license_summary():rs_tr(@"Ver estado",@"View status"),@"key.fill",accent,NO,^{[weakSelf rs_openLicense];});
     UIButton *versions=rs_card(rs_tr(@"Versiones iOS",@"iOS version"),[NSString stringWithFormat:@"iOS %@",UIDevice.currentDevice.systemVersion],@"iphone",accent,NO,^{[weakSelf rs_openDevice];});
@@ -171,16 +175,14 @@
     __weak typeof(self) weakSelf=self;UIColor *accent=dm_accent_color();
     RSRoyalScreen *profile=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Perfil",@"Profile")];(void)profile.view;
     [profile.body addArrangedSubview:rs_reference_header(rs_tr(@"Perfil",@"Profile"))];
-    UIImageView *logo=rs_logo_view(78);UIImage *avatar=[UIImage imageWithContentsOfFile:rs41_avatar_path()];if(avatar){logo.image=avatar;logo.contentMode=UIViewContentModeScaleAspectFill;logo.clipsToBounds=YES;}else logo.image=[UIImage imageNamed:@"RSRoyalIconSource.jpg"];
+    UIImageView *logo=rs_logo_view(rs42_exclusive_access()?96:84);UIImage *avatar=[UIImage imageWithContentsOfFile:rs41_avatar_path()];if(avatar){logo.image=avatar;logo.contentMode=UIViewContentModeScaleAspectFill;logo.clipsToBounds=YES;}else logo.image=[UIImage imageNamed:@"RSRoyalIconSource.jpg"];
     UILabel *name=rs_imperial_title(rs40_username(),23);
     UIImageView *verified=rs37_icon(@"checkmark.seal.fill",20,rs_hex(0x35CFFF));verified.hidden=!rs_license_active();verified.isAccessibilityElement=YES;verified.accessibilityLabel=rs_tr(@"Licencia verificada por RS",@"License verified by RS");
-    UIStackView *nameRow=rs42_verified_name(name,verified);
-    UILabel *role=rs_multiline(rs40_role_title(),12,rs_hex(0x75E6FF));
-    UIStackView *identity=rs_stack(@[logo,rs_stack(@[rs_multiline(rs_tr(@"USUARIO",@"USER"),9,rs_hex(0x9DDCF5)),nameRow,role],YES,5)],NO,12);identity.alignment=UIStackViewAlignmentCenter;
     __weak RSRoyalScreen *weakProfile=profile;
     UIButton *editName=rs_action(rs_tr(@"Personalizar nombre",@"Customize name"),rs_tr(@"Elige el nombre que quieras mostrar",@"Choose the name you want to display"),@"pencil",accent,^{rs40_edit_username(weakProfile,^{name.text=rs40_username();});});
     UIButton *photo=rs_action(rs_tr(@"Elegir foto",@"Choose photo"),rs_tr(@"Cuenta y preferencias",@"Account and preferences"),@"camera.fill",accent,^{rs41_choose_avatar(weakProfile,logo);});
-    [profile.body addArrangedSubview:rs_login_glass(@[identity,rs_stack(@[editName,photo],YES,9),rs_owner_badge()])];
+    RSRoyalMember43 *membership=rs43_membership_card(logo,name,verified,rs_license_active()?rs_license_role:@"member",@[rs_stack(@[editName,photo],YES,11)]);
+    [profile.body addArrangedSubview:membership];
     BOOL vip=rs_license_active()&&[rs_license_role isEqualToString:@"vip"];
     BOOL admin=rs_license_active()&&([rs_license_role isEqualToString:@"admin"]||rs_is_owner());
     BOOL basic=rs_license_active()&&!vip&&!admin;
@@ -196,14 +198,15 @@
     [profile.body addArrangedSubview:rs37_section(rs_tr(@"INFORMACIÓN DEL DISPOSITIVO",@"DEVICE INFORMATION"),@"cpu")];
     NSString *model=[[wq_device_line() componentsSeparatedByString:@" ("]firstObject]?:UIDevice.currentDevice.model;
     NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
-    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R42")];
+    [profile.body addArrangedSubview:rs37_device_panel(model,UIDevice.currentDevice.systemVersion,identifier,@"RS MOD · R43")];
     UIButton *details=rs_action(rs_tr(@"Ver licencia",@"View license"),rs_tr(@"Estado y vencimiento",@"Status and expiration"),@"key.fill",accent,^{[weakSelf rs_openLicense];});
     UIButton *redeem=rs_action(rs_tr(@"Canjear key",@"Redeem key"),rs_tr(@"Renovar licencia RS",@"Renew RS license"),@"qrcode",accent,^{[weakSelf rs_openLicense];});
     UIStackView *actions=rs_stack(@[details,redeem],NO,9);actions.distribution=UIStackViewDistributionFillEqually;[profile.body addArrangedSubview:actions];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas / Languages",@"Languages / Idiomas"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Información iOS",@"iOS information"),[@"iOS " stringByAppendingString:UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    profile.onAppear=^{name.text=rs40_username();role.text=rs40_role_title();verified.hidden=!rs_license_active();days.text=rs40_days_title();status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
+    void (^updateProfile)(void)=^{membership.rankCode=rs_license_active()?rs_license_role:@"member";name.text=rs40_username();verified.hidden=!rs_license_active();days.text=rs40_days_title();status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
+    profile.onAppear=^{updateProfile();rs_license_request(nil,updateProfile);};
     [self.navigationController pushViewController:profile animated:YES];
 }
 - (void)rs_installChrome

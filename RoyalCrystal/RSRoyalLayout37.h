@@ -118,7 +118,7 @@ RS37_FN UIView *rs40_role_tile(NSString *kind,BOOL active,NSString *detail){UICo
 // Shared profile layout: the spacer absorbs the free width, never the name.
 RS37_FN UIStackView *rs42_verified_name(UILabel *name,UIImageView *seal){
     [name setContentHuggingPriority:UILayoutPriorityDefaultHigh forAxis:UILayoutConstraintAxisHorizontal];
-    UIView *space=[UIView new];[space setContentHuggingPriority:1 forAxis:UILayoutConstraintAxisHorizontal];[space setContentCompressionResistancePriority:1 forAxis:UILayoutConstraintAxisHorizontal];
+    UIView *space=[UIView new];[space.heightAnchor constraintEqualToConstant:1].active=YES;[space setContentHuggingPriority:1 forAxis:UILayoutConstraintAxisHorizontal];[space setContentCompressionResistancePriority:1 forAxis:UILayoutConstraintAxisHorizontal];
     UIStackView *row=rs37_stack(@[name,seal,space],NO,6);row.alignment=UIStackViewAlignmentCenter;return row;
 }
 RS37_FN UIView *rs42_gold_panel(NSArray<UIView *> *views){RSRoyalPanel37 *panel=(RSRoyalPanel37 *)rs37_panel(views,rs37_rgb(0xF9CE72));panel.followsAccent=NO;panel.exclusiveGold=YES;return panel;}
@@ -132,6 +132,46 @@ RS37_FN UIView *rs42_key_tier(NSString *code,BOOL active){
     UIStackView *symbol=rs37_stack(@[icon],YES,0);symbol.alignment=UIStackViewAlignmentCenter;
     return vip?rs42_gold_panel(@[symbol,label,state]):rs37_panel(@[symbol,label,state],tone);
 }
+// Membership decoration reads the existing server-verified rank; it grants no permissions.
+@interface RSRoyalMember43 : RSRoyalPanel37
+@property(nonatomic,copy) NSString *rankCode;
+@property(nonatomic,strong) UILabel *rankTitle;
+@property(nonatomic,strong) UILabel *membershipDetail;
+@end
+@implementation RSRoyalMember43
+- (void)setRankCode:(NSString *)rankCode{
+    _rankCode=[rankCode copy];BOOL vip=[rankCode isEqualToString:@"vip"],admin=[rankCode isEqualToString:@"admin"],owner=[rankCode isEqualToString:@"owner"];
+    self.exclusiveGold=vip||owner;self.followsAccent=!(vip||admin||owner);self.edgeTone=admin?rs37_rgb(0xA7E7FF):rs37_rgb(0xFFCF6D);
+    self.rankTitle.text=owner?@"OWNER · ROYAL CRYSTAL":admin?@"ADMIN · ROYAL ELITE":vip?@"VIP · ROYAL COLLECTION":@"ROYAL CRYSTAL";
+    self.membershipDetail.text=vip||admin||owner?rs40_translate(@"Tu membresía incluye acceso a la colección Oro",@"Your membership includes access to the Gold collection"):rs40_translate(@"Tu espacio personal en Royal Crystal",@"Your personal space in Royal Crystal");
+    [self setNeedsDisplay];
+}
+- (void)drawRect:(CGRect)rect{
+    [super drawRect:rect];CGContextRef c=UIGraphicsGetCurrentContext();CGFloat w=self.bounds.size.width,h=self.bounds.size.height;
+    UIColor *tone=[self.rankCode isEqualToString:@"admin"]?rs37_rgb(0xA7E7FF):rs37_rgb(0xFFD270);
+    CGContextSaveGState(c);CGContextSetStrokeColorWithColor(c,[tone colorWithAlphaComponent:.11].CGColor);CGContextSetLineWidth(c,.6);
+    for(int i=0;i<5;i++){CGFloat x=w-24-i*9;CGContextMoveToPoint(c,x,20);CGContextAddLineToPoint(c,x-48,h*.35);CGContextStrokePath(c);}
+    CGContextSetFillColorWithColor(c,[tone colorWithAlphaComponent:.75].CGColor);
+    for(int i=0;i<3;i++){CGFloat x=w-34-i*10,y=h-18;CGContextMoveToPoint(c,x,y-2);CGContextAddLineToPoint(c,x+2,y);CGContextAddLineToPoint(c,x,y+2);CGContextAddLineToPoint(c,x-2,y);CGContextClosePath(c);CGContextFillPath(c);}
+    CGContextRestoreGState(c);
+}
+@end
+RS37_FN RSRoyalMember43 *rs43_membership_card(UIImageView *photo,UILabel *name,UIImageView *verified,NSString *rank,NSArray<UIView *> *actions){
+    RSRoyalMember43 *card=[RSRoyalMember43 new];
+    UILabel *brand=rs37_text(@"RS · ROYAL MEMBERSHIP",9,rs37_rgb(0x9DDFFF));brand.attributedText=[[NSAttributedString alloc]initWithString:brand.text attributes:@{NSKernAttributeName:@1.4}];
+    card.rankTitle=rs37_text(@"",11,rs37_rgb(0xFFDC91));card.rankTitle.font=[UIFont systemFontOfSize:11 weight:UIFontWeightHeavy];
+    card.membershipDetail=rs37_text(@"",11,rs37_rgb(0xBAD8E6));
+    photo.layer.cornerRadius=24;photo.layer.borderWidth=2;photo.layer.borderColor=rs37_rgb(0xFFCF6D).CGColor;
+    UIView *portrait=[UIView new];portrait.layer.shadowColor=rs37_rgb(0xFFC65C).CGColor;portrait.layer.shadowOpacity=.35;portrait.layer.shadowRadius=9;portrait.layer.shadowOffset=CGSizeZero;
+    photo.translatesAutoresizingMaskIntoConstraints=NO;[portrait addSubview:photo];[NSLayoutConstraint activateConstraints:@[[photo.leadingAnchor constraintEqualToAnchor:portrait.leadingAnchor],[photo.trailingAnchor constraintEqualToAnchor:portrait.trailingAnchor],[photo.topAnchor constraintEqualToAnchor:portrait.topAnchor],[photo.bottomAnchor constraintEqualToAnchor:portrait.bottomAnchor]]];
+    UIStackView *copy=rs37_stack(@[brand,rs42_verified_name(name,verified),card.rankTitle],YES,7);
+    UIStackView *identity=rs37_stack(@[portrait,copy],NO,14);identity.alignment=UIStackViewAlignmentCenter;
+    NSMutableArray *parts=[NSMutableArray arrayWithObjects:identity,card.membershipDetail,nil];[parts addObjectsFromArray:actions];
+    UIStackView *body=rs37_stack(parts,YES,14);body.translatesAutoresizingMaskIntoConstraints=NO;[card addSubview:body];
+    [NSLayoutConstraint activateConstraints:@[[body.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],[body.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18],[body.topAnchor constraintEqualToAnchor:card.topAnchor constant:20],[body.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-22]]];
+    card.rankCode=rank;return card;
+}
+
 @interface RSRoyalToast37 : RSRoyalPanel37
 @end
 @implementation RSRoyalToast37
