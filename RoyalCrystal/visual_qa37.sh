@@ -4,7 +4,9 @@ cd "$(dirname "$0")"
 QA_APP="$RUNNER_TEMP/RoyalVisualQA.app"
 mkdir -p "$QA_APP" ../visual-qa
 SDK_QA=$(xcrun --sdk iphonesimulator --show-sdk-path)
-xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -Wall -Wextra -Werror -Wno-unused-function -target x86_64-apple-ios17.0-simulator -isysroot "$SDK_QA" -framework UIKit -framework Foundation -framework QuartzCore RSRoyalPreview37.m -o "$QA_APP/RoyalVisualQA"
+QA_ARCH=$(uname -m)
+case "$QA_ARCH" in arm64|x86_64) ;; *) echo "Unsupported simulator host: $QA_ARCH" >&2; exit 1 ;; esac
+xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -Wall -Wextra -Werror -Wno-unused-function -target "${QA_ARCH}-apple-ios17.0-simulator" -isysroot "$SDK_QA" -framework UIKit -framework Foundation -framework QuartzCore RSRoyalPreview37.m -o "$QA_APP/RoyalVisualQA"
 cp RSRoyalHero.jpg RSRoyalGlass.jpg RSRoyalSource.json "$QA_APP/"
 python3 - "$QA_APP" <<'LPROJ'
 import sys,zipfile

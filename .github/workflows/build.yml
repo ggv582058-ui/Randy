@@ -10,6 +10,8 @@ on:
     paths:
       - '.github/workflows/build.yml'
       - 'RoyalCrystal/**'
+env:
+  DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
 permissions:
   contents: read
 concurrency:
@@ -17,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - name: Check out Royal Crystal UI
@@ -65,7 +67,7 @@ jobs:
 
 
   graphics-alpha:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +82,7 @@ jobs:
 
   visual-components:
     needs: [build]
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
