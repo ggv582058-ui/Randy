@@ -466,7 +466,7 @@ static void rs_attach_atmosphere(UIView *host) {
 @end
 static UIView *rs_hero(NSString *device,UIColor *accent,void (^settings)(void),void (^news)(void)) {
     NSString *model=[[device componentsSeparatedByString:@" ("]firstObject]?:UIDevice.currentDevice.model;
-    UIView *banner=rs37_banner(@"RANDY MOD RS",[NSString stringWithFormat:@"%@ · iOS %@",model,UIDevice.currentDevice.systemVersion]);
+    UIView *banner=rs37_banner(@"SAÚL MOD RS",[NSString stringWithFormat:@"%@ · iOS %@",model,UIDevice.currentDevice.systemVersion]);
     UIButton *updates=rs_card(rs40_translate(@"Novedades",@"News"),nil,@"bell",accent,NO,news),*gear=rs_card(rs40_translate(@"Ajustes",@"Settings"),nil,@"gearshape",accent,NO,settings);
     UIStackView *actions=rs_stack(@[updates,gear],NO,8);actions.distribution=UIStackViewDistributionFillEqually;[actions.heightAnchor constraintEqualToConstant:42].active=YES;
     return rs_stack(@[banner,actions],YES,9);

@@ -1,38 +1,46 @@
-name: R44 Saul copy
+name: Saul R44 home title
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/build.yml'
-      - 'PersonalSaul/**'
+      - 'PersonalSaulTitle/**'
+      - 'RoyalCrystal/RSRoyalUI.h'
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: r44-saul-copy-${{ github.event.pull_request.number || github.ref }}
+  group: saul-title-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 env:
   DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
 jobs:
-  package-personal-copy:
+  title-only-copy:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Download the exact delivered R44 baseline
+      - name: Check out the exact original upstream revision
+        uses: actions/checkout@v4
+        with:
+          repository: kolbicz/WQFiles
+          ref: d2546bba6e904cc7adc353f39daccdc4eff18033
+          path: upstream
+          persist-credentials: false
+      - name: Download the delivered personal Saul copy
         uses: actions/download-artifact@v4
         with:
-          name: RANDY_MOD_RS_RoyalCrystal_R44_DUO_LUXE
-          run-id: 52796263593
+          name: RANDY_MOD_RS_RoyalCrystal_R44_SAUL
+          run-id: 52807871342
           github-token: ${{ github.token }}
           path: base-ipa
-      - name: Replace only embedded branding and preserve the executable
-        run: bash PersonalSaul/package.sh
-      - name: Save the Saul IPA and resource verification
+      - name: Compile the requested home title and preserve Saul resources
+        run: bash PersonalSaulTitle/build.sh
+      - name: Save the corrected personal IPA
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: RANDY_MOD_RS_RoyalCrystal_R44_SAUL
-          path: saul-output/
+          name: RANDY_MOD_RS_RoyalCrystal_R44_SAUL_TITLE
+          path: saul-title-output/
           if-no-files-found: error
           retention-days: 7
