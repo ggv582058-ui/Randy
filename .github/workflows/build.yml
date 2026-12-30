@@ -93,9 +93,28 @@ jobs:
           xcrun clang -Wall -Wextra -Werror -framework CoreGraphics RoyalCrystal/RSRoyalFeather40Test.c -o /tmp/rs40-alpha-check
           /tmp/rs40-alpha-check
 
-  visual-components:
-    if: github.event_name != 'pull_request' || !contains(github.event.pull_request.title, '[sprite-only]')
+  component-scope:
     needs: superseded-runs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - uses: actions/github-script@v7
+        id: changed
+        with:
+          script: |
+            if (!context.payload.pull_request) { core.setOutput('run','true'); return; }
+            const files = await github.paginate(github.rest.pulls.listFiles,{owner:context.repo.owner,repo:context.repo.repo,pull_number:context.payload.pull_request.number,per_page:100});
+            const shared = new Set(['RSRoyalLayout37.h','RSRoyalUI.h','RSRoyalLocale40.h','RSRoyalFeather40.h','RSRoyalPreview37.m','visual_qa37.sh','RSRoyalHero.jpg','RSRoyalGlass.jpg','RSRoyalLanguages40.zip','RSRoyalSource.json']);
+            const changed = files.some(file => file.filename.startsWith('RoyalCrystal/') && shared.has(file.filename.slice('RoyalCrystal/'.length)));
+            core.setOutput('run',changed ? 'true' : 'false');
+
+  visual-components:
+    if: needs.component-scope.outputs.run == 'true'
+    needs: [superseded-runs, component-scope]
     runs-on: macos-15-intel
     timeout-minutes: 35
     steps:

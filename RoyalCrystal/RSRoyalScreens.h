@@ -677,7 +677,7 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     [screen.body addArrangedSubview:rs39_system_card(name,version)];
     NSString *min=NSBundle.mainBundle.infoDictionary[@"MinimumOSVersion"]?:@"—";
     NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
-    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R41")];
+    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R42")];
     [screen.body addArrangedSubview:rs37_section(rs_tr(@"COMPATIBILIDAD iOS",@"iOS COMPATIBILITY"),@"shippingbox")];
     UILabel *range=rs_multiline([NSString stringWithFormat:rs_tr(@"Requisito declarado: iOS %@ o posterior",@"Declared requirement: iOS %@ or later"),min],15,rs_gold());
     NSMutableArray <UIView *> *rows=[NSMutableArray arrayWithObject:range];
