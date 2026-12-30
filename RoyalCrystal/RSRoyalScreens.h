@@ -13,7 +13,6 @@ static NSString *rs41_content_text(NSString *raw){
     NSRange range=[template rangeOfFirstMatchInString:plain options:0 range:NSMakeRange(0,plain.length)];(void)standard;if(range.location==NSNotFound)return text;
     return [plain stringByReplacingCharactersInRange:range withString:rs_tr(@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.",@"Standard module active. Files are updated and organized to keep your library current.")];
 }
-static BOOL rs42_exclusive_access(void){return rs_license_active()&&([rs_license_role isEqualToString:@"vip"]||[rs_license_role isEqualToString:@"admin"]||rs_is_owner());}
 static BOOL rs_mod_active(void) {
     for(WQPatchItem *item in [[WQPatchManager sharedManager] allPatches])if(item.isApplied)return YES;
     return NO;
@@ -153,6 +152,7 @@ static NSString *rs_next_login(void){
     return [NSString stringWithFormat:rs_tr(@"Volver a ingresar key: %@",@"Re-enter key: %@"),[f stringFromDate:[NSDate dateWithTimeIntervalSince1970:rs_license_session_expiry]]];
 }
 static BOOL rs_is_owner(void){return rs_license_active()&&rs_owner_verified&&rs_owner_name.length;}
+static BOOL rs42_exclusive_access(void){return rs_license_active()&&([rs_license_role isEqualToString:@"vip"]||[rs_license_role isEqualToString:@"admin"]||rs_is_owner());}
 static UIView *rs_owner_badge(void){
     UIView *v=[UIView new];v.backgroundColor=rs_hex(0x0C415F);v.layer.cornerRadius=11;v.layer.borderWidth=.8;v.layer.borderColor=rs_hex(0x4BD6FF).CGColor;
     UIImageView *badge=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"checkmark.seal.fill"]];badge.tintColor=rs_hex(0x58D8FF);badge.contentMode=UIViewContentModeScaleAspectFit;[badge.widthAnchor constraintEqualToConstant:20].active=YES;
