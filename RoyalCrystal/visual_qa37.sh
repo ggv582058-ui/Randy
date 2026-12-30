@@ -38,9 +38,9 @@ for QA_SIZE in large compact; do
   for QA_MODE in home ios profile storm-gold storm-off scroll; do
     QA_DATA=$(xcrun simctl get_app_container "$QA_DEVICE" com.randy.RoyalVisualQA data)
     rm -f "$QA_DATA/Documents/layout-QA.json"
-    xcrun simctl launch --console "$QA_DEVICE" com.randy.RoyalVisualQA "$QA_MODE" > "../visual-qa/R40_${QA_SIZE}_${QA_MODE}.log" 2>&1 &
+    xcrun simctl launch --terminate-running-process --console "$QA_DEVICE" com.randy.RoyalVisualQA "$QA_MODE" > "../visual-qa/R40_${QA_SIZE}_${QA_MODE}.log" 2>&1 &
     QA_CONSOLE_PID=$!
-    for QA_WAIT in $(seq 1 30); do
+    for QA_WAIT in $(seq 1 180); do
       if [ -f "$QA_DATA/Documents/layout-QA.json" ]; then break; fi
       sleep 1
     done

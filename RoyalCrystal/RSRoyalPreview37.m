@@ -27,12 +27,15 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
     [body addArrangedSubview:[mode isEqualToString:@"home"]?rs37_banner(@"RANDY MOD RS",@"iPhone 16 Pro Max · iOS 27.0"):rs39_page_heading(ios?@"Información iOS":@"Perfil",@"crown.fill")];
     if(ios)[body addArrangedSubview:rs39_system_card(@"iPhone 16 Pro Max",@"27.0")];
     [body addArrangedSubview:rs37_panel(@[rs37_text(@"RANDY MOD RS",22,rs37_rgb(0xFFE0A0)),rs37_badge(@"Licencia activa",@"checkmark.circle.fill",rs37_rgb(0x59F3B5))],nil)];
+    UILabel *checkName=nil;UIImageView *checkSeal=nil;
     if([mode isEqualToString:@"profile"]){
         UILabel *user=rs37_text(@"Randy ✨",23,rs37_rgb(0xFFE0A0));
-        [body addArrangedSubview:rs37_panel(@[rs37_stack(@[user,rs37_icon(@"checkmark.seal.fill",20,rs37_rgb(0x35CFFF))],NO,7),rs37_text(@"Personalizar nombre",13,rs37_rgb(0x90E8FF))],nil)];
-        UIStackView *roles=rs37_stack(@[rs40_role_tile(@"VIP",YES,@"Asignada a tu licencia"),rs40_role_tile(@"ADMIN",NO,@"No asignada")],NO,9);roles.distribution=UIStackViewDistributionFillEqually;[body addArrangedSubview:roles];
+        checkName=user;checkSeal=rs37_icon(@"checkmark.seal.fill",20,rs37_rgb(0x35CFFF));
+        [body addArrangedSubview:rs37_panel(@[rs42_verified_name(user,checkSeal),rs37_text(@"Personalizar nombre",13,rs37_rgb(0x90E8FF))],nil)];
+        UIStackView *roles=rs37_stack(@[rs42_key_tier(@"member",NO),rs42_key_tier(@"vip",YES),rs42_key_tier(@"admin",NO)],NO,9);roles.distribution=UIStackViewDistributionFillEqually;[body addArrangedSubview:roles];
         [body addArrangedSubview:rs37_panel(@[rs37_text(@"Copiar mi key",14,rs37_rgb(0xFFE0A0)),rs37_text(@"•••• •••• 1234",13,rs37_rgb(0x90E8FF))],nil)];
     }
+    if([mode isEqualToString:@"profile"])[body addArrangedSubview:rs42_gold_panel(@[rs37_section(@"EXCLUSIVOS ORO",@"crown.fill"),rs37_text(@"Colección VIP / Admin",16,rs37_rgb(0xFFE0A0))])];
     if(!ios){
         NSDateFormatter *date=[NSDateFormatter new];date.locale=rs40_locale();date.dateStyle=NSDateFormatterMediumStyle;date.timeStyle=NSDateFormatterShortStyle;
         NSString *example=[date stringFromDate:[NSDate dateWithTimeIntervalSince1970:1800568260]];
@@ -59,7 +62,8 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
         while(queue.count){UIView *view=queue.lastObject;[queue removeLastObject];[queue addObjectsFromArray:view.subviews];if([view isKindOfClass:UILabel.class]&&!view.hidden){UILabel *l=(UILabel *)view;CGRect r=[view convertRect:view.bounds toView:me.view];labels++;if(r.size.width<1||CGRectGetMinX(r)<-1||CGRectGetMaxX(r)>me.view.bounds.size.width+1||view.hasAmbiguousLayout)[bad addObject:l.text?:@"label"];}}
         RSRoyalAtmosphere *fx=(RSRoyalAtmosphere *)[me.view viewWithTag:0x52535758];
         CALayer *first=fx.layer.sublayers.firstObject;[fx rs_sync];BOOL catalanLookupOK=![mode isEqualToString:@"profile"]||![rs40_translate(@"Tu nombre de usuario",@"Your username") isEqualToString:@"Your username"];
-        BOOL profileRules=[rs40_clean_name(@"  Randy\n ") isEqualToString:@"Randy"]&&[rs40_clean_name(@"123456789012345678901234567890") isEqualToString:@"123456789012345678901234"]&&[rs40_role(@"admin") isEqualToString:@"ADMIN"]&&![rs40_role(@"standard") isEqualToString:@"ADMIN"]&&![rs40_role(@"vip") isEqualToString:@"ADMIN"];
+        BOOL adjacent=!checkName||(fabs(CGRectGetMinX(checkSeal.frame)-CGRectGetMaxX(checkName.frame)-6)<.6);
+        BOOL profileRules=adjacent&&[rs40_clean_name(@"  Randy\n ") isEqualToString:@"Randy"]&&[rs40_clean_name(@"123456789012345678901234567890") isEqualToString:@"123456789012345678901234"]&&[rs40_role(@"admin") isEqualToString:@"ADMIN"]&&![rs40_role(@"standard") isEqualToString:@"ADMIN"]&&![rs40_role(@"vip") isEqualToString:@"ADMIN"];
         BOOL stable=first==fx.layer.sublayers.firstObject;
         [fx rs_environment:[NSNotification notificationWithName:UIApplicationDidEnterBackgroundNotification object:nil]];BOOL cleared=fx.layer.sublayers.count==0;
         [fx rs_environment:[NSNotification notificationWithName:UIApplicationWillEnterForegroundNotification object:nil]];
