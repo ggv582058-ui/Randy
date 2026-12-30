@@ -68,16 +68,16 @@ static UIImage *rs_crystal_surface(UIColor *accent, BOOL featured, NSInteger var
     UIImage *image=[renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx){
         CGContextRef c=ctx.CGContext; CGFloat w=size.width,h=size.height;
         CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
-        UIColor *ice=rs_hex(0x90EFFF);UIColor *gold=rs_gold();
+        UIColor *ice=rs44_pair(accent);UIColor *gold=rs_gold();
         // Keep wide panels sapphire blue while making interactive controls
         // respond vividly to the selected accent (including red or gold).
-        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.28:.14).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.19:.03).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.08:.02).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.28:.16).CGColor];
+        NSArray *colors=@[(id)rs_blend(rs_hex(0x154C76),accent,button?.42:.18).CGColor,(id)rs_blend(rs_hex(0x092B4B),accent,button?.18:.03).CGColor,(id)rs_blend(rs_hex(0x061A31),accent,button?.08:.02).CGColor,(id)rs_blend(rs_hex(0x124A72),accent,button?.30:.16).CGColor];
         CGFloat stops[]={0,.18,.69,1};CGGradientRef grad=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,stops);
-        CGContextDrawLinearGradient(c,grad,CGPointZero,CGPointMake(0,h),0);CGGradientRelease(grad);
+        CGContextDrawLinearGradient(c,grad,CGPointZero,CGPointMake(w,h),0);CGGradientRelease(grad);
         UIImage *photo=[UIImage imageNamed:@"RSRoyalGlass.jpg"];
         [photo drawInRect:(CGRect){CGPointZero,size} blendMode:kCGBlendModeScreen alpha:swatch?.72:(button?.10:.12)];
         rs_glow(c,space,CGPointMake(w*.02,h*.12),w*.57,accent,button?.48:.47);
-        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,accent,button?.48:.48);
+        rs_glow(c,space,CGPointMake(w*.96,h*.97),w*.49,ice,button?.46:.48);
         rs_glow(c,space,CGPointMake(w*.50,h*.98),w*.29,ice,bevel?.75:.34);
         if (!swatch) {
             rs_glow(c,space,CGPointMake(w*.06,h*.03),w*.22,gold,.38);
@@ -181,11 +181,12 @@ static UIView *rs_panel(NSArray<UIView *> *views, UIColor *accent) {
 
 @interface RSRoyalMetalButton38 : UIButton
 @property(nonatomic) BOOL featuredMetal;
+@property(nonatomic) BOOL fixedSurface;
 @end
 @implementation RSRoyalMetalButton38
 - (instancetype)initWithFrame:(CGRect)frame{if((self=[super initWithFrame:frame]))[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(rs_palette38:) name:@"RS38AccentChanged" object:nil];return self;}
 - (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
-- (void)rs_palette38:(NSNotification *)note{(void)note;UIButtonConfiguration *cfg=self.configuration;if(!cfg)return;UIBackgroundConfiguration *bg=cfg.background;bg.strokeColor=rs38_metal(rs38_accent());bg.image=rs_crystal_surface(rs38_accent(),self.featuredMetal,self.featuredMetal?3:1);cfg.background=bg;self.configuration=cfg;}
+- (void)rs_palette38:(NSNotification *)note{(void)note;if(self.fixedSurface)return;UIButtonConfiguration *cfg=self.configuration;if(!cfg)return;UIBackgroundConfiguration *bg=cfg.background;bg.strokeColor=rs38_metal(rs38_accent());bg.image=rs_crystal_surface(rs38_accent(),self.featuredMetal,self.featuredMetal?3:1);cfg.background=bg;self.configuration=cfg;}
 @end
 static UIButton *rs_card(NSString *title, NSString *subtitle, NSString *symbol, UIColor *accent, BOOL featured, void (^action)(void)) {
     UIButtonConfiguration *cfg = [UIButtonConfiguration plainButtonConfiguration];
@@ -334,7 +335,7 @@ static UIImage *rs_weather_lightning(NSInteger side,UIColor *accent){
 static UIImage *rs_weather_mist38(UIColor *accent){
     static NSCache<UIColor *,UIImage *> *cache;static dispatch_once_t once;dispatch_once(&once,^{cache=[NSCache new];cache.countLimit=12;cache.totalCostLimit=3*1024*1024;});UIImage *cached=[cache objectForKey:accent];if(cached)return cached;
     UIGraphicsImageRendererFormat *fmt=[UIGraphicsImageRendererFormat defaultFormat];fmt.scale=1;fmt.opaque=NO;UIGraphicsImageRenderer *r=[[UIGraphicsImageRenderer alloc]initWithSize:CGSizeMake(192,160) format:fmt];
-    UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){CGContextRef c=ctx.CGContext;CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();UIColor *tint=rs_blend(rs_hex(0xB8DDEB),accent,.10);for(int i=0;i<18;i++){CGFloat phase=i/17.0;CGPoint center=CGPointMake(12+phase*168,80+sin(phase*8)*20);rs_glow(c,cs,center,48+sin(phase*5)*10,tint,.10);}CGContextSaveGState(c);CGContextSetBlendMode(c,kCGBlendModeDestinationIn);CGContextTranslateCTM(c,96,80);CGContextScaleCTM(c,1.2,1);NSArray *maskColors=@[(id)UIColor.whiteColor.CGColor,(id)UIColor.whiteColor.CGColor,(id)UIColor.clearColor.CGColor];CGFloat maskStops[]={0,.35,1};CGGradientRef mask=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)maskColors,maskStops);CGContextDrawRadialGradient(c,mask,CGPointZero,0,CGPointZero,80,kCGGradientDrawsBeforeStartLocation|kCGGradientDrawsAfterEndLocation);CGGradientRelease(mask);CGContextRestoreGState(c);CGColorSpaceRelease(cs);}];[cache setObject:im forKey:accent cost:192*160*4];return im;
+    UIImage *im=[r imageWithActions:^(UIGraphicsImageRendererContext *ctx){CGContextRef c=ctx.CGContext;CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();UIColor *tint=rs_blend(rs_hex(0xB8DDEB),accent,.10);for(int i=0;i<18;i++){CGFloat phase=i/17.0;CGPoint center=CGPointMake(12+phase*168,80+sin(phase*8)*20);rs_glow(c,cs,center,48+sin(phase*5)*10,tint,.15);}CGContextSaveGState(c);CGContextSetBlendMode(c,kCGBlendModeDestinationIn);CGContextTranslateCTM(c,96,80);CGContextScaleCTM(c,1.2,1);NSArray *maskColors=@[(id)UIColor.whiteColor.CGColor,(id)UIColor.whiteColor.CGColor,(id)UIColor.clearColor.CGColor];CGFloat maskStops[]={0,.35,1};CGGradientRef mask=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)maskColors,maskStops);CGContextDrawRadialGradient(c,mask,CGPointZero,0,CGPointZero,80,kCGGradientDrawsBeforeStartLocation|kCGGradientDrawsAfterEndLocation);CGGradientRelease(mask);CGContextRestoreGState(c);CGColorSpaceRelease(cs);}];[cache setObject:im forKey:accent cost:192*160*4];return im;
 }
 @interface RSRoyalAtmosphere : UIView
 - (void)rs_sync;
@@ -418,8 +419,8 @@ static UIImage *rs_weather_mist38(UIColor *accent){
             if(!reduced){CAKeyframeAnimation *pulse=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];pulse.values=@[@.32,@.42,@.82,@.55,@.40,@.32];pulse.keyTimes=@[@0,@.22,@.38,@.58,@.80,@1];pulse.duration=(low?12:8.5)+i*1.7;pulse.timeOffset=i*2.1;pulse.repeatCount=HUGE_VALF;pulse.calculationMode=kCAAnimationLinear;[layer addAnimation:pulse forKey:@"RS38LightningPulse"];CABasicAnimation *drift=[CABasicAnimation animationWithKeyPath:@"transform.translation.y"];drift.fromValue=@-5;drift.toValue=@7;drift.duration=11+i;drift.autoreverses=YES;drift.repeatCount=HUGE_VALF;[layer addAnimation:drift forKey:@"RS38LightningDrift"];}
         }
     }
-    if(rain)for(NSInteger i=0;i<(low?18:42);i++)[self rs_particle:rs_weather_sprite(i%4==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
-    if(snow)for(NSInteger i=0;i<(low?9:18);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
+    if(rain)for(NSInteger i=0;i<(low?14:28);i++)[self rs_particle:rs_weather_sprite(i%4==0?3:4) index:i snow:NO reduced:reduced width:w height:h];
+    if(snow)for(NSInteger i=0;i<(low?7:12);i++)[self rs_particle:rs_weather_sprite(i%6==0?1:i%4==0?2:0) index:i snow:YES reduced:reduced width:w height:h];
     [CATransaction commit];
 }
 @end

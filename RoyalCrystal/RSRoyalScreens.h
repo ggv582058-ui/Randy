@@ -1,5 +1,6 @@
 /* Independent RS profile, license and edition-selector UI. Original file tools are untouched. */
 #import <Security/Security.h>
+#import "RSRoyalSession44.h"
 #import <PhotosUI/PhotosUI.h>
 #import <objc/runtime.h>
 #import <ImageIO/ImageIO.h>
@@ -126,6 +127,7 @@ static NSString *rs_owner_name=nil;
 static NSString *rs_license_role=nil;
 static NSMutableArray *rs_license_waiters;
 static NSString *rs_redeem_feedback;
+static NSString *rs_session_warning;
 static BOOL rs_redeem_ok;
 static BOOL rs_license_active(void){
     NSTimeInterval now=NSDate.date.timeIntervalSince1970;
@@ -210,7 +212,7 @@ static NSString *rs_license_error(NSString *code){
 }
 static void rs_license_request(NSString *key, void(^finished)(void)){
     if(rs_license_busy){if(finished){if(!rs_license_waiters)rs_license_waiters=[NSMutableArray new];[rs_license_waiters addObject:[finished copy]];}return;}
-    BOOL activate=key.length>0;NSString *token=rs_secure_get(@"session");
+    BOOL activate=key.length>0;BOOL hadValidSession=rs_license_active();NSString *token=rs_secure_get(@"session");
     BOOL redeem=activate&&token.length&&rs_license_active();
     if(activate){rs_redeem_feedback=nil;rs_redeem_ok=NO;}
     if(!activate&&!token.length){rs_license_verified=NO;rs_license_status=rs_tr(@"Sin activar",@"Not activated");if(finished)finished();return;}
@@ -234,6 +236,7 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
             rs_license_busy=NO;
             BOOL valid=!error&&code==200&&[json[@"active"] respondsToSelector:@selector(boolValue)]&&[json[@"active"] boolValue]&&[json[@"expires_at"] isKindOfClass:NSNumber.class]&&[json[@"expires_at"] doubleValue]>NSDate.date.timeIntervalSince1970;
             if(valid){
+                rs_session_warning=nil;
                 NSString *newToken=[json[@"token"] isKindOfClass:NSString.class]?json[@"token"]:nil;
                 if(activate&&!redeem&&(!newToken.length||!rs_secure_set(@"session",newToken))){
                     rs_license_verified=NO;rs_license_expiry=0;rs_license_status=rs_tr(@"No se pudo guardar la sesión.",@"Could not save session.");
@@ -244,7 +247,12 @@ static void rs_license_request(NSString *key, void(^finished)(void)){
                 // Preserve the existing session on invalid/rejected keys. The
                 // server separately verifies the current license on resume.
                 if(!error&&code==401){rs_license_verified=NO;rs_license_expiry=0;rs_license_session_expiry=0;rs_license_status=rs_license_error(problem);(void)rs_secure_set(@"session",nil);(void)rs_secure_set(@"sessionDeadline",nil);}
+            }else if(rs44_keep_session(hadValidSession,rs_license_active(),activate,error!=nil,(int)code)){
+                // A connection failure is not a revocation. Keep only the already
+                // validated deadline; server-side operations still require a live check.
+                rs_session_warning=rs_tr(@"Servidor no disponible. Reintenta.",@"Server unavailable. Try again.");
             }else{
+                rs_session_warning=nil;
                 rs_license_verified=NO;
                 rs_license_expiry=0;rs_license_session_expiry=0;
                 if(!error&&(code==401||code==403)&&!activate){(void)rs_secure_set(@"session",nil);(void)rs_secure_set(@"sessionDeadline",nil);}
@@ -335,7 +343,8 @@ static UIView *rs_reference_header(NSString *title){return rs39_page_heading(tit
 
 static UIButton *rs_imperial_gem(NSString *title,NSString *icon,void (^action)(void)){
     UIButton *b=rs_card(title,@"",icon,rs_hex(0x168DFF),YES,action);
-    UIButtonConfiguration *cfg=b.configuration;UIBackgroundConfiguration *bg=cfg.background;bg.image=[UIImage imageNamed:@"RSImperialGem.jpg"];bg.strokeWidth=0;bg.cornerRadius=12;bg.backgroundColor=rs_hex(0x031021);cfg.background=bg;cfg.contentInsets=NSDirectionalEdgeInsetsMake(9,25,9,42);b.configuration=cfg;return b;
+    UIButtonConfiguration *cfg=b.configuration;UIBackgroundConfiguration *bg=cfg.background;bg.image=[UIImage imageNamed:@"RSImperialGem.jpg"];bg.strokeWidth=0;bg.cornerRadius=12;bg.backgroundColor=rs_hex(0x031021);cfg.background=bg;cfg.contentInsets=NSDirectionalEdgeInsetsMake(9,25,9,42);b.configuration=cfg;((RSRoyalMetalButton38 *)b).fixedSurface=YES;
+    b.configurationUpdateHandler=^(UIButton *button){UIButtonConfiguration *style=button.configuration;BOOL enabled=button.enabled;style.titleTextAttributesTransformer=^NSDictionary *(NSDictionary *incoming){NSMutableDictionary *attrs=[incoming mutableCopy];attrs[NSFontAttributeName]=[UIFont fontWithName:@"Georgia-Bold" size:23]?:[UIFont boldSystemFontOfSize:23];attrs[NSForegroundColorAttributeName]=[UIColor.whiteColor colorWithAlphaComponent:enabled?1:.62];return attrs;};button.configuration=style;};return b;
 }
 static UIButton *rs_login_primary(NSString *title,void (^action)(void)){
     return rs_imperial_gem(title,@"lock.fill",action);
@@ -376,7 +385,7 @@ static NSString *rs_expiry_text(void){
 }
 /* Read-only branding and notice delivery. Requests never carry panel credentials. */
 static NSString *const rs_cloud_origin=@"https://randy-control-panel.onrender.com";
-static void rs_cloud_json(NSString *path,BOOL licensed,void(^done)(NSDictionary *result)){
+static void rs44_cloud_fetch(NSString *path,BOOL licensed,void(^done)(NSDictionary *result)){
     NSURL *url=[NSURL URLWithString:[rs_cloud_origin stringByAppendingString:path]];if(!url){done(nil);return;}
     NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
     if(licensed){NSString *token=rs_secure_get(@"session");if(!rs_license_active()||!token.length){done(nil);return;}[req setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];}
@@ -385,6 +394,21 @@ static void rs_cloud_json(NSString *path,BOOL licensed,void(^done)(NSDictionary 
         if(!error&&data.length<=3*1024*1024&&[(NSHTTPURLResponse *)response statusCode]==200){id obj=[NSJSONSerialization JSONObjectWithData:data options:0 error:nil];if([obj isKindOfClass:NSDictionary.class])out=obj;}
         dispatch_async(dispatch_get_main_queue(),^{done(out);});
     }] resume];
+}
+// Shared banners and catalog artwork reuse a short-lived public response.
+static void rs_cloud_json(NSString *path,BOOL licensed,void(^done)(NSDictionary *result)){
+    BOOL reusable=!licensed&&([path isEqualToString:@"/v1/royal-announcement?summary=1"]||[path hasPrefix:@"/v1/royal-artwork?key="]);
+    if(!reusable){rs44_cloud_fetch(path,licensed,done);return;}
+    static NSCache *cache;static NSMutableDictionary *inflight;static dispatch_once_t once;
+    dispatch_once(&once,^{cache=[NSCache new];cache.countLimit=40;cache.totalCostLimit=6*1024*1024;inflight=[NSMutableDictionary new];});
+    NSDictionary *entry=[cache objectForKey:path];
+    if([entry[@"until"]doubleValue]>NSDate.date.timeIntervalSince1970){dispatch_async(dispatch_get_main_queue(),^{done(entry[@"value"]);});return;}
+    NSMutableArray *waiters=inflight[path];if(waiters){[waiters addObject:[done copy]];return;}
+    inflight[path]=[NSMutableArray arrayWithObject:[done copy]];
+    rs44_cloud_fetch(path,NO,^(NSDictionary *result){
+        if(result){NSUInteger cost=[NSJSONSerialization dataWithJSONObject:result options:0 error:NULL].length;[cache setObject:@{@"value":result,@"until":@(NSDate.date.timeIntervalSince1970+15)} forKey:path cost:cost];}
+        NSArray *callbacks=[inflight[path]copy];[inflight removeObjectForKey:path];for(void (^callback)(NSDictionary *) in callbacks)callback(result);
+    });
 }
 static UIImage *rs_cloud_image(id value,CGFloat size){
     if(![value isKindOfClass:NSString.class]||[value length]>550000)return nil;
@@ -423,7 +447,7 @@ static NSURL *rs43_video_url(id value){if(![value isKindOfClass:NSString.class]|
 - (void)viewDidLoad{[super viewDidLoad];WKWebViewConfiguration *config=[WKWebViewConfiguration new];config.allowsInlineMediaPlayback=YES;config.mediaTypesRequiringUserActionForPlayback=WKAudiovisualMediaTypeAll;self.web=[[WKWebView alloc]initWithFrame:self.view.bounds configuration:config];self.web.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:self.web];[self.web loadRequest:[NSURLRequest requestWithURL:self.url]];}
 - (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];UIViewController *owner=self.parentViewController;if(owner.isMovingFromParentViewController||owner.isBeingDismissed||owner.navigationController.isBeingDismissed)[self.web loadHTMLString:@"" baseURL:nil];}
 @end
-static UIView *rs43_news_video(UIViewController *host,NSURL *url){
+static UIView *rs44_make_news_player(UIViewController *host,NSURL *url){
     NSString *site=url.host.lowercaseString;NSString *videoID=nil;
     if([site isEqualToString:@"youtu.be"])videoID=url.pathComponents.lastObject;
     if([@[@"youtube.com",@"www.youtube.com",@"m.youtube.com"] containsObject:site]){
@@ -436,8 +460,22 @@ static UIView *rs43_news_video(UIViewController *host,NSURL *url){
     if(web){__weak UIViewController *weakHost=host;return rs_action(rs_tr(@"Ver video del anuncio",@"Watch announcement video"),rs_tr(@"Reproducir dentro de la aplicación",@"Play inside the app"),@"play.rectangle.fill",rs_gold(),^{UIViewController *me=weakHost;if(me)[me presentViewController:[[SFSafariViewController alloc]initWithURL:url] animated:YES completion:nil];});}
     RS43InlineVideo *vc=[RS43InlineVideo new];vc.player=[AVPlayer playerWithURL:url];vc.allowsPictureInPicturePlayback=NO;vc.showsPlaybackControls=YES;[host addChildViewController:vc];UIView *box=vc.view;box.backgroundColor=rs_hex(0x031323);box.layer.cornerRadius=14;box.clipsToBounds=YES;[box.heightAnchor constraintEqualToAnchor:box.widthAnchor multiplier:9.0/16.0].active=YES;[vc didMoveToParentViewController:host];return box;
 }
+static UIView *rs43_news_video(UIViewController *host,NSURL *url){
+    UIView *stage=[UIView new];stage.backgroundColor=rs_hex(0x04192A);stage.layer.cornerRadius=18;stage.layer.borderWidth=1;stage.layer.borderColor=rs44_pair(dm_accent_color()).CGColor;stage.clipsToBounds=YES;
+    [stage.heightAnchor constraintEqualToAnchor:stage.widthAnchor multiplier:9.0/16.0].active=YES;
+    __weak UIViewController *owner=host;__weak UIView *weakStage=stage;
+    UIButton *play=rs_action(rs_tr(@"Ver video del anuncio",@"Watch announcement video"),rs_tr(@"Reproducir dentro de la aplicación",@"Play inside the app"),@"play.circle.fill",rs_gold(),^{
+        UIViewController *me=owner;UIView *box=weakStage;if(!me||!box)return;
+        for(UIView *child in [box.subviews copy])[child removeFromSuperview];
+        UIView *player=rs44_make_news_player(me,url);player.translatesAutoresizingMaskIntoConstraints=NO;[box addSubview:player];
+        [NSLayoutConstraint activateConstraints:@[[player.leadingAnchor constraintEqualToAnchor:box.leadingAnchor],[player.trailingAnchor constraintEqualToAnchor:box.trailingAnchor],[player.centerYAnchor constraintEqualToAnchor:box.centerYAnchor]]];
+    });
+    play.translatesAutoresizingMaskIntoConstraints=NO;[stage addSubview:play];[NSLayoutConstraint activateConstraints:@[[play.leadingAnchor constraintEqualToAnchor:stage.leadingAnchor constant:12],[play.trailingAnchor constraintEqualToAnchor:stage.trailingAnchor constant:-12],[play.centerYAnchor constraintEqualToAnchor:stage.centerYAnchor]]];return stage;
+}
 @interface RS43NewsController : RSRoyalScreen
 @property(nonatomic) NSUInteger requestNumber;
+@property(nonatomic) BOOL loadingNews;
+@property(nonatomic) BOOL hasNewsContent;
 - (void)reloadNews;
 - (void)dismissNews43;
 @end
@@ -447,9 +485,12 @@ static UIView *rs43_news_video(UIViewController *host,NSURL *url){
 - (void)newsForeground43:(NSNotification *)note{(void)note;if(self.isViewLoaded&&self.view.window&&self.navigationController.topViewController==self&&!self.presentedViewController)[self reloadNews];}
 - (void)dismissNews43{[self dismissViewControllerAnimated:YES completion:nil];}
 - (void)reloadNews{
+    if(self.loadingNews)return;self.loadingNews=YES;
     NSUInteger request=++self.requestNumber;__weak typeof(self) weakSelf=self;
     rs_cloud_json(@"/v1/royal-announcement",NO,^(NSDictionary *result){
-        typeof(self) me=weakSelf;if(!me||me.requestNumber!=request)return;
+        typeof(self) me=weakSelf;if(!me||me.requestNumber!=request)return;me.loadingNews=NO;
+        if(!result&&me.hasNewsContent){UIAlertController *a=[UIAlertController alertControllerWithTitle:rs_tr(@"Novedades RS",@"RS News") message:rs_tr(@"No se pudieron cargar las novedades. Inténtalo de nuevo.",@"News could not be loaded. Try again.") preferredStyle:UIAlertControllerStyleAlert];[a addAction:[UIAlertAction actionWithTitle:rs_tr(@"Cerrar",@"Close") style:UIAlertActionStyleCancel handler:nil]];if(me.view.window&&!me.presentedViewController)[me presentViewController:a animated:YES completion:nil];return;}
+        me.hasNewsContent=result!=nil;
         for(UIViewController *child in [me.childViewControllers copy]){if([child isKindOfClass:RS43InlineVideo.class])[[(RS43InlineVideo *)child player] pause];if([child isKindOfClass:RS43WebVideo.class])[((RS43WebVideo *)child).web loadHTMLString:@"" baseURL:nil];[child willMoveToParentViewController:nil];[child.view removeFromSuperview];[child removeFromParentViewController];}
         for(UIView *child in [me.body.arrangedSubviews copy]){[me.body removeArrangedSubview:child];[child removeFromSuperview];}
         [me.body addArrangedSubview:rs_reference_header(rs_tr(@"Novedades RS",@"RS News"))];
@@ -457,10 +498,10 @@ static UIView *rs43_news_video(UIViewController *host,NSURL *url){
         if(!items.count){BOOL unavailable=!result||[result[@"source_status"] isEqualToString:@"unavailable"];[me.body addArrangedSubview:rs_panel(@[rs_multiline(unavailable?rs_tr(@"No se pudieron cargar las novedades. Inténtalo de nuevo.",@"News could not be loaded. Try again."):rs_tr(@"Todavía no hay comunicados publicados.",@"No announcements have been published yet."),15,rs_hex(0xC0D9EA))],dm_accent_color())];}
         for(NSDictionary *item in items){if(![item isKindOfClass:NSDictionary.class])continue;
             NSString *title=[item[@"title"] isKindOfClass:NSString.class]?item[@"title"]:@"RS",*body=[item[@"body"] isKindOfClass:NSString.class]?item[@"body"]:@"";
-            NSMutableArray *parts=[NSMutableArray arrayWithObjects:rs37_badge(rs_tr(@"COMUNICADO OFICIAL",@"OFFICIAL ANNOUNCEMENT"),@"megaphone.fill",rs_gold()),rs_imperial_title(title,26),nil];
-            if(body.length)[parts addObject:rs_multiline(body,16,rs_hex(0xE3F0F7))];
+            NSString *dateText=@"";if([item[@"updated_at"]isKindOfClass:NSString.class]){NSISO8601DateFormatter *iso=[NSISO8601DateFormatter new];iso.formatOptions=NSISO8601DateFormatWithInternetDateTime|NSISO8601DateFormatWithFractionalSeconds;NSDate *published=[iso dateFromString:item[@"updated_at"]];if(!published){iso.formatOptions=NSISO8601DateFormatWithInternetDateTime;published=[iso dateFromString:item[@"updated_at"]];}if(published){NSDateFormatter *f=[NSDateFormatter new];f.locale=rs40_locale();f.dateStyle=NSDateFormatterMediumStyle;dateText=[f stringFromDate:published];}}
+            NSMutableArray *parts=[NSMutableArray arrayWithObject:rs44_news_heading(title,body,dateText)];
             NSArray *images=[item[@"images"] isKindOfClass:NSArray.class]?item[@"images"]:@[];
-            for(id raw in images){UIImageView *photo=[UIImageView new];photo.contentMode=UIViewContentModeScaleAspectFit;photo.backgroundColor=rs_hex(0x031323);photo.layer.cornerRadius=14;photo.clipsToBounds=YES;[photo.heightAnchor constraintEqualToAnchor:photo.widthAnchor multiplier:.8].active=YES;[parts addObject:photo];dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{UIImage *image=rs_cloud_image(raw,1100);if(image)dispatch_async(dispatch_get_main_queue(),^{photo.image=image;});});}
+            for(id raw in images){UIImageView *photo=[UIImageView new];photo.contentMode=UIViewContentModeScaleAspectFit;photo.backgroundColor=rs_hex(0x031323);photo.layer.cornerRadius=14;photo.clipsToBounds=YES;NSLayoutConstraint *ratio=[photo.heightAnchor constraintEqualToAnchor:photo.widthAnchor multiplier:.72];ratio.active=YES;[parts addObject:photo];dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{UIImage *image=rs_cloud_image(raw,1100);if(image)dispatch_async(dispatch_get_main_queue(),^{photo.image=image;ratio.active=NO;[photo.heightAnchor constraintEqualToAnchor:photo.widthAnchor multiplier:MAX(.3,MIN(2.1,image.size.height/MAX(1,image.size.width)))].active=YES;});});}
             NSURL *video=rs43_video_url(item[@"video_url"]);if(video){[parts addObject:rs37_section(rs_tr(@"VIDEO DEL ANUNCIO",@"ANNOUNCEMENT VIDEO"),@"play.rectangle.fill")];[parts addObject:rs43_news_video(me,video)];[parts addObject:rs_action(rs_tr(@"Abrir enlace del video",@"Open video link"),rs_tr(@"Otra forma de ver el tutorial",@"Another way to watch the tutorial"),@"arrow.up.right",rs_gold(),^{RS43NewsController *current=weakSelf;if(current)[current presentViewController:[[SFSafariViewController alloc]initWithURL:video] animated:YES completion:nil];})];}
             [me.body addArrangedSubview:rs42_gold_panel(parts)];
         }
@@ -671,6 +712,7 @@ static UIButton *rs_notice_button(UIViewController *host){
     UILabel *_renewal;
     UIView *_ownerBadge;
     UILabel *_redeemMessage;
+    UILabel *_connectionMessage;
     UITextField *_field;
     UIButton *_submit;
 }
@@ -685,12 +727,17 @@ static UIButton *rs_notice_button(UIViewController *host){
     _renewal=rs_multiline(@"",13,rs_hex(0x6EE5FF));_ownerBadge=rs_owner_badge();(void)caption;UIView *card=rs37_license_panel(_days,_status,_expiration,_renewal,rs_tr(@"ESTADO DE LICENCIA",@"LICENSE STATUS"));[self.body addArrangedSubview:card];[self.body addArrangedSubview:_ownerBadge];
     if(rs_license_active())[self.body addArrangedSubview:rs_clock_panel(YES)];
     UIView *redeem=rs37_section(rs_tr(@"CANJEAR CÓDIGO O KEY",@"REDEEM CODE OR KEY"),@"qrcode");[self.body addArrangedSubview:redeem];
-    _field=[UITextField new];_field.placeholder=rs_tr(@"Introduce tu código de licencia",@"Enter your license code");_field.secureTextEntry=YES;_field.autocapitalizationType=UITextAutocapitalizationTypeNone;_field.autocorrectionType=UITextAutocorrectionTypeNo;_field.textColor=UIColor.whiteColor;_field.backgroundColor=rs_hex(0x061929);_field.layer.cornerRadius=12;_field.layer.borderColor=accent.CGColor;_field.layer.borderWidth=.7;
+    _field=[UITextField new];_field.placeholder=rs_tr(@"Introduce tu código de licencia",@"Enter your license code");_field.secureTextEntry=YES;_field.accessibilityLabel=rs_tr(@"Introduce tu código de licencia",@"Enter your license code");_field.attributedPlaceholder=[[NSAttributedString alloc]initWithString:_field.accessibilityLabel attributes:@{NSForegroundColorAttributeName:rs_hex(0x9FBDD3)}];_field.autocapitalizationType=UITextAutocapitalizationTypeNone;_field.autocorrectionType=UITextAutocorrectionTypeNo;_field.textColor=UIColor.whiteColor;_field.backgroundColor=rs_hex(0x061929);_field.layer.cornerRadius=12;_field.layer.borderColor=accent.CGColor;_field.layer.borderWidth=.7;
     UIView *pad=[[UIView alloc] initWithFrame:CGRectMake(0,0,12,1)];_field.leftView=pad;_field.leftViewMode=UITextFieldViewModeAlways;[_field.heightAnchor constraintEqualToConstant:52].active=YES;
+    UIButton *paste=rs_card(rs_tr(@"Pegar key",@"Paste key"),nil,@"doc.on.clipboard",accent,NO,^{typeof(self) me=weakSelf;if(!me||rs_license_busy)return;NSString *value=UIPasteboard.generalPasteboard.string;if(value)me->_field.text=[value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];[me rs_draw];});
+    UIButton *eye=rs_card(rs_tr(@"Mostrar key",@"Show key"),nil,@"eye",accent,NO,^{typeof(self) me=weakSelf;if(!me)return;NSString *text=me->_field.text;me->_field.secureTextEntry=!me->_field.secureTextEntry;me->_field.text=text;});
+    UIStackView *keyTools=rs_stack(@[paste,eye],NO,8);keyTools.distribution=UIStackViewDistributionFillEqually;[keyTools.heightAnchor constraintEqualToConstant:44].active=YES;
+    [_field addTarget:self action:@selector(rs_draw) forControlEvents:UIControlEventEditingChanged];
     _submit=rs_action(rs_tr(@"Sumar días",@"Add days"),rs_tr(@"Conserva tu licencia actual",@"Keep your current license"),@"key.fill",dm_accent_color(),^{[weakSelf rs_redeem];});
     UILabel *hint=rs_multiline(rs_tr(@"Los días disponibles de otra key se suman una sola vez. Conserva tu key actual para volver a iniciar sesión.",@"Remaining time from another key is added once. Keep your current key to sign in again."),13,rs_hex(0xA5BBD0));
     _redeemMessage=rs_multiline(@"",14,rs_gold());_redeemMessage.hidden=YES;
-    [self.body addArrangedSubview:rs_login_glass(@[_field,_submit,hint,_redeemMessage])];
+    [self.body addArrangedSubview:rs_login_glass(@[_field,keyTools,_submit,hint,_redeemMessage])];
+    _connectionMessage=rs_multiline(@"",13,rs_gold());_connectionMessage.hidden=YES;[self.body addArrangedSubview:_connectionMessage];
     [self.body addArrangedSubview:rs_action(rs_tr(@"Actualizar estado",@"Refresh status"),rs_tr(@"Consultar al servidor",@"Check with server"),@"arrow.clockwise",accent,^{[weakSelf rs_refresh];})];
     [self.body addArrangedSubview:rs_action(rs_tr(@"Cambiar key / cerrar sesión",@"Change key / sign out"),rs_tr(@"No elimina tu licencia",@"Does not delete your license"),@"rectangle.portrait.and.arrow.right",accent,^{
         typeof(self) me=weakSelf;if(!me||rs_license_busy)return;
@@ -703,7 +750,8 @@ static UIButton *rs_notice_button(UIViewController *host){
 }
 - (void)viewDidAppear:(BOOL)animated{[super viewDidAppear:animated];[self rs_refresh];}
 - (void)rs_draw {
-    _days.text=rs_license_days();_status.text=rs_license_summary();_submit.enabled=!rs_license_busy&&!rs_is_owner();_renewal.text=rs_next_login();_ownerBadge.hidden=!rs_is_owner();
+    _connectionMessage.text=rs_session_warning;_connectionMessage.hidden=!rs_session_warning.length;
+    _days.text=rs_license_days();_status.text=rs_license_summary();_submit.enabled=!rs_license_busy&&!rs_is_owner()&&rs_license_active()&&_field.text.length>0&&_field.text.length<=64;_renewal.text=rs_next_login();_ownerBadge.hidden=!rs_is_owner();
     if(rs_license_verified&&rs_license_expiry<4102444800.0){
         NSDateFormatter *formatter=[NSDateFormatter new];formatter.locale=rs40_locale();formatter.dateStyle=NSDateFormatterMediumStyle;formatter.timeStyle=NSDateFormatterShortStyle;
         _expiration.text=[NSString stringWithFormat:rs_tr(@"Vence: %@",@"Expires: %@"),[formatter stringFromDate:[NSDate dateWithTimeIntervalSince1970:rs_license_expiry]]];
@@ -711,7 +759,7 @@ static UIButton *rs_notice_button(UIViewController *host){
 }
 - (void)rs_refresh{
     __weak typeof(self) weakSelf=self;
-    rs_license_request(nil,^{[weakSelf rs_draw];});[self rs_draw];
+    rs_license_request(nil,^{typeof(self) me=weakSelf;if(!me)return;if(rs_license_active()&&!rs_redeem_ok)me->_redeemMessage.hidden=YES;[me rs_draw];});[self rs_draw];
 }
 - (void)rs_redeem{
     if(rs_license_busy)return;

@@ -4,7 +4,9 @@ cd "$(dirname "$0")"
 QA_APP="$RUNNER_TEMP/RoyalVisualQA.app"
 mkdir -p "$QA_APP" ../visual-qa
 SDK_QA=$(xcrun --sdk iphonesimulator --show-sdk-path)
-xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -Wall -Wextra -Werror -Wno-unused-function -target x86_64-apple-ios17.0-simulator -isysroot "$SDK_QA" -framework UIKit -framework Foundation -framework QuartzCore RSRoyalPreview37.m -o "$QA_APP/RoyalVisualQA"
+QA_ARCH=$(uname -m)
+case "$QA_ARCH" in arm64|x86_64) ;; *) echo "Unsupported simulator host: $QA_ARCH" >&2; exit 1 ;; esac
+xcrun --sdk iphonesimulator clang -fobjc-arc -fmodules -Wall -Wextra -Werror -Wno-unused-function -target "${QA_ARCH}-apple-ios17.0-simulator" -isysroot "$SDK_QA" -framework UIKit -framework Foundation -framework QuartzCore RSRoyalPreview37.m -o "$QA_APP/RoyalVisualQA"
 cp RSRoyalHero.jpg RSRoyalGlass.jpg RSRoyalSource.json "$QA_APP/"
 python3 - "$QA_APP" <<'LPROJ'
 import sys,zipfile
@@ -41,7 +43,7 @@ for QA_SIZE in large compact; do
   xcrun simctl bootstatus "$QA_DEVICE" -b
   xcrun simctl status_bar "$QA_DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
   xcrun simctl install "$QA_DEVICE" "$QA_APP"
-  for QA_MODE in home ios profile profile-admin storm-gold storm-off scroll; do
+  for QA_MODE in home ios profile profile-admin news storm-gold storm-off scroll; do
     QA_DATA=$(xcrun simctl get_app_container "$QA_DEVICE" com.randy.RoyalVisualQA data)
     rm -f "$QA_DATA/Documents/layout-QA.json"
     xcrun simctl launch --terminate-running-process --console "$QA_DEVICE" com.randy.RoyalVisualQA "$QA_MODE" > "../visual-qa/R40_${QA_SIZE}_${QA_MODE}.log" 2>&1 &
