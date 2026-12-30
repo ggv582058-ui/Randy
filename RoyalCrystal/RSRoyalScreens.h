@@ -402,7 +402,7 @@ static void rs_cloud_json(NSString *path,BOOL licensed,void(^done)(NSDictionary 
     static NSCache *cache;static NSMutableDictionary *inflight;static dispatch_once_t once;
     dispatch_once(&once,^{cache=[NSCache new];cache.countLimit=40;cache.totalCostLimit=6*1024*1024;inflight=[NSMutableDictionary new];});
     NSDictionary *entry=[cache objectForKey:path];
-    if([entry[@"until"]doubleValue]>NSDate.date.timeIntervalSince1970){done(entry[@"value"]);return;}
+    if([entry[@"until"]doubleValue]>NSDate.date.timeIntervalSince1970){dispatch_async(dispatch_get_main_queue(),^{done(entry[@"value"]);});return;}
     NSMutableArray *waiters=inflight[path];if(waiters){[waiters addObject:[done copy]];return;}
     inflight[path]=[NSMutableArray arrayWithObject:[done copy]];
     rs44_cloud_fetch(path,NO,^(NSDictionary *result){
