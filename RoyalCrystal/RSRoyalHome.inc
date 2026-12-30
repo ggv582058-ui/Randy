@@ -1,5 +1,6 @@
 - (NSString *)rs_homeSignature {
-    return [NSString stringWithFormat:@"%@/%lu/%ld/%d/%d/%d/%d/%@/%@/%@",wq_chosen_language()?:@"",(unsigned long)dm_accent_index(),(long)dm_theme(),dm_glass_enabled(),dm_colored_icons(),rs_enabled(@"RSRoyalAppearanceExpanded",YES),rs_enabled(@"RSRoyalExtraColors",NO),[rs_license_summary() stringByAppendingString:rs_mod_state()],_availableVersion?:@"",UIDevice.currentDevice.systemVersion];
+    NSString *signature=[NSString stringWithFormat:@"%@/%lu/%ld/%d/%d/%d/%d/%@/%@/%@",wq_chosen_language()?:@"",(unsigned long)dm_accent_index(),(long)dm_theme(),dm_glass_enabled(),dm_colored_icons(),rs_enabled(@"RSRoyalAppearanceExpanded",YES),rs_enabled(@"RSRoyalExtraColors",NO),[rs_license_summary() stringByAppendingString:rs_mod_state()],_availableVersion?:@"",UIDevice.currentDevice.systemVersion];
+    return [signature stringByAppendingFormat:@"/%@/%@",rs40_username(),rs_license_role?:@""];
 }
 - (UIView *)homeHeader
 {
@@ -205,7 +206,11 @@
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Idiomas / Languages",@"Languages / Idiomas"),wq_language_name(wq_chosen_language()),@"globe.americas.fill",accent,^{[weakSelf.navigationController pushViewController:[WQLanguageViewController new] animated:YES];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Información iOS",@"iOS information"),[@"iOS " stringByAppendingString:UIDevice.currentDevice.systemVersion],@"iphone",accent,^{[weakSelf rs_openDevice];})];
     [profile.body addArrangedSubview:rs_action(rs_tr(@"Configuración",@"Settings"),rs_tr(@"Preferencias",@"Preferences"),@"gearshape",accent,^{[weakSelf.navigationController pushViewController:[WQClassicSettingsViewController new] animated:YES];})];
-    void (^updateProfile)(void)=^{membership.rankCode=rs_license_active()?rs_license_role:@"member";name.text=rs40_username();verified.hidden=!rs_license_active();days.text=rs40_days_title();status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();};
+    void (^updateProfile)(void)=^{membership.rankCode=rs_license_active()?rs_license_role:@"member";name.text=rs40_username();verified.hidden=!rs_license_active();days.text=rs40_days_title();status.text=rs_license_active()?rs_tr(@"✓ Licencia activa",@"✓ Active license"):rs_license_summary();expiry.text=rs_expiry_text();renewal.text=rs_next_login();
+        for(UIView *tile in [categories.arrangedSubviews copy]){[categories removeArrangedSubview:tile];[tile removeFromSuperview];}
+        BOOL currentVip=rs_license_active()&&[rs_license_role isEqualToString:@"vip"],currentAdmin=rs_license_active()&&([rs_license_role isEqualToString:@"admin"]||rs_is_owner()),currentBasic=rs_license_active()&&!currentVip&&!currentAdmin;
+        for(UIView *tile in @[rs42_key_tier(@"member",currentBasic),rs42_key_tier(@"vip",currentVip),rs42_key_tier(@"admin",currentAdmin)])[categories addArrangedSubview:tile];
+    };
     profile.onAppear=^{updateProfile();rs_license_request(nil,updateProfile);};
     [self.navigationController pushViewController:profile animated:YES];
 }
