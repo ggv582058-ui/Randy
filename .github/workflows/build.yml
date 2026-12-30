@@ -1,46 +1,34 @@
-name: Saul R44 home title
+name: Saul R44 identifiable revision 163
 on:
-  workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/build.yml'
-      - 'PersonalSaulTitle/**'
-      - 'RoyalCrystal/RSRoyalUI.h'
+      - 'PersonalSaul163/**'
 permissions:
   contents: read
   actions: read
-concurrency:
-  group: saul-title-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 env:
   DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
 jobs:
-  title-only-copy:
+  verify-personal-copy:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Check out the exact original upstream revision
-        uses: actions/checkout@v4
-        with:
-          repository: kolbicz/WQFiles
-          ref: d2546bba6e904cc7adc353f39daccdc4eff18033
-          path: upstream
-          persist-credentials: false
-      - name: Download the delivered personal Saul copy
-        uses: actions/download-artifact@v4
-        with:
-          name: RANDY_MOD_RS_RoyalCrystal_R44_SAUL
-          run-id: 52807871342
-          github-token: ${{ github.token }}
-          path: base-ipa
-      - name: Compile the requested home title and preserve Saul resources
-        run: bash PersonalSaulTitle/build.sh
-      - name: Save the corrected personal IPA
-        uses: actions/upload-artifact@v4
-        if: success()
+      - uses: actions/download-artifact@v4
         with:
           name: RANDY_MOD_RS_RoyalCrystal_R44_SAUL_TITLE
-          path: saul-title-output/
+          run-id: 52810088426
+          github-token: ${{ github.token }}
+          path: base-title
+      - name: Give the corrected personal IPA its own build and display name
+        run: bash PersonalSaul163/package.sh
+      - name: Render the actual home hero and assert the visible title
+        run: bash PersonalSaul163/preview.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SAUL_MOD_RS_R44_163
+          path: saul163-output/
           if-no-files-found: error
           retention-days: 7
