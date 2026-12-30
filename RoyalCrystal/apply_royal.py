@@ -94,7 +94,7 @@ info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='160'
+p['CFBundleVersion']='161'
 # Apply the common procedural backdrop instead of repeating the dragon wallpaper.
 d=d.replace('UIImageView *_rsBackdrop;', 'RSRoyalBackdrop37 *_rsBackdrop;')
 d=d.replace('_rsBackdrop=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];','_rsBackdrop=[[RSRoyalBackdrop37 alloc] initWithFrame:self.bounds];')

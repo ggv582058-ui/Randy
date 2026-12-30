@@ -11,6 +11,8 @@ static UIColor *rs38_selectedAccent;
 RS37_FN UIColor *rs38_accent(void){return rs38_selectedAccent?:rs37_rgb(0x168DFF);}
 RS37_FN UIColor *rs38_mix(UIColor *a,UIColor *b,CGFloat t){CGFloat ar=0,ag=0,ab=0,aa=0,br=0,bg=0,bb=0,ba=0;[a getRed:&ar green:&ag blue:&ab alpha:&aa];[b getRed:&br green:&bg blue:&bb alpha:&ba];return [UIColor colorWithRed:ar+(br-ar)*t green:ag+(bg-ag)*t blue:ab+(bb-ab)*t alpha:1];}
 RS37_FN UIColor *rs38_metal(UIColor *accent){return rs38_mix(rs37_rgb(0xFFD270),accent,.12);}
+// A coordinated second color: warm champagne against cool tones, ice against ruby/amber.
+RS37_FN UIColor *rs44_pair(UIColor *primary){CGFloat r=0,g=0,b=0,a=0;[primary getRed:&r green:&g blue:&b alpha:&a];return r>g*1.18&&r>b*1.05?rs37_rgb(0x75DFFF):rs37_rgb(0xF5CB7A);}
 RS37_FN void rs38_apply_accent(UIColor *color){if(!color||[rs38_selectedAccent isEqual:color])return;rs38_selectedAccent=color;[NSNotificationCenter.defaultCenter postNotificationName:@"RS38AccentChanged" object:nil];}
 RS37_FN UILabel *rs37_text(NSString *s,CGFloat size,UIColor *color){UILabel *l=[UILabel new];l.text=rs40_shared(s);l.font=[UIFont systemFontOfSize:size weight:UIFontWeightSemibold];l.textColor=color;l.numberOfLines=0;return l;}
 RS37_FN UIStackView *rs37_stack(NSArray<UIView *> *v,BOOL vertical,CGFloat space){UIStackView *s=[[UIStackView alloc]initWithArrangedSubviews:v];s.axis=vertical?UILayoutConstraintAxisVertical:UILayoutConstraintAxisHorizontal;s.spacing=space;return s;}
@@ -43,14 +45,17 @@ RS37_FN UIImageView *rs37_icon(NSString *name,CGFloat size,UIColor *color){UIIma
 - (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
 - (void)rs_accent38:(NSNotification *)note{(void)note;[self setNeedsDisplay];}
 - (void)drawRect:(CGRect)rect{
-    UIColor *rim=self.followsAccent?rs38_accent():self.edgeTone;
+    UIColor *rim=self.followsAccent?rs38_accent():self.edgeTone;UIColor *pair=self.exclusiveGold?rs37_rgb(0x8FDFFF):rs44_pair(rim);
     (void)rect;CGFloat w=self.bounds.size.width,h=self.bounds.size.height;if(w<12||h<12)return;
     CGContextRef c=UIGraphicsGetCurrentContext();UIBezierPath *p=[UIBezierPath bezierPath];CGFloat cut=MIN(18,h*.22);
     [p moveToPoint:CGPointMake(cut,2)];[p addLineToPoint:CGPointMake(w-cut,2)];[p addLineToPoint:CGPointMake(w-2,cut)];[p addLineToPoint:CGPointMake(w-2,h-cut)];[p addLineToPoint:CGPointMake(w-cut,h-2)];[p addLineToPoint:CGPointMake(cut,h-2)];[p addLineToPoint:CGPointMake(2,h-cut)];[p addLineToPoint:CGPointMake(2,cut)];[p closePath];
-    CGContextSaveGState(c);[p addClip];CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();NSArray *colors=self.exclusiveGold?@[(id)rs37_rgb(0x504023).CGColor,(id)rs37_rgb(0x101E2C).CGColor,(id)rs37_rgb(0x282216).CGColor]:@[(id)rs37_rgb(0x123A53).CGColor,(id)rs37_rgb(0x031527).CGColor,(id)rs37_rgb(0x061C30).CGColor];CGFloat stops[]={0,.28,1};CGGradientRef g=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)colors,stops);CGContextDrawLinearGradient(c,g,CGPointZero,CGPointMake(w,h),0);CGGradientRelease(g);CGColorSpaceRelease(cs);
+    CGContextSaveGState(c);[p addClip];CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();NSArray *colors=self.exclusiveGold?@[(id)rs37_rgb(0x504023).CGColor,(id)rs37_rgb(0x101E2C).CGColor,(id)rs37_rgb(0x282216).CGColor]:@[(id)rs38_mix(rs37_rgb(0x102D45),rim,.16).CGColor,(id)rs37_rgb(0x031527).CGColor,(id)rs38_mix(rs37_rgb(0x061C30),pair,.10).CGColor];CGFloat stops[]={0,.28,1};CGGradientRef g=CGGradientCreateWithColors(cs,(__bridge CFArrayRef)colors,stops);CGContextDrawLinearGradient(c,g,CGPointZero,CGPointMake(w,h),0);CGGradientRelease(g);CGColorSpaceRelease(cs);
     CGContextSetFillColorWithColor(c,[UIColor.whiteColor colorWithAlphaComponent:.035].CGColor);CGContextMoveToPoint(c,0,0);CGContextAddLineToPoint(c,w*.70,0);CGContextAddLineToPoint(c,w*.30,h*.42);CGContextAddLineToPoint(c,0,h*.32);CGContextClosePath(c);CGContextFillPath(c);CGContextRestoreGState(c);
     CGContextSetShadowWithColor(c,CGSizeZero,4,[rim colorWithAlphaComponent:.6].CGColor);[rim setStroke];p.lineWidth=2.2;[p stroke];CGContextSetShadowWithColor(c,CGSizeZero,0,NULL);
-    [rs37_rgb(0xE8B953) setStroke];p.lineWidth=.8;[p stroke];
+    // Separate gold outer rail and the selected companion color, with no extra views.
+    UIBezierPath *inner=[p copy];
+    CGContextSaveGState(c);CGContextTranslateCTM(c,4,4);CGContextScaleCTM(c,(w-8)/w,(h-8)/h);[pair setStroke];inner.lineWidth=.75;[inner stroke];CGContextRestoreGState(c);
+    [rs37_rgb(0xF3C66F) setStroke];p.lineWidth=.65;[p stroke];
     CGContextSetStrokeColorWithColor(c,rs38_metal(rim).CGColor);CGContextSetLineWidth(c,3.4);
     for(int i=0;i<4;i++){CGContextSaveGState(c);CGContextTranslateCTM(c,(i&1)?w:0,(i&2)?h:0);CGContextScaleCTM(c,(i&1)?-1:1,(i&2)?-1:1);CGContextMoveToPoint(c,5,MIN(h*.40,37));CGContextAddLineToPoint(c,5,cut+1);CGContextAddLineToPoint(c,cut+1,5);CGContextAddLineToPoint(c,MIN(w*.22,65),5);CGContextStrokePath(c);CGContextRestoreGState(c);}
     CGContextSetStrokeColorWithColor(c,[rs37_rgb(0xFFE6A8)colorWithAlphaComponent:.9].CGColor);CGContextSetLineWidth(c,.65);
@@ -190,4 +195,18 @@ RS37_FN void rs37_show_activation(UIView *host,BOOL active,NSString *name){
     [UIView animateWithDuration:UIAccessibilityIsReduceMotionEnabled()?0:.22 animations:^{toast.alpha=1;toast.transform=CGAffineTransformIdentity;}];
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,title.text);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(3.2*NSEC_PER_SEC)),dispatch_get_main_queue(),^{[UIView animateWithDuration:.2 animations:^{toast.alpha=0;} completion:^(BOOL done){(void)done;[toast removeFromSuperview];}];});
+}
+
+RS37_FN UIView *rs44_news_heading(NSString *title,NSString *body,NSString *date){
+    UILabel *eyebrow=rs37_text(rs40_translate(@"COMUNICADO OFICIAL",@"OFFICIAL ANNOUNCEMENT"),10,rs37_rgb(0xF5CB7A));
+    eyebrow.font=[UIFont systemFontOfSize:10 weight:UIFontWeightHeavy];
+    UIView *gap=[UIView new];[gap.heightAnchor constraintEqualToConstant:1].active=YES;
+    UILabel *time=rs37_text(date?:@"",10,rs37_rgb(0x9AB9CD));time.textAlignment=NSTextAlignmentRight;time.hidden=!date.length;
+    UIStackView *meta=rs37_stack(@[rs37_icon(@"checkmark.seal.fill",13,rs37_rgb(0x74DEFF)),eyebrow,gap,time],NO,6);meta.alignment=UIStackViewAlignmentCenter;
+    [eyebrow setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    UILabel *name=rs37_text(title.length?title:@"RS",27,rs37_rgb(0xFFE0A0));name.font=[UIFont fontWithName:@"Georgia-Bold" size:27]?:name.font;
+    UILabel *copy=rs37_text(body?:@"",15,rs37_rgb(0xD8E9F3));copy.font=[UIFont systemFontOfSize:15 weight:UIFontWeightRegular];copy.hidden=!body.length;
+    if(body.length){NSMutableParagraphStyle *p=[NSMutableParagraphStyle new];p.lineSpacing=4;copy.attributedText=[[NSAttributedString alloc]initWithString:body attributes:@{NSParagraphStyleAttributeName:p,NSFontAttributeName:copy.font,NSForegroundColorAttributeName:copy.textColor}];}
+    UIView *rule=[UIView new];rule.backgroundColor=[rs44_pair(rs38_accent())colorWithAlphaComponent:.55];[rule.heightAnchor constraintEqualToConstant:1].active=YES;
+    return rs37_stack(@[meta,name,rule,copy],YES,12);
 }
