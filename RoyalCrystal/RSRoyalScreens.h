@@ -413,7 +413,7 @@ static NSURL *rs43_video_url(id value){if(![value isKindOfClass:NSString.class]|
 @interface RS43InlineVideo : AVPlayerViewController
 @end
 @implementation RS43InlineVideo
-- (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];[self.player pause];}
+- (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];UIViewController *owner=self.parentViewController;if(owner.isMovingFromParentViewController||owner.isBeingDismissed||owner.navigationController.isBeingDismissed)[self.player pause];}
 @end
 @interface RS43WebVideo : UIViewController
 @property(nonatomic,strong) WKWebView *web;
@@ -421,7 +421,7 @@ static NSURL *rs43_video_url(id value){if(![value isKindOfClass:NSString.class]|
 @end
 @implementation RS43WebVideo
 - (void)viewDidLoad{[super viewDidLoad];WKWebViewConfiguration *config=[WKWebViewConfiguration new];config.allowsInlineMediaPlayback=YES;config.mediaTypesRequiringUserActionForPlayback=WKAudiovisualMediaTypeAll;self.web=[[WKWebView alloc]initWithFrame:self.view.bounds configuration:config];self.web.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:self.web];[self.web loadRequest:[NSURLRequest requestWithURL:self.url]];}
-- (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];[self.web loadHTMLString:@"" baseURL:nil];}
+- (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];UIViewController *owner=self.parentViewController;if(owner.isMovingFromParentViewController||owner.isBeingDismissed||owner.navigationController.isBeingDismissed)[self.web loadHTMLString:@"" baseURL:nil];}
 @end
 static UIView *rs43_news_video(UIViewController *host,NSURL *url){
     NSString *site=url.host.lowercaseString;NSString *videoID=nil;
@@ -447,7 +447,7 @@ static UIView *rs43_news_video(UIViewController *host,NSURL *url){
     NSUInteger request=++self.requestNumber;__weak typeof(self) weakSelf=self;
     rs_cloud_json(@"/v1/royal-announcement",NO,^(NSDictionary *result){
         typeof(self) me=weakSelf;if(!me||me.requestNumber!=request)return;
-        for(UIViewController *child in [me.childViewControllers copy]){if([child isKindOfClass:RS43InlineVideo.class])[[(RS43InlineVideo *)child player] pause];[child willMoveToParentViewController:nil];[child.view removeFromSuperview];[child removeFromParentViewController];}
+        for(UIViewController *child in [me.childViewControllers copy]){if([child isKindOfClass:RS43InlineVideo.class])[[(RS43InlineVideo *)child player] pause];if([child isKindOfClass:RS43WebVideo.class])[((RS43WebVideo *)child).web loadHTMLString:@"" baseURL:nil];[child willMoveToParentViewController:nil];[child.view removeFromSuperview];[child removeFromParentViewController];}
         for(UIView *child in [me.body.arrangedSubviews copy]){[me.body removeArrangedSubview:child];[child removeFromSuperview];}
         [me.body addArrangedSubview:rs_reference_header(rs_tr(@"Novedades RS",@"RS News"))];
         NSArray *items=[result[@"announcements"] isKindOfClass:NSArray.class]?result[@"announcements"]:([result[@"announcement"] isKindOfClass:NSDictionary.class]?@[result[@"announcement"]]:@[]);
