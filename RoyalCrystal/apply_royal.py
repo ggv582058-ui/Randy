@@ -88,13 +88,13 @@ d+=sep+rest
 d=sub_once(d, '        c.backgroundConfiguration = bg;', '        if(c.traitCollection.userInterfaceStyle==UIUserInterfaceStyleDark){\n            bg.visualEffect=nil; bg.image=[UIImage imageNamed:@"RSRoyalSubBG.jpg"];\n            bg.imageContentMode=UIViewContentModeScaleAspectFill;\n            bg.backgroundColor=[UIColor colorWithRed:.025 green:.08 blue:.14 alpha:1];\n            bg.strokeColor=[dm_accent_color() colorWithAlphaComponent:.65];\n            bg.strokeWidth=1;bg.cornerRadius=17;\n        }\n        c.backgroundConfiguration = bg;')
 
 b=build.read_text()
-b=sub_once(b,'-framework JavaScriptCore','-framework JavaScriptCore -framework PhotosUI -framework ImageIO')
+b=sub_once(b,'-framework JavaScriptCore','-framework JavaScriptCore -framework PhotosUI -framework ImageIO -framework AVKit -framework AVFoundation -framework WebKit -framework SafariServices')
 b=sub_once(b,'cp Info.plist "$APP/Info.plist"','cp Info.plist "$APP/Info.plist"\ncp "$ROOT/RSRoyalHero.jpg" "$ROOT/RSRoyalSubBG.jpg" "$ROOT/RSRoyalWallpaper.jpg" "$ROOT/RSRoyalGlass.jpg" "$ROOT/RSRoyalIconSource.jpg" "$ROOT/RSImperialWallpaper.jpg" "$ROOT/RSImperialGem.jpg" "$APP/"\ncp "$ROOT"/RSBrand*.png "$APP/"\ncp "$ROOT/RSRoyalSource.json" "$APP/"')
 info=root/'Info.plist'
 p=plistlib.loads(info.read_bytes())
 assert p['CFBundleIdentifier']=='cz.dmfiles.ios'
 p['CFBundleDisplayName']='RANDY MOD RS'
-p['CFBundleVersion']='156'
+p['CFBundleVersion']='157'
 # Apply the common procedural backdrop instead of repeating the dragon wallpaper.
 d=d.replace('UIImageView *_rsBackdrop;', 'RSRoyalBackdrop37 *_rsBackdrop;')
 d=d.replace('_rsBackdrop=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalSubBG.jpg"]];','_rsBackdrop=[[RSRoyalBackdrop37 alloc] initWithFrame:self.bounds];')

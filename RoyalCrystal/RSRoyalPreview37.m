@@ -28,11 +28,14 @@ static UIImage *dm_badge_image(NSString *symbol,UIColor *color){return [[UIImage
     if(ios)[body addArrangedSubview:rs39_system_card(@"iPhone 16 Pro Max",@"27.0")];
     [body addArrangedSubview:rs37_panel(@[rs37_text(@"RANDY MOD RS",22,rs37_rgb(0xFFE0A0)),rs37_badge(@"Licencia activa",@"checkmark.circle.fill",rs37_rgb(0x59F3B5))],nil)];
     UILabel *checkName=nil;UIImageView *checkSeal=nil;
-    if([mode isEqualToString:@"profile"]){
+    if([mode hasPrefix:@"profile"]){
         UILabel *user=rs37_text(@"Randy ✨",23,rs37_rgb(0xFFE0A0));
         checkName=user;checkSeal=rs37_icon(@"checkmark.seal.fill",20,rs37_rgb(0x35CFFF));
-        [body addArrangedSubview:rs37_panel(@[rs42_verified_name(user,checkSeal),rs37_text(@"Personalizar nombre",13,rs37_rgb(0x90E8FF))],nil)];
-        UIStackView *roles=rs37_stack(@[rs42_key_tier(@"member",NO),rs42_key_tier(@"vip",YES),rs42_key_tier(@"admin",NO)],NO,9);roles.distribution=UIStackViewDistributionFillEqually;[body addArrangedSubview:roles];
+        UIImageView *portrait=[[UIImageView alloc]initWithImage:[UIImage imageNamed:@"RSRoyalHero.jpg"]];portrait.contentMode=UIViewContentModeScaleAspectFill;portrait.clipsToBounds=YES;[portrait.widthAnchor constraintEqualToConstant:96].active=YES;[portrait.heightAnchor constraintEqualToConstant:96].active=YES;
+        UIButton *edit=rs_card(@"Personalizar nombre",@"Tu identidad Royal Crystal",@"pencil",dm_accent_color(),NO,nil);[edit.heightAnchor constraintEqualToConstant:76].active=YES;
+        UIButton *photo=rs_card(@"Elegir foto",@"Personaliza tu membresía",@"camera.fill",dm_accent_color(),NO,nil);[photo.heightAnchor constraintEqualToConstant:76].active=YES;
+        [body addArrangedSubview:rs43_membership_card(portrait,user,checkSeal,[mode isEqualToString:@"profile-admin"]?@"admin":@"vip",@[edit,photo])];
+        UIStackView *roles=rs37_stack(@[rs42_key_tier(@"member",NO),rs42_key_tier(@"vip",![mode isEqualToString:@"profile-admin"]),rs42_key_tier(@"admin",[mode isEqualToString:@"profile-admin"])],NO,9);roles.distribution=UIStackViewDistributionFillEqually;[body addArrangedSubview:roles];
         [body addArrangedSubview:rs37_panel(@[rs37_text(@"Copiar mi key",14,rs37_rgb(0xFFE0A0)),rs37_text(@"•••• •••• 1234",13,rs37_rgb(0x90E8FF))],nil)];
     }
     if([mode isEqualToString:@"profile"])[body addArrangedSubview:rs42_gold_panel(@[rs37_section(@"EXCLUSIVOS ORO",@"crown.fill"),rs37_text(@"Colección VIP / Admin",16,rs37_rgb(0xFFE0A0))])];

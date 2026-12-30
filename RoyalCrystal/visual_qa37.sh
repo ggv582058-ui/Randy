@@ -9,9 +9,15 @@ cp RSRoyalHero.jpg RSRoyalGlass.jpg RSRoyalSource.json "$QA_APP/"
 python3 - "$QA_APP" <<'LPROJ'
 import sys,zipfile
 from pathlib import Path
-with zipfile.ZipFile('RSRoyalLanguages40.zip') as z:
-    for entry in z.infolist():
-        if entry.filename.endswith('/RSRoyal.strings'):z.extract(entry,Path(sys.argv[1]))
+import shutil
+localized=Path('locales40')
+if localized.exists() and len(list(localized.glob('*.lproj/RSRoyal.strings')))==44:
+    for catalog in localized.glob('*.lproj/RSRoyal.strings'):
+        dest=Path(sys.argv[1])/catalog.parent.name;dest.mkdir(exist_ok=True);shutil.copy2(catalog,dest/catalog.name)
+else:
+    with zipfile.ZipFile('RSRoyalLanguages40.zip') as z:
+        for entry in z.infolist():
+            if entry.filename.endswith('/RSRoyal.strings'):z.extract(entry,Path(sys.argv[1]))
 LPROJ
 python3 - "$QA_APP/Info.plist" <<'PY'
 import plistlib,sys
@@ -35,7 +41,7 @@ for QA_SIZE in large compact; do
   xcrun simctl bootstatus "$QA_DEVICE" -b
   xcrun simctl status_bar "$QA_DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
   xcrun simctl install "$QA_DEVICE" "$QA_APP"
-  for QA_MODE in home ios profile storm-gold storm-off scroll; do
+  for QA_MODE in home ios profile profile-admin storm-gold storm-off scroll; do
     QA_DATA=$(xcrun simctl get_app_container "$QA_DEVICE" com.randy.RoyalVisualQA data)
     rm -f "$QA_DATA/Documents/layout-QA.json"
     xcrun simctl launch --terminate-running-process --console "$QA_DEVICE" com.randy.RoyalVisualQA "$QA_MODE" > "../visual-qa/R40_${QA_SIZE}_${QA_MODE}.log" 2>&1 &

@@ -9,7 +9,8 @@ static NSString *rs_tr(NSString *es, NSString *en) {return rs40_translate(es,en)
 static NSString *rs41_content_text(NSString *raw){
     NSString *text=[raw isKindOfClass:NSString.class]?raw:@"";NSString *plain=[text precomposedStringWithCompatibilityMapping];
     NSString *standard=@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.";
-    NSRegularExpression *template=[NSRegularExpression regularExpressionWithPattern:@"M[oó]dulo\\s+est[aá]ndar\\s+activo\\.\\s*Archivos\\s+actualizados\\s+y\\s+organizados\\s+para\\s+mantener\\s+tu\\s+biblioteca\\s+al\\s+d[ií]a\\.?" options:NSRegularExpressionCaseInsensitive error:NULL];
+    NSString *pattern=@"M[oó]dulo\\s+est[aá]ndar\\s+activo\\.\\s*Archivos\\s+actualizados\\s+y\\s+organizados\\s+para\\s+mantener\\s+tu\\s+biblioteca\\s+al\\s+d[ií]a\\.?";
+    NSRegularExpression *template=[NSRegularExpression regularExpressionWithPattern:pattern options:NSRegularExpressionCaseInsensitive error:NULL];
     NSRange range=[template rangeOfFirstMatchInString:plain options:0 range:NSMakeRange(0,plain.length)];(void)standard;if(range.location==NSNotFound)return text;
     return [plain stringByReplacingCharactersInRange:range withString:rs_tr(@"Módulo estándar activo. Archivos actualizados y organizados para mantener tu biblioteca al día.",@"Standard module active. Files are updated and organized to keep your library current.")];
 }
@@ -27,7 +28,7 @@ static UIView *rs_spacer(CGFloat height){
     UIView *v=[UIView new];[v.heightAnchor constraintEqualToConstant:height].active=YES;return v;
 }
 static UIButton *rs_action(NSString *title,NSString *subtitle,NSString *symbol,UIColor *color,void(^action)(void)){
-    UIButton *b=rs_card(title,subtitle,symbol,color,NO,action);[b.heightAnchor constraintEqualToConstant:65].active=YES;return b;
+    UIButton *b=rs_card(title,subtitle,symbol,color,NO,action);[b.heightAnchor constraintEqualToConstant:76].active=YES;return b;
 }
 static UIImageView *rs_logo_view(CGFloat size){
     UIImageView *v=[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"RSRoyalIconSource.jpg"]];
@@ -138,11 +139,11 @@ static NSString *rs_license_days(void){
 }
 static NSString *rs40_days_title(void){return rs_license_active()&&rs_license_expiry>=4102444800.0?rs_license_days():[rs_license_days() stringByAppendingString:rs_tr(@" Días",@" Days")];}
 static NSString *rs_license_summary(void){
-    if(rs_license_busy)return rs_tr(@"Verificando…",@"Verifying…");
     if(rs_license_active()){
         NSString *days=rs_license_days();
         return rs_license_expiry>=4102444800.0?days:[NSString stringWithFormat:rs_tr(@"%@ días restantes",@"%@ days left"),days];
     }
+    if(rs_license_busy)return rs_tr(@"Verificando…",@"Verifying…");
     if(rs_license_verified)return rs_tr(@"Sesión vencida. Introduce tu key.",@"Session expired. Enter your key.");
     return rs_license_status?:rs_tr(@"Sin verificar",@"Not verified");
 }
@@ -394,34 +395,84 @@ static UIImage *rs_cloud_image(id value,CGFloat size){
     CGImageRef thumb=CGImageSourceCreateThumbnailAtIndex(src,0,(__bridge CFDictionaryRef)options);CFRelease(src);
     if(!thumb)return nil;UIImage *im=[UIImage imageWithCGImage:thumb];CGImageRelease(thumb);return im;
 }
-static void rs_cloud_art(NSString *key,UIImageView *view,UILabel *caption){
+static void rs43_cloud_art(NSString *key,UIImageView *view,UILabel *caption,void (^changed)(void)){
     __weak UIImageView *weakView=view;__weak UILabel *weakCaption=caption;
     rs_cloud_json([@"/v1/royal-artwork?key=" stringByAppendingString:key],NO,^(NSDictionary *r){
         NSDictionary *art=[r[@"artwork"] isKindOfClass:NSDictionary.class]?r[@"artwork"]:nil;
         if(!art)return;
-        if([art[@"caption"] isKindOfClass:NSString.class]&&weakCaption){weakCaption.text=art[@"caption"];weakCaption.hidden=weakCaption.text.length==0;}
+        if([art[@"caption"] isKindOfClass:NSString.class]&&weakCaption){weakCaption.text=rs41_content_text(art[@"caption"]);weakCaption.hidden=weakCaption.text.length==0;if(changed)changed();}
         id raw=art[@"photo"];dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{UIImage *im=rs_cloud_image(raw,550);if(im)dispatch_async(dispatch_get_main_queue(),^{weakView.image=im;});});
     });
 }
-static void rs_open_news(UIViewController *host){
-    if(!host)return;
-    RSRoyalScreen *screen=[[RSRoyalScreen alloc]initWithTitle:rs_tr(@"Novedades RS",@"RS News")];(void)screen.view;
-    UILabel *status=rs_multiline(rs_tr(@"Consultando anuncios…",@"Loading announcements…"),14,rs_hex(0xA6CFEB));[screen.body addArrangedSubview:rs_login_glass(@[status])];
-    __weak RSRoyalScreen *weakScreen=screen;
-    void (^refresh)(void)=^{rs_cloud_json(@"/v1/royal-announcement",NO,^(NSDictionary *result){
-        RSRoyalScreen *me=weakScreen;if(!me)return;
-        for(UIView *child in [me.body.arrangedSubviews copy]){[me.body removeArrangedSubview:child];[child removeFromSuperview];}
-        NSDictionary *item=[result[@"announcement"] isKindOfClass:NSDictionary.class]?result[@"announcement"]:nil;
-        if(!item){[me.body addArrangedSubview:rs_login_glass(@[rs_multiline(result?rs_tr(@"No hay comunicados publicados.",@"No announcements published."):rs_tr(@"No se pudieron cargar los anuncios.",@"Unable to load announcements."),15,rs_hex(0xC0D9EA))])];return;}
-        NSMutableArray *parts=[NSMutableArray arrayWithObjects:rs_imperial_title(item[@"title"]?:@"RS",25),rs_imperial_divider(),rs_multiline(item[@"body"]?:@"",15,UIColor.whiteColor),nil];
-        NSArray *images=[item[@"images"] isKindOfClass:NSArray.class]?item[@"images"]:@[];
-        for(id raw in images){UIImageView *image=[UIImageView new];image.contentMode=UIViewContentModeScaleAspectFit;image.clipsToBounds=YES;image.layer.cornerRadius=12;image.backgroundColor=rs_hex(0x071B2B);[image.heightAnchor constraintEqualToConstant:210].active=YES;[parts addObject:image];dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{UIImage *im=rs_cloud_image(raw,1100);if(im)dispatch_async(dispatch_get_main_queue(),^{image.image=im;});});}
-        [me.body addArrangedSubview:rs_login_glass(parts)];
-    });};
-    screen.onAppear=refresh;
-    if(host.navigationController&&![host isKindOfClass:NSClassFromString(@"RSRoyalLoginController")]){[host.navigationController pushViewController:screen animated:YES];}
-    else{UINavigationController *nav=[[UINavigationController alloc]initWithRootViewController:screen];UIButton *close=[UIButton buttonWithConfiguration:[UIButtonConfiguration plainButtonConfiguration] primaryAction:[UIAction actionWithHandler:^(UIAction *a){(void)a;[weakScreen dismissViewControllerAnimated:YES completion:nil];}]];[close setTitle:rs_tr(@"Cerrar",@"Close") forState:UIControlStateNormal];screen.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithCustomView:close];[host presentViewController:nav animated:YES completion:nil];}
+static void rs_cloud_art(NSString *key,UIImageView *view,UILabel *caption){rs43_cloud_art(key,view,caption,nil);}
+#import <AVKit/AVKit.h>
+#import <AVFoundation/AVFoundation.h>
+#import <WebKit/WebKit.h>
+#import <SafariServices/SafariServices.h>
+static NSURL *rs43_video_url(id value){if(![value isKindOfClass:NSString.class]||[value length]>2048)return nil;NSURL *url=[NSURL URLWithString:value];return [url.scheme.lowercaseString isEqualToString:@"https"]&&url.host.length&&!url.user.length&&!url.password.length?url:nil;}
+@interface RS43InlineVideo : AVPlayerViewController
+@end
+@implementation RS43InlineVideo
+- (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];[self.player pause];}
+@end
+@interface RS43WebVideo : UIViewController
+@property(nonatomic,strong) WKWebView *web;
+@property(nonatomic,strong) NSURL *url;
+@end
+@implementation RS43WebVideo
+- (void)viewDidLoad{[super viewDidLoad];WKWebViewConfiguration *config=[WKWebViewConfiguration new];config.allowsInlineMediaPlayback=YES;config.mediaTypesRequiringUserActionForPlayback=WKAudiovisualMediaTypeAll;self.web=[[WKWebView alloc]initWithFrame:self.view.bounds configuration:config];self.web.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[self.view addSubview:self.web];[self.web loadRequest:[NSURLRequest requestWithURL:self.url]];}
+- (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];[self.web loadHTMLString:@"" baseURL:nil];}
+@end
+static UIView *rs43_news_video(UIViewController *host,NSURL *url){
+    NSString *site=url.host.lowercaseString;NSString *videoID=nil;
+    if([site isEqualToString:@"youtu.be"])videoID=url.pathComponents.lastObject;
+    if([@[@"youtube.com",@"www.youtube.com",@"m.youtube.com"] containsObject:site]){
+        for(NSURLQueryItem *q in [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO].queryItems)if([q.name isEqualToString:@"v"])videoID=q.value;
+        if(!videoID&&url.pathComponents.count>=3&&[@[@"shorts",@"embed"] containsObject:url.pathComponents[1]])videoID=url.pathComponents[2];
+    }
+    BOOL youtube=videoID.length==11&&[videoID rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"]invertedSet]].location==NSNotFound;
+    if(youtube){RS43WebVideo *vc=[RS43WebVideo new];vc.url=[NSURL URLWithString:[NSString stringWithFormat:@"https://www.youtube-nocookie.com/embed/%@?playsinline=1",videoID]];[host addChildViewController:vc];UIView *box=vc.view;[box.heightAnchor constraintEqualToAnchor:box.widthAnchor multiplier:9.0/16.0].active=YES;[vc didMoveToParentViewController:host];return box;}
+    BOOL web=[site containsString:@"tiktok.com"]||[site containsString:@"instagram.com"]||[site isEqualToString:@"t.me"]||[site isEqualToString:@"drive.google.com"];
+    if(web){__weak UIViewController *weakHost=host;return rs_action(rs_tr(@"Ver video del anuncio",@"Watch announcement video"),rs_tr(@"Reproducir dentro de la aplicación",@"Play inside the app"),@"play.rectangle.fill",rs_gold(),^{UIViewController *me=weakHost;if(me)[me presentViewController:[[SFSafariViewController alloc]initWithURL:url] animated:YES completion:nil];});}
+    RS43InlineVideo *vc=[RS43InlineVideo new];vc.player=[AVPlayer playerWithURL:url];vc.allowsPictureInPicturePlayback=NO;vc.showsPlaybackControls=YES;[host addChildViewController:vc];UIView *box=vc.view;box.backgroundColor=rs_hex(0x031323);box.layer.cornerRadius=14;box.clipsToBounds=YES;[box.heightAnchor constraintEqualToAnchor:box.widthAnchor multiplier:9.0/16.0].active=YES;[vc didMoveToParentViewController:host];return box;
 }
+@interface RS43NewsController : RSRoyalScreen
+@property(nonatomic) NSUInteger requestNumber;
+- (void)reloadNews;
+- (void)dismissNews43;
+@end
+@implementation RS43NewsController
+- (void)dismissNews43{[self dismissViewControllerAnimated:YES completion:nil];}
+- (void)reloadNews{
+    NSUInteger request=++self.requestNumber;__weak typeof(self) weakSelf=self;
+    rs_cloud_json(@"/v1/royal-announcement",NO,^(NSDictionary *result){
+        typeof(self) me=weakSelf;if(!me||me.requestNumber!=request)return;
+        for(UIViewController *child in [me.childViewControllers copy]){if([child isKindOfClass:RS43InlineVideo.class])[[(RS43InlineVideo *)child player] pause];[child willMoveToParentViewController:nil];[child.view removeFromSuperview];[child removeFromParentViewController];}
+        for(UIView *child in [me.body.arrangedSubviews copy]){[me.body removeArrangedSubview:child];[child removeFromSuperview];}
+        [me.body addArrangedSubview:rs_reference_header(rs_tr(@"Novedades RS",@"RS News"))];
+        NSArray *items=[result[@"announcements"] isKindOfClass:NSArray.class]?result[@"announcements"]:([result[@"announcement"] isKindOfClass:NSDictionary.class]?@[result[@"announcement"]]:@[]);
+        if(!items.count){BOOL unavailable=!result||[result[@"source_status"] isEqualToString:@"unavailable"];[me.body addArrangedSubview:rs_panel(@[rs_multiline(unavailable?rs_tr(@"No se pudieron cargar las novedades. Inténtalo de nuevo.",@"News could not be loaded. Try again."):rs_tr(@"Todavía no hay comunicados publicados.",@"No announcements have been published yet."),15,rs_hex(0xC0D9EA))],dm_accent_color())];}
+        for(NSDictionary *item in items){if(![item isKindOfClass:NSDictionary.class])continue;
+            NSString *title=[item[@"title"] isKindOfClass:NSString.class]?item[@"title"]:@"RS",*body=[item[@"body"] isKindOfClass:NSString.class]?item[@"body"]:@"";
+            NSMutableArray *parts=[NSMutableArray arrayWithObjects:rs37_badge(rs_tr(@"COMUNICADO OFICIAL",@"OFFICIAL ANNOUNCEMENT"),@"megaphone.fill",rs_gold()),rs_imperial_title(title,26),nil];
+            if(body.length)[parts addObject:rs_multiline(body,16,rs_hex(0xE3F0F7))];
+            NSArray *images=[item[@"images"] isKindOfClass:NSArray.class]?item[@"images"]:@[];
+            for(id raw in images){UIImageView *photo=[UIImageView new];photo.contentMode=UIViewContentModeScaleAspectFit;photo.backgroundColor=rs_hex(0x031323);photo.layer.cornerRadius=14;photo.clipsToBounds=YES;[photo.heightAnchor constraintEqualToAnchor:photo.widthAnchor multiplier:.8].active=YES;[parts addObject:photo];dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{UIImage *image=rs_cloud_image(raw,1100);if(image)dispatch_async(dispatch_get_main_queue(),^{photo.image=image;});});}
+            NSURL *video=rs43_video_url(item[@"video_url"]);if(video){[parts addObject:rs37_section(rs_tr(@"VIDEO DEL ANUNCIO",@"ANNOUNCEMENT VIDEO"),@"play.rectangle.fill")];[parts addObject:rs43_news_video(me,video)];[parts addObject:rs_action(rs_tr(@"Abrir enlace del video",@"Open video link"),rs_tr(@"Otra forma de ver el tutorial",@"Another way to watch the tutorial"),@"arrow.up.right",rs_gold(),^{RS43NewsController *current=weakSelf;if(current)[current presentViewController:[[SFSafariViewController alloc]initWithURL:video] animated:YES completion:nil];})];}
+            [me.body addArrangedSubview:rs42_gold_panel(parts)];
+        }
+        [me.body addArrangedSubview:rs_action(rs_tr(@"Actualizar novedades",@"Refresh news"),rs_tr(@"Consultar las publicaciones más recientes",@"Check the latest publications"),@"arrow.clockwise",dm_accent_color(),^{[weakSelf reloadNews];})];
+    });
+}
+@end
+static void rs_open_news(UIViewController *host){
+    if(!host)return;RS43NewsController *screen=[[RS43NewsController alloc]initWithTitle:rs_tr(@"Novedades RS",@"RS News")];(void)screen.view;
+    [screen.body addArrangedSubview:rs_multiline(rs_tr(@"Consultando anuncios…",@"Loading announcements…"),14,rs_hex(0xA6CFEB))];
+    __weak RS43NewsController *weakScreen=screen;screen.onAppear=^{[weakScreen reloadNews];};
+    if(host.navigationController&&![host isKindOfClass:NSClassFromString(@"RSRoyalLoginController")])[host.navigationController pushViewController:screen animated:YES];
+    else{UINavigationController *nav=[[UINavigationController alloc]initWithRootViewController:screen];screen.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc]initWithTitle:rs_tr(@"Cerrar",@"Close") style:UIBarButtonItemStylePlain target:screen action:@selector(dismissNews43)];[host presentViewController:nav animated:YES completion:nil];}
+}
+
 static UIButton *rs_notice_button(UIViewController *host){
     __weak UIViewController *weakHost=host;
     UIButton *button=rs_card(rs_tr(@"Novedades RS",@"RS News"),rs_tr(@"Cargando avisos…",@"Loading notices…"),@"megaphone.fill",dm_accent_color(),YES,^{rs_open_news(weakHost);});
@@ -677,7 +728,7 @@ static RSRoyalScreen *rs_device_screen(NSString *device){
     [screen.body addArrangedSubview:rs39_system_card(name,version)];
     NSString *min=NSBundle.mainBundle.infoDictionary[@"MinimumOSVersion"]?:@"—";
     NSString *identifier=rs_installation_id()?:@"—";identifier=identifier.length>8?[[identifier substringToIndex:8]stringByAppendingString:@"••••••••"]:identifier;
-    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R42")];
+    [screen.body addArrangedSubview:rs37_device_panel(name,version,identifier,@"RS MOD · R43")];
     [screen.body addArrangedSubview:rs37_section(rs_tr(@"COMPATIBILIDAD iOS",@"iOS COMPATIBILITY"),@"shippingbox")];
     UILabel *range=rs_multiline([NSString stringWithFormat:rs_tr(@"Requisito declarado: iOS %@ o posterior",@"Declared requirement: iOS %@ or later"),min],15,rs_gold());
     NSMutableArray <UIView *> *rows=[NSMutableArray arrayWithObject:range];
@@ -752,8 +803,8 @@ static UIView *rs_edition_card(NSString *title,NSString *subtitle,NSString *symb
     [art setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     
     UIButton *action=rs_card(rs_tr(@"Abrir catálogo",@"Open catalog"),nil,@"square.stack.3d.up",accent,YES,open);
-    [action.heightAnchor constraintEqualToConstant:54].active=YES;
-    UIView *panel=rs_login_glass(@[head,action]);panel.layer.borderColor=rs_gold().CGColor;panel.layer.borderWidth=1.6;
+    [action.heightAnchor constraintEqualToConstant:72].active=YES;
+    UIView *panel=rs_login_glass(@[head,action]);
     return panel;
 }
 static RSRoyalScreen *rs_editions_screen(void(^open)(NSString *edition),void(^license)(void),void(^organize)(void)){
