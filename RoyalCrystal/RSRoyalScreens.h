@@ -442,6 +442,9 @@ static UIView *rs43_news_video(UIViewController *host,NSURL *url){
 - (void)dismissNews43;
 @end
 @implementation RS43NewsController
+- (void)viewDidLoad{[super viewDidLoad];[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(newsForeground43:) name:UIApplicationDidBecomeActiveNotification object:nil];}
+- (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
+- (void)newsForeground43:(NSNotification *)note{(void)note;if(self.isViewLoaded&&self.view.window&&self.navigationController.topViewController==self&&!self.presentedViewController)[self reloadNews];}
 - (void)dismissNews43{[self dismissViewControllerAnimated:YES completion:nil];}
 - (void)reloadNews{
     NSUInteger request=++self.requestNumber;__weak typeof(self) weakSelf=self;
