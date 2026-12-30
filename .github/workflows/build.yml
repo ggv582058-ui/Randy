@@ -1,101 +1,38 @@
-name: Royal Crystal IPA
+name: R44 Saul copy
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/build.yml'
-      - 'RoyalCrystal/**'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/build.yml'
-      - 'RoyalCrystal/**'
-env:
-  DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      - 'PersonalSaul/**'
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: royal-crystal-${{ github.event.pull_request.number || github.ref }}
+  group: r44-saul-copy-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+env:
+  DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
 jobs:
-  build:
+  package-personal-copy:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
-      - name: Check out Royal Crystal UI
-        uses: actions/checkout@v4
-      - name: Check out exact upstream revision
-        uses: actions/checkout@v4
-        with:
-          repository: kolbicz/WQFiles
-          ref: d2546bba6e904cc7adc353f39daccdc4eff18033
-          path: upstream
-          persist-credentials: false
-      - name: Prepare and validate all 44 offline language catalogs
-        run: python3 RoyalCrystal/localize40.py
-      - name: Preserve offline language catalogs and coverage
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: R40_Offline_Languages
-          path: RoyalCrystal/locales40/
-          if-no-files-found: warn
-      - name: Apply UI-only changes
-        shell: bash
-        run: |
-          set -euo pipefail
-          sips -z 1024 1024 -s format png RoyalCrystal/RSRoyalIconSource.jpg --out RoyalCrystal/AppIcon1024.png
-          python3 RoyalCrystal/apply_royal.py upstream
-          git -C upstream diff --exit-code -- WQPatch3105.m WQPatch3105.h WQAccess.m WQAccess.h WQHotdog.m WQHotdog.h WQCore.m WQCore.h
-      - name: Compile and validate IPA
-        working-directory: upstream
-        shell: bash
-        run: |
-          chmod +x build.sh
-          if [ -d tests ]; then find tests -name '*.sh' -exec chmod +x {} +; fi
-          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA=RANDY_MOD_RS_RoyalCrystal_R44_DUO_LUXE.ipa ./build.sh
-          unzip -tq RANDY_MOD_RS_RoyalCrystal_R44_DUO_LUXE.ipa
-          mkdir -p ../compiled
-          cp RANDY_MOD_RS_RoyalCrystal_R44_DUO_LUXE.ipa ../compiled/
-      - name: Upload compiled IPA
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
+      - name: Download the exact delivered R44 baseline
+        uses: actions/download-artifact@v4
         with:
           name: RANDY_MOD_RS_RoyalCrystal_R44_DUO_LUXE
-          path: compiled/RANDY_MOD_RS_RoyalCrystal_R44_DUO_LUXE.ipa
+          run-id: 52796263593
+          github-token: ${{ github.token }}
+          path: base-ipa
+      - name: Replace only embedded branding and preserve the executable
+        run: bash PersonalSaul/package.sh
+      - name: Save the Saul IPA and resource verification
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: RANDY_MOD_RS_RoyalCrystal_R44_SAUL
+          path: saul-output/
           if-no-files-found: error
           retention-days: 7
-
-
-  graphics-alpha:
-    runs-on: macos-15
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check session failure recovery policy
-        run: |
-          xcrun clang -Wall -Wextra -Werror RoyalCrystal/RSRoyalSession44Test.c -o /tmp/rs44-session-check
-          /tmp/rs44-session-check
-      - name: Check exact Core Graphics sprite mask at three resolutions
-        run: |
-          xcrun clang -Wall -Wextra -Werror -framework CoreGraphics RoyalCrystal/RSRoyalFeather40Test.c -o /tmp/rs40-alpha-check
-          /tmp/rs40-alpha-check
-
-  visual-components:
-    needs: [build]
-    runs-on: macos-15
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: R40_Offline_Languages
-          path: RoyalCrystal/locales40
-      - name: Render shared UIKit components and check layout on two iPhones
-        run: bash RoyalCrystal/visual_qa37.sh
-      - name: Upload shared component previews
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: R44_UIKit_Weather_QA
-          path: visual-qa/
-          if-no-files-found: warn
